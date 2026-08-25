@@ -17,6 +17,19 @@ import {
   type KelasDemo,
 } from '@/lib/demo-store';
 
+export const prerender = false;
+
+const corsHeaders = {
+  'Content-Type': 'application/json',
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+};
+
+export const OPTIONS: APIRoute = async () => {
+  return new Response(null, { status: 204, headers: corsHeaders });
+};
+
 const DEMO_GURU_ID = 'guru-demo';
 
 function genCode(length: number): string {
@@ -197,6 +210,6 @@ export const DELETE: APIRoute = async ({ url }) => {
 function json(data: unknown, status: number): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json' },
+    headers: corsHeaders,
   });
 }

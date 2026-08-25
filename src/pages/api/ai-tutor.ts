@@ -5,12 +5,22 @@
  * Menerima POST request dengan pesan dari siswa, mengirimkan ke
  * Gemini API dengan system prompt terbatas pada kurikulum Sistem Pernapasan,
  * dan mengembalikan respons tutor.
- *
- * KEAMANAN: Endpoint ini TIDAK bisa diakses langsung dari browser.
- * Kunci API Gemini HANYA ada di sisi server.
  */
 
 import type { APIRoute } from 'astro';
+
+export const prerender = false;
+
+const corsHeaders = {
+  'Content-Type': 'application/json',
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+};
+
+export const OPTIONS: APIRoute = async () => {
+  return new Response(null, { status: 204, headers: corsHeaders });
+};
 
 const SYSTEM_PROMPT = `Kamu adalah "Pak Alvi", guru AI yang ramah dan sabar untuk siswa SD kelas 5-6 di aplikasi Pulmo Edu.
 
@@ -44,7 +54,7 @@ export const POST: APIRoute = async ({ request }) => {
     if (!pesan || typeof pesan !== 'string' || pesan.trim().length === 0) {
       return new Response(JSON.stringify({ error: 'Pesan tidak boleh kosong.' }), {
         status: 400,
-        headers: { 'Content-Type': 'application/json' },
+        headers: corsHeaders,
       });
     }
 
@@ -67,7 +77,7 @@ export const POST: APIRoute = async ({ request }) => {
 
       return new Response(JSON.stringify({ jawaban, isDemo: true }), {
         status: 200,
-        headers: { 'Content-Type': 'application/json' },
+        headers: corsHeaders,
       });
     }
 
@@ -107,13 +117,13 @@ export const POST: APIRoute = async ({ request }) => {
 
     return new Response(JSON.stringify({ jawaban }), {
       status: 200,
-      headers: { 'Content-Type': 'application/json' },
+      headers: corsHeaders,
     });
   } catch (err: unknown) {
     console.error('[AI Tutor Error]:', err);
     return new Response(JSON.stringify({ error: 'Terjadi kesalahan pada server.' }), {
       status: 500,
-      headers: { 'Content-Type': 'application/json' },
+      headers: corsHeaders,
     });
   }
 };

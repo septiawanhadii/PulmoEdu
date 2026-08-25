@@ -9,6 +9,19 @@ import type { APIRoute } from 'astro';
 import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import { getKelasByKode, findSiswaByKodeAkses } from '@/lib/demo-store';
 
+export const prerender = false;
+
+const corsHeaders = {
+  'Content-Type': 'application/json',
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+};
+
+export const OPTIONS: APIRoute = async () => {
+  return new Response(null, { status: 204, headers: corsHeaders });
+};
+
 /**
  * GET: Verifikasi kode kelas → kembalikan namaKelas
  */
@@ -142,6 +155,6 @@ export const POST: APIRoute = async ({ request, url }) => {
 function json(data: unknown, status: number): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json' },
+    headers: corsHeaders,
   });
 }
