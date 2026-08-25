@@ -1,0 +1,44 @@
+---
+import LayoutSiswa from '@/layouts/LayoutSiswa.astro';
+import LungModelBuilderIsland from '@/components/islands/LungModelBuilderIsland';
+---
+
+<LayoutSiswa title="Proyek STEM Paru-Paru Virtual — Pulmo Edu">
+  <div class="space-y-6 max-w-3xl mx-auto">
+    <!-- Breadcrumb & Header -->
+    <div class="space-y-1">
+      <div class="flex items-center gap-2 text-xs font-semibold text-plm-text-muted mb-1">
+        <a href="/dashboard" class="hover:text-plm-accent">Dashboard</a>
+        <span>/</span>
+        <a href="/modul/5" class="hover:text-plm-accent">Modul 5</a>
+        <span>/</span>
+        <span class="text-plm-text">Proyek STEM</span>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text flex items-center gap-2">
+        <span>🔬</span> Proyek STEM Paru-Paru Virtual
+      </h1>
+      <p class="text-sm text-plm-text-muted max-w-xl leading-relaxed">
+        Rakit model paru-paru virtual dari komponen botol, balon, dan sedotan — lalu simulasikan cara kerja pernapasan dan tulis refleksimu!
+      </p>
+    </div>
+
+    <!-- Alur Proyek -->
+    <div class="grid grid-cols-4 gap-2 text-center">
+      {[
+        { step: '1', icon: '🔧', label: 'Rakit' },
+        { step: '2', icon: '💨', label: 'Simulasi' },
+        { step: '3', icon: '✍️', label: 'Refleksi' },
+        { step: '4', icon: '🏆', label: 'Selesai' },
+      ].map((item) => (
+        <div class="bg-plm-surface border border-plm-accent-muted/20 rounded-xl p-3 space-y-1">
+          <span class="text-2xl block">{item.icon}</span>
+          <span class="text-[10px] font-bold uppercase text-plm-accent block">{item.step}</span>
+          <span class="text-xs font-semibold text-plm-text">{item.label}</span>
+        </div>
+      ))}
+    </div>
+
+    <!-- React Island Utama -->
+    <LungModelBuilderIsland client:load />
+  </div>
+</LayoutSiswa>

@@ -1,0 +1,81 @@
+---
+/**
+ * PiktogramCard.astro
+ * Menampilkan 1 entri hasil pengukuran napas dalam format piktogram ikon.
+ */
+
+interface Props {
+  jumlahNapasPerMenit: number;
+  kondisi: 'istirahat' | 'setelah-aktivitas' | 'tarik-napas-dalam';
+  metodeInput: 'kamera' | 'manual';
+  createdAt: string;
+  class?: string;
+}
+
+const { jumlahNapasPerMenit, kondisi, metodeInput, createdAt, class: className = '' } = Astro.props;
+
+// Setiap ikon mewakili 4 kali napas/menit
+const NAPAS_PER_IKON = 4;
+const jumlahIkon = Math.round(jumlahNapasPerMenit / NAPAS_PER_IKON);
+
+// Kategori laju napas
+type KategoriNapas = { label: string; warna: string; emoji: string };
+let kategori: KategoriNapas;
+if (jumlahNapasPerMenit < 12) {
+  kategori = { label: 'Lambat (Bradipnea)', warna: 'text-plm-info border-plm-info bg-plm-info/10', emoji: '🐢' };
+} else if (jumlahNapasPerMenit <= 20) {
+  kategori = { label: 'Normal', warna: 'text-plm-success border-plm-success bg-plm-success/10', emoji: '✅' };
+} else {
+  kategori = { label: 'Cepat (Takipnea)', warna: 'text-plm-error border-plm-error bg-plm-error/10', emoji: '⚡' };
+}
+
+const labelKondisi: Record<string, string> = {
+  'istirahat': 'Saat Istirahat',
+  'setelah-aktivitas': 'Setelah Aktivitas',
+  'tarik-napas-dalam': 'Tarik Napas Dalam',
+};
+
+const tanggal = new Date(createdAt).toLocaleDateString('id-ID', {
+  weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+});
+const jam = new Date(createdAt).toLocaleTimeString('id-ID', {
+  hour: '2-digit', minute: '2-digit',
+});
+---
+
+<div class={`bg-plm-surface rounded-2xl p-5 border border-plm-accent-muted/20 shadow-sm space-y-4 hover:shadow-md transition ${className}`}>
+  <!-- Header: Tanggal & Metode -->
+  <div class="flex items-center justify-between">
+    <div>
+      <span class="text-[11px] font-semibold text-plm-text-muted block">{tanggal}</span>
+      <span class="text-xs font-bold text-plm-text">{jam} WIB — {labelKondisi[kondisi]}</span>
+    </div>
+    <span class="text-[11px] font-semibold text-plm-text-muted bg-plm-bg px-2.5 py-1 rounded-full border border-plm-accent-muted/20">
+      {metodeInput === 'kamera' ? '📷 Kamera' : '✏️ Manual'}
+    </span>
+  </div>
+
+  <!-- Ikon Piktogram -->
+  <div class="space-y-1.5">
+    <span class="text-[10px] font-bold uppercase text-plm-text-muted tracking-wider block">
+      Piktogram Napas ({jumlahNapasPerMenit} kali/menit)
+    </span>
+    <div class="flex flex-wrap gap-1.5 pt-1">
+      {Array.from({ length: jumlahIkon }).map(() => (
+        <span class="text-2xl leading-none" title="4 napas">🫁</span>
+      ))}
+      {jumlahIkon === 0 && (
+        <span class="text-xs text-plm-text-muted italic">Data tidak tersedia</span>
+      )}
+    </div>
+    <span class="text-[10px] text-plm-text-muted">
+      *1 ikon 🫁 = {NAPAS_PER_IKON} kali napas
+    </span>
+  </div>
+
+  <!-- Label Kategori -->
+  <div class={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full border ${kategori.warna}`}>
+    <span>{kategori.emoji}</span>
+    <span>{kategori.label}</span>
+  </div>
+</div>

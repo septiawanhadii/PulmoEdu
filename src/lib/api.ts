@@ -1,9 +1,5 @@
 /**
  * /src/lib/api.ts — SATU-SATUNYA SUMBER UNTUK SEMUA PANGGILAN DATA.
- * 
- * ATURAN MUTLAK:
- * Komponen React Island TIDAK BOLEH memanggil `getDoc`, `getDocs`, atau `setDoc` Firestore
- * secara langsung. Selalu gunakan fungsi helper terabstraksi di file ini.
  */
 
 import type {
@@ -14,11 +10,73 @@ import type {
   Badge,
 } from '@/types';
 
+export interface ModulInfo {
+  id: '1' | '2' | '3' | '4' | '5';
+  judul: string;
+  deskripsi: string;
+  icon: string;
+  jumlahMateri: number;
+  adaKuis: boolean;
+  isSpecialModule?: boolean;
+}
+
+export const OFFICIAL_MODULES: ModulInfo[] = [
+  {
+    id: '1',
+    judul: 'Organ Pernapasan Manusia',
+    deskripsi: 'Mengenal bagian hidung, tenggorokan, trakea, bronkus, dan alveolus.',
+    icon: '🫁',
+    jumlahMateri: 3,
+    adaKuis: true,
+  },
+  {
+    id: '2',
+    judul: 'Proses Inspirasi & Ekspirasi',
+    deskripsi: 'Memahami cara otot dada dan diafragma bekerja saat bernapas.',
+    icon: '💨',
+    jumlahMateri: 2,
+    adaKuis: true,
+  },
+  {
+    id: '3',
+    judul: 'Laju Napas & Piktogram',
+    deskripsi: 'Aktivitas mengukur laju napas menggunakan kamera (MediaPipe) & piktogram.',
+    icon: '⏱️',
+    jumlahMateri: 2,
+    adaKuis: true,
+    isSpecialModule: true,
+  },
+  {
+    id: '4',
+    judul: 'Menjaga Kesehatan Pernapasan',
+    deskripsi: 'Cara dan kebiasaan baik merawat paru-paru serta menghindari polusi.',
+    icon: '🌿',
+    jumlahMateri: 2,
+    adaKuis: true,
+  },
+  {
+    id: '5',
+    judul: 'Proyek STEM Paru-Paru Virtual',
+    deskripsi: 'Merakit simulasi model paru-paru virtual dan refleksi kinerja.',
+    icon: '🔬',
+    jumlahMateri: 1,
+    adaKuis: true,
+    isSpecialModule: true,
+  },
+];
+
+/**
+ * Mengambil daftar 5 modul resmi kurikulum.
+ */
+export async function getModulList(): Promise<ModulInfo[]> {
+  return OFFICIAL_MODULES;
+}
+
 /**
  * Mengambil progres belajar siswa per modul.
  */
 export async function getSiswaProgress(siswaId: string): Promise<ModulProgress[]> {
-  // Stub implementation — dihubungkan ke Firestore on-snapshot / query di Fase 5
+  console.log('[API] getSiswaProgress:', siswaId);
   return [
     { id: '1', siswaId, modulId: '1', status: 'berlangsung', skorRataRata: 80 },
     { id: '2', siswaId, modulId: '2', status: 'belum' },
@@ -26,6 +84,14 @@ export async function getSiswaProgress(siswaId: string): Promise<ModulProgress[]
     { id: '4', siswaId, modulId: '4', status: 'belum' },
     { id: '5', siswaId, modulId: '5', status: 'belum' },
   ];
+}
+
+/**
+ * Menandai materi topik tertentu telah selesai dibaca oleh siswa.
+ */
+export async function markMateriSelesai(siswaId: string, modulId: string, topicId: string): Promise<{ success: boolean }> {
+  console.log('[API] markMateriSelesai:', { siswaId, modulId, topicId });
+  return { success: true };
 }
 
 /**
@@ -38,7 +104,6 @@ export async function submitQuizAttempt(payload: QuizAttemptPayload): Promise<{ 
 
 /**
  * Menyimpan hasil pengukuran napas (kamera/manual) ke Firestore.
- * PENTING: Hanya angka jumlahNapasPerMenit yang dikirim, frame video TIDAK PERNAH dikirim.
  */
 export async function submitPengukuranNapas(payload: PengukuranNapasPayload): Promise<{ success: boolean; docId: string }> {
   console.log('[API] submitPengukuranNapas:', payload);
@@ -58,7 +123,11 @@ export async function getLeaderboardPage(kelasId: string, cursor?: unknown): Pro
  */
 export async function getSiswaBadges(siswaId: string): Promise<Badge[]> {
   console.log('[API] getSiswaBadges:', siswaId);
-  return [];
+  return [
+    { id: 'b1', kode: 'ahli-alveolus', nama: 'Ahli Alveolus', deskripsi: 'Menyelesaikan Modul 1 dengan nilai sempurna.', iconUrl: '🫁', kriteria: 'Skor 100 Modul 1' },
+    { id: 'b2', kode: 'master-piktogram', nama: 'Master Piktogram', deskripsi: 'Berhasil mengukur laju napas dengan kamera.', iconUrl: '⏱️', kriteria: 'Pengukuran Napas Modul 3' },
+    { id: 'b3', kode: 'penjaga-paru-sehat', nama: 'Penjaga Paru Sehat', deskripsi: 'Belajar kebiasaan menjaga kesehatan organ.', iconUrl: '🌿', kriteria: 'Selesai Modul 4' },
+  ];
 }
 
 /**

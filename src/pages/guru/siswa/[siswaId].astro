@@ -1,0 +1,111 @@
+---
+import LayoutGuru from '@/layouts/LayoutGuru.astro';
+import Card from '@/components/ui/Card.astro';
+import Badge from '@/components/ui/Badge.astro';
+import ProgressBar from '@/components/ui/ProgressBar.astro';
+import Button from '@/components/ui/Button.astro';
+import { OFFICIAL_MODULES } from '@/lib/api';
+
+export async function getStaticPaths() {
+  const siswaIds = ['s1', 's2', 's3', 's4', 's5', 's6'];
+  return siswaIds.map((id) => ({ params: { siswaId: id } }));
+}
+
+const { siswaId } = Astro.params;
+
+// Data demo — akan diganti dengan query Firestore berdasarkan siswaId
+const siswaDemoMap: Record<string, { nama: string; xpTotal: number; streakCount: number; modulSelesai: string[]; pengukuranTerakhir: number | null }> = {
+  s1: { nama: 'Adit Pratama', xpTotal: 250, streakCount: 4, modulSelesai: ['1'], pengukuranTerakhir: 16 },
+  s2: { nama: 'Budi Santoso', xpTotal: 180, streakCount: 2, modulSelesai: ['1'], pengukuranTerakhir: 18 },
+  s3: { nama: 'Citra Lestari', xpTotal: 420, streakCount: 7, modulSelesai: ['1', '2', '3'], pengukuranTerakhir: 14 },
+  s4: { nama: 'Dian Rahayu', xpTotal: 90, streakCount: 0, modulSelesai: [], pengukuranTerakhir: null },
+  s5: { nama: 'Eko Prasetyo', xpTotal: 310, streakCount: 5, modulSelesai: ['1', '2'], pengukuranTerakhir: 20 },
+  s6: { nama: 'Fitri Handayani', xpTotal: 520, streakCount: 9, modulSelesai: ['1', '2', '3', '4'], pengukuranTerakhir: 15 },
+};
+
+const siswa = siswaDemoMap[siswaId!] || siswaDemoMap['s1'];
+const modulList = OFFICIAL_MODULES;
+---
+
+<LayoutGuru title={`Detail Siswa: ${siswa.nama} — Pulmo Edu`}>
+  <div class="space-y-8 max-w-4xl">
+    <!-- Breadcrumb & Header -->
+    <div class="space-y-3">
+      <div class="flex items-center gap-2 text-xs font-semibold text-plm-text-muted">
+        <a href="/guru/dashboard" class="hover:text-plm-accent">Dashboard Guru</a>
+        <span>/</span>
+        <span class="text-plm-text">Detail Siswa</span>
+      </div>
+
+      <div class="flex items-center gap-4 flex-wrap">
+        <div class="w-16 h-16 rounded-2xl bg-plm-accent/20 text-plm-accent font-bold text-2xl flex items-center justify-center shadow-sm border border-plm-accent/20 shrink-0">
+          {siswa.nama.charAt(0)}
+        </div>
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text">{siswa.nama}</h1>
+          <div class="flex items-center gap-3 mt-1 flex-wrap">
+            <span class="text-xs font-bold text-plm-warning bg-plm-warning/15 px-2.5 py-1 rounded-full">⚡ {siswa.xpTotal} XP</span>
+            <span class="text-xs font-bold text-plm-text-muted bg-plm-bg px-2.5 py-1 rounded-full border border-plm-accent-muted/20">
+              {siswa.streakCount > 0 ? `🔥 ${siswa.streakCount} Hari Streak` : '💤 Tidak ada streak'}
+            </span>
+          </div>
+        </div>
+        <a href="/guru/dashboard" class="ml-auto">
+          <Button variant="secondary" size="sm">← Kembali</Button>
+        </a>
+      </div>
+    </div>
+
+    <!-- Statistik Cepat -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+      <Card variant="surface" class="text-center p-5 space-y-1">
+        <span class="text-3xl block">📚</span>
+        <span class="text-2xl font-bold font-mono text-plm-accent block">{siswa.modulSelesai.length}/5</span>
+        <span class="text-[11px] text-plm-text-muted block">Modul Selesai</span>
+      </Card>
+      <Card variant="surface" class="text-center p-5 space-y-1">
+        <span class="text-3xl block">🔥</span>
+        <span class="text-2xl font-bold font-mono text-plm-warning block">{siswa.streakCount}</span>
+        <span class="text-[11px] text-plm-text-muted block">Hari Streak</span>
+      </Card>
+      <Card variant="surface" class="text-center p-5 space-y-1 col-span-2 sm:col-span-1">
+        <span class="text-3xl block">💨</span>
+        <span class="text-2xl font-bold font-mono text-plm-text block">
+          {siswa.pengukuranTerakhir ?? '—'}
+        </span>
+        <span class="text-[11px] text-plm-text-muted block">Napas/Menit Terakhir</span>
+      </Card>
+    </div>
+
+    <!-- Progres Per Modul -->
+    <div class="space-y-4">
+      <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
+        <span>📋</span> Progres Per Modul
+      </h2>
+      <div class="space-y-3">
+        {modulList.map((modul) => {
+          const selesai = siswa.modulSelesai.includes(modul.id);
+          const berlangsung = !selesai && siswa.modulSelesai.length > 0 && parseInt(modul.id) === siswa.modulSelesai.length + 1;
+          const status = selesai ? 'selesai' : berlangsung ? 'berlangsung' : 'belum';
+          return (
+            <Card variant="surface" class="flex items-center gap-4">
+              <span class="text-2xl shrink-0">{modul.icon}</span>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 mb-1 flex-wrap">
+                  <span class="text-sm font-bold text-plm-text">{modul.judul}</span>
+                  {status === 'selesai' && <Badge variant="success">Selesai ✓</Badge>}
+                  {status === 'berlangsung' && <Badge variant="accent">Berlangsung</Badge>}
+                  {status === 'belum' && <Badge variant="info">Belum</Badge>}
+                </div>
+                <ProgressBar
+                  value={status === 'selesai' ? 100 : status === 'berlangsung' ? 50 : 0}
+                  showPercentage={false}
+                />
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+    </div>
+  </div>
+</LayoutGuru>

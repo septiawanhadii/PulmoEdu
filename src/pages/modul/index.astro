@@ -1,0 +1,78 @@
+---
+import LayoutSiswa from '@/layouts/LayoutSiswa.astro';
+import Card from '@/components/ui/Card.astro';
+import Button from '@/components/ui/Button.astro';
+import Badge from '@/components/ui/Badge.astro';
+import { getModulList, getSiswaProgress } from '@/lib/api';
+
+const modules = await getModulList();
+const progressList = await getSiswaProgress('siswa-demo');
+---
+
+<LayoutSiswa title="Daftar Modul Belajar — Pulmo Edu">
+  <div class="space-y-6">
+    <!-- Header Page -->
+    <div class="space-y-1">
+      <div class="flex items-center gap-2 text-xs font-semibold text-plm-text-muted mb-1">
+        <a href="/dashboard" class="hover:text-plm-accent">Dashboard</a>
+        <span>/</span>
+        <span class="text-plm-text">Modul Belajar</span>
+      </div>
+      <h1 class="text-3xl font-bold font-display text-plm-text">Modul Belajar Pernapasan</h1>
+      <p class="text-sm text-plm-text-muted font-sans max-w-xl">
+        Selesaikan 5 modul pembelajaran secara berurutan untuk menguasai Sistem Pernapasan Manusia dan memperoleh lencana lengkap.
+      </p>
+    </div>
+
+    <!-- Grid 5 Modul -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {modules.map((modul) => {
+        const prog = progressList.find((p) => p.modulId === modul.id);
+        const status = prog?.status || 'belum';
+
+        return (
+          <Card variant="surface" class="flex flex-col justify-between hover:shadow-xl transition group border-plm-accent-muted/30">
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="text-4xl p-3 rounded-2xl bg-plm-bg group-hover:scale-110 transition">{modul.icon}</span>
+                {status === 'selesai' && <Badge variant="success">Selesai ✓</Badge>}
+                {status === 'berlangsung' && <Badge variant="accent">Berlangsung</Badge>}
+                {status === 'belum' && <Badge variant="info">Modul {modul.id}</Badge>}
+              </div>
+
+              <div>
+                <span class="text-xs font-bold text-plm-accent uppercase tracking-wider block mb-1">
+                  Modul {modul.id}
+                </span>
+                <h2 class="text-xl font-bold font-display text-plm-text leading-snug group-hover:text-plm-accent transition">
+                  {modul.judul}
+                </h2>
+                <p class="text-xs text-plm-text-muted font-sans mt-2 leading-relaxed">
+                  {modul.deskripsi}
+                </p>
+              </div>
+
+              <div class="flex items-center gap-3 text-xs text-plm-text-muted pt-2">
+                <span class="flex items-center gap-1 font-semibold">📖 {modul.jumlahMateri} Materi</span>
+                <span>•</span>
+                <span class="flex items-center gap-1 font-semibold">📝 Ada Kuis</span>
+              </div>
+            </div>
+
+            <div class="pt-5 mt-5 border-t border-plm-accent-muted/15">
+              <a href={`/modul/${modul.id}`} class="block">
+                <Button
+                  variant={status === 'berlangsung' ? 'primary' : 'secondary'}
+                  size="md"
+                  class="w-full"
+                >
+                  {status === 'selesai' ? 'Buka Ulang Modul' : status === 'berlangsung' ? 'Mulai Pelajari' : 'Lihat Modul'}
+                </Button>
+              </a>
+            </div>
+          </Card>
+        );
+      })}
+    </div>
+  </div>
+</LayoutSiswa>

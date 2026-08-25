@@ -2,8 +2,7 @@
  * /src/lib/firebase-client.ts
  * Firebase Client SDK Initialization (Client-only)
  * 
- * Hanya digunakan di dalam React Islands & helper /lib/api.ts di browser.
- * JANGAN PERNAH mengimpor service account / private key di file ini.
+ * Diinisialisasi secara safe & lazy untuk mencegah crash saat Vite SSR pre-rendering.
  */
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
@@ -19,9 +18,50 @@ const firebaseConfig = {
   measurementId: import.meta.env.PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
-// Inisialisasi singleton Firebase App
-const app: FirebaseApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+function getFirebaseApp(): FirebaseApp | null {
+  if (!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('Placeholder')) {
+    return null;
+  }
+  try {
+    return getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+  } catch (err) {
+    console.warn('[Firebase Client App Warning]:', err);
+    return null;
+  }
+}
 
-export const auth: Auth = getAuth(app);
-export const db: Firestore = getFirestore(app);
+export const app = getFirebaseApp();
+
+let _authInstance: Auth | null = null;
+let _dbInstance: Firestore | null = null;
+
+export function getClientAuth(): Auth | null {
+  if (_authInstance) return _authInstance;
+  const currentApp = getFirebaseApp();
+  if (!currentApp) return null;
+  try {
+    _authInstance = getAuth(currentApp);
+    return _authInstance;
+  } catch (err) {
+    console.warn('[Firebase Auth Init Warning]:', err);
+    return null;
+  }
+}
+
+export function getClientDb(): Firestore | null {
+  if (_dbInstance) return _dbInstance;
+  const currentApp = getFirebaseApp();
+  if (!currentApp) return null;
+  try {
+    _dbInstance = getFirestore(currentApp);
+    return _dbInstance;
+  } catch (err) {
+    console.warn('[Firebase Firestore Init Warning]:', err);
+    return null;
+  }
+}
+
+// Proxy/getter ekspor teraman untuk browser & SSR
+export const auth = (typeof window !== 'undefined' ? getClientAuth() : null) as Auth;
+export const db = (typeof window !== 'undefined' ? getClientDb() : null) as Firestore;
 export default app;

@@ -1,0 +1,145 @@
+---
+import LayoutGuru from '@/layouts/LayoutGuru.astro';
+import Card from '@/components/ui/Card.astro';
+import Badge from '@/components/ui/Badge.astro';
+import ProgressBar from '@/components/ui/ProgressBar.astro';
+import Button from '@/components/ui/Button.astro';
+
+// Data dummy kelas & siswa — akan diganti query Firestore
+const guruNama = 'Ibu Sari';
+const kelasNama = 'Kelas 5A';
+const kodeKelas = 'KLS123';
+
+const siswaDemoList = [
+  { id: 's1', nama: 'Adit Pratama', xpTotal: 250, modulSelesai: 1, streak: 4, status: 'aktif' },
+  { id: 's2', nama: 'Budi Santoso', xpTotal: 180, modulSelesai: 1, streak: 2, status: 'aktif' },
+  { id: 's3', nama: 'Citra Lestari', xpTotal: 420, modulSelesai: 3, streak: 7, status: 'aktif' },
+  { id: 's4', nama: 'Dian Rahayu', xpTotal: 90, modulSelesai: 0, streak: 0, status: 'belum-login' },
+  { id: 's5', nama: 'Eko Prasetyo', xpTotal: 310, modulSelesai: 2, streak: 5, status: 'aktif' },
+  { id: 's6', nama: 'Fitri Handayani', xpTotal: 520, modulSelesai: 4, streak: 9, status: 'aktif' },
+];
+
+const totalSiswa = siswaDemoList.length;
+const siswaAktif = siswaDemoList.filter((s) => s.status === 'aktif').length;
+const rataModulSelesai = (siswaDemoList.reduce((s, x) => s + x.modulSelesai, 0) / totalSiswa).toFixed(1);
+const rataXP = Math.round(siswaDemoList.reduce((s, x) => s + x.xpTotal, 0) / totalSiswa);
+---
+
+<LayoutGuru title="Dashboard Guru — Pulmo Edu" guruNama={guruNama} kelasNama={kelasNama}>
+  <div class="space-y-8">
+    <!-- Header -->
+    <div class="space-y-1">
+      <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text">
+        Selamat datang, <span class="text-plm-accent">{guruNama}</span>! 👋
+      </h1>
+      <p class="text-sm text-plm-text-muted">
+        {kelasNama} · Kode Kelas: <strong class="font-mono bg-plm-surface px-2 py-0.5 rounded border border-plm-accent-muted/20">{kodeKelas}</strong>
+      </p>
+    </div>
+
+    <!-- Statistik Utama Kelas -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      {[
+        { label: 'Total Siswa', value: totalSiswa, icon: '👥', color: 'text-plm-accent' },
+        { label: 'Siswa Aktif', value: siswaAktif, icon: '✅', color: 'text-plm-success' },
+        { label: 'Rata-rata Modul Selesai', value: rataModulSelesai, icon: '📚', color: 'text-plm-text' },
+        { label: 'Rata-rata XP', value: rataXP, icon: '⚡', color: 'text-plm-warning' },
+      ].map((stat) => (
+        <Card variant="surface" class="text-center p-5 space-y-1">
+          <span class="text-3xl block">{stat.icon}</span>
+          <span class={`text-2xl font-bold font-mono block ${stat.color}`}>{stat.value}</span>
+          <span class="text-[11px] text-plm-text-muted leading-tight block">{stat.label}</span>
+        </Card>
+      ))}
+    </div>
+
+    <!-- Tabel Progres Siswa -->
+    <div class="space-y-4">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
+          <span>📋</span> Progres Siswa
+        </h2>
+        <a href="/leaderboard">
+          <Button variant="secondary" size="sm">🏆 Lihat Leaderboard ➔</Button>
+        </a>
+      </div>
+
+      <Card variant="surface" class="overflow-hidden p-0">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-plm-accent-muted/20 bg-plm-bg">
+                <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">#</th>
+                <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">Nama Siswa</th>
+                <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">Modul Selesai</th>
+                <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">XP</th>
+                <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">Streak</th>
+                <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">Status</th>
+                <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {siswaDemoList.map((siswa, idx) => (
+                <tr class="border-b border-plm-accent-muted/10 hover:bg-plm-bg transition">
+                  <td class="py-3 px-4 text-plm-text-muted font-mono text-xs">{idx + 1}</td>
+                  <td class="py-3 px-4">
+                    <div class="flex items-center gap-2">
+                      <div class="w-7 h-7 rounded-full bg-plm-accent/20 text-plm-accent font-bold text-xs flex items-center justify-center shrink-0">
+                        {siswa.nama.charAt(0)}
+                      </div>
+                      <span class="font-semibold text-plm-text">{siswa.nama}</span>
+                    </div>
+                  </td>
+                  <td class="py-3 px-4">
+                    <div class="flex items-center gap-2 min-w-[120px]">
+                      <ProgressBar value={(siswa.modulSelesai / 5) * 100} showPercentage={false} />
+                      <span class="text-xs font-mono text-plm-text-muted shrink-0">{siswa.modulSelesai}/5</span>
+                    </div>
+                  </td>
+                  <td class="py-3 px-4 font-bold font-mono text-plm-warning">{siswa.xpTotal}</td>
+                  <td class="py-3 px-4">
+                    <span class="text-xs font-semibold text-plm-text-muted">{siswa.streak > 0 ? `🔥 ${siswa.streak}` : '—'}</span>
+                  </td>
+                  <td class="py-3 px-4">
+                    {siswa.status === 'aktif'
+                      ? <Badge variant="success">Aktif</Badge>
+                      : <Badge variant="info">Belum Login</Badge>}
+                  </td>
+                  <td class="py-3 px-4">
+                    <a href={`/guru/siswa/${siswa.id}`}>
+                      <Button variant="secondary" size="sm">Detail ➔</Button>
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+
+    <!-- Modul Progress Kelas -->
+    <div class="space-y-4">
+      <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
+        <span>📊</span> Ringkasan Modul Kelas
+      </h2>
+      <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+        {[
+          { id: 1, judul: 'Organ Pernapasan', icon: '🫁', selesai: 5 },
+          { id: 2, judul: 'Inspirasi & Ekspirasi', icon: '💨', selesai: 3 },
+          { id: 3, judul: 'Laju Napas', icon: '⏱️', selesai: 2 },
+          { id: 4, judul: 'Kesehatan Paru', icon: '🌿', selesai: 1 },
+          { id: 5, judul: 'Proyek STEM', icon: '🔬', selesai: 1 },
+        ].map((modul) => (
+          <Card variant="surface" class="text-center p-4 space-y-2">
+            <span class="text-2xl block">{modul.icon}</span>
+            <span class="text-[11px] font-bold uppercase text-plm-accent block">Modul {modul.id}</span>
+            <span class="text-xs text-plm-text-muted block leading-snug">{modul.judul}</span>
+            <ProgressBar value={(modul.selesai / totalSiswa) * 100} showPercentage={false} />
+            <span class="text-xs font-mono text-plm-text-muted">{modul.selesai}/{totalSiswa} siswa</span>
+          </Card>
+        ))}
+      </div>
+    </div>
+  </div>
+</LayoutGuru>

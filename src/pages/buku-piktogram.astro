@@ -1,0 +1,112 @@
+---
+import LayoutSiswa from '@/layouts/LayoutSiswa.astro';
+import PiktogramCard from '@/components/ui/PiktogramCard.astro';
+import type { PengukuranNapas } from '@/types';
+
+// Data dummy riwayat pengukuran napas (akan diganti query Firestore)
+const riwayatPengukuran: PengukuranNapas[] = [
+  {
+    id: 'r1',
+    createdAt: new Date(Date.now() - 1000 * 60 * 30).toISOString(), // 30 menit lalu
+    siswaId: 'siswa-demo',
+    kelasId: 'kelas-demo',
+    kondisi: 'istirahat',
+    jumlahNapasPerMenit: 16,
+    metodeInput: 'kamera',
+  },
+  {
+    id: 'r2',
+    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(), // 1 hari lalu
+    siswaId: 'siswa-demo',
+    kelasId: 'kelas-demo',
+    kondisi: 'setelah-aktivitas',
+    jumlahNapasPerMenit: 24,
+    metodeInput: 'kamera',
+  },
+  {
+    id: 'r3',
+    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 48).toISOString(), // 2 hari lalu
+    siswaId: 'siswa-demo',
+    kelasId: 'kelas-demo',
+    kondisi: 'tarik-napas-dalam',
+    jumlahNapasPerMenit: 10,
+    metodeInput: 'manual',
+  },
+];
+---
+
+<LayoutSiswa title="Buku Piktogram Napas — Pulmo Edu">
+  <div class="space-y-6 max-w-3xl mx-auto">
+    <!-- Header -->
+    <div class="flex items-center justify-between gap-4 flex-wrap">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2 text-xs font-semibold text-plm-text-muted mb-1">
+          <a href="/dashboard" class="hover:text-plm-accent">Dashboard</a>
+          <span>/</span>
+          <span class="text-plm-text">Buku Piktogram</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text flex items-center gap-2">
+          <span>📖</span> Buku Piktogram Napas
+        </h1>
+        <p class="text-sm text-plm-text-muted leading-relaxed">
+          Rekam jejak pengukuran laju napas kamu dari waktu ke waktu.
+        </p>
+      </div>
+
+      <a href="/pengukuran-napas">
+        <button class="bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold py-3 px-6 rounded-xl transition shadow-md min-h-[44px] text-sm">
+          📷 Ukur Napas Baru ➔
+        </button>
+      </a>
+    </div>
+
+    <!-- Statistik Ringkas -->
+    {riwayatPengukuran.length > 0 && (
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div class="bg-plm-surface border border-plm-accent-muted/20 rounded-xl p-4 text-center">
+          <span class="text-2xl font-bold font-mono text-plm-accent block">{riwayatPengukuran.length}</span>
+          <span class="text-[11px] text-plm-text-muted">Total Pengukuran</span>
+        </div>
+        <div class="bg-plm-surface border border-plm-accent-muted/20 rounded-xl p-4 text-center">
+          <span class="text-2xl font-bold font-mono text-plm-text block">
+            {Math.round(riwayatPengukuran.reduce((s, r) => s + r.jumlahNapasPerMenit, 0) / riwayatPengukuran.length)}
+          </span>
+          <span class="text-[11px] text-plm-text-muted">Rata-rata Napas/Menit</span>
+        </div>
+        <div class="bg-plm-surface border border-plm-accent-muted/20 rounded-xl p-4 text-center col-span-2 sm:col-span-1">
+          <span class="text-2xl font-bold font-mono text-plm-warning block">
+            {riwayatPengukuran.filter((r) => r.metodeInput === 'kamera').length}
+          </span>
+          <span class="text-[11px] text-plm-text-muted">Pakai Kamera</span>
+        </div>
+      </div>
+    )}
+
+    <!-- Grid Riwayat Piktogram -->
+    {riwayatPengukuran.length > 0 ? (
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {riwayatPengukuran.map((item) => (
+          <PiktogramCard
+            jumlahNapasPerMenit={item.jumlahNapasPerMenit}
+            kondisi={item.kondisi}
+            metodeInput={item.metodeInput}
+            createdAt={item.createdAt}
+          />
+        ))}
+      </div>
+    ) : (
+      <div class="text-center py-16 space-y-3">
+        <span class="text-6xl block">🫁</span>
+        <h3 class="text-xl font-bold font-display text-plm-text">Buku Piktogram Masih Kosong</h3>
+        <p class="text-sm text-plm-text-muted">
+          Mulai pengukuran napas pertamamu untuk mengisi buku ini!
+        </p>
+        <a href="/pengukuran-napas">
+          <button class="mt-2 bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold py-3 px-6 rounded-xl transition shadow-md">
+            📷 Mulai Pengukuran
+          </button>
+        </a>
+      </div>
+    )}
+  </div>
+</LayoutSiswa>

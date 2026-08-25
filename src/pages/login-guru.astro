@@ -1,0 +1,30 @@
+---
+import '@/styles/global.css';
+import { Image } from 'astro:assets';
+import logoImage from '@/assets/Logo.png';
+import LoginGuruFormIsland from '@/components/islands/LoginGuruFormIsland';
+---
+
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Masuk Guru — Pulmo Edu</title>
+  </head>
+  <body class="bg-plm-bg text-plm-text min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
+    <!-- Header Logo -->
+    <a href="/" class="flex items-center gap-3 mb-6 group">
+      <Image src={logoImage} alt="Pulmo Edu Logo" class="w-10 h-10 object-contain group-hover:scale-105 transition" width={80} height={80} />
+      <span class="font-display font-bold text-2xl text-plm-text">Pulmo<span class="text-plm-accent">Edu</span></span>
+    </a>
+
+    <!-- React Island Form -->
+    <LoginGuruFormIsland client:load />
+
+    <!-- Role Switcher Link -->
+    <p class="text-xs text-plm-text-muted mt-6 text-center">
+      Apakah kamu seorang Siswa? <a href="/login-siswa" class="text-plm-accent font-bold hover:underline">Masuk Portal Siswa</a>
+    </p>
+  </body>
+</html>

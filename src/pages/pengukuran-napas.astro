@@ -1,0 +1,51 @@
+---
+import LayoutSiswa from '@/layouts/LayoutSiswa.astro';
+import CameraCaptureIsland from '@/components/islands/CameraCaptureIsland';
+---
+
+<LayoutSiswa title="Ukur Laju Napas — Pulmo Edu">
+  <div class="space-y-6 max-w-3xl mx-auto">
+    <!-- Breadcrumb & Header -->
+    <div class="space-y-1">
+      <div class="flex items-center gap-2 text-xs font-semibold text-plm-text-muted mb-1">
+        <a href="/dashboard" class="hover:text-plm-accent">Dashboard</a>
+        <span>/</span>
+        <a href="/modul/3" class="hover:text-plm-accent">Modul 3</a>
+        <span>/</span>
+        <span class="text-plm-text">Pengukuran Napas</span>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text flex items-center gap-2">
+        <span>⏱️</span> Ukur Laju Napasku
+      </h1>
+      <p class="text-sm text-plm-text-muted max-w-xl leading-relaxed">
+        Gunakan kamera HP atau laptop untuk menghitung laju napas selama 30 detik, lalu hasilnya otomatis masuk ke <strong>Buku Piktogram-mu</strong>.
+      </p>
+    </div>
+
+    <!-- Panduan Singkat -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+      {[
+        { step: '1', icon: '🪑', title: 'Duduk Tegak', desc: 'Pastikan bahu kelihatan di kamera' },
+        { step: '2', icon: '📷', title: 'Izinkan Kamera', desc: 'Klik izinkan saat muncul notifikasi' },
+        { step: '3', icon: '😮‍💨', title: 'Bernapas Normal', desc: 'Jangan bergerak berlebihan 30 detik' },
+      ].map((item) => (
+        <div class="bg-plm-surface border border-plm-accent-muted/20 rounded-xl p-4 space-y-1.5">
+          <div class="text-3xl">{item.icon}</div>
+          <span class="text-[10px] font-bold uppercase text-plm-accent tracking-wider">Langkah {item.step}</span>
+          <h3 class="text-sm font-bold font-display text-plm-text">{item.title}</h3>
+          <p class="text-[11px] text-plm-text-muted leading-snug">{item.desc}</p>
+        </div>
+      ))}
+    </div>
+
+    <!-- React Island — Camera Capture -->
+    <CameraCaptureIsland client:load />
+
+    <!-- Link ke Buku Piktogram -->
+    <div class="text-center pt-2">
+      <a href="/buku-piktogram" class="text-sm font-bold text-plm-accent hover:underline">
+        📖 Lihat Riwayat Buku Piktogram-mu ➔
+      </a>
+    </div>
+  </div>
+</LayoutSiswa>

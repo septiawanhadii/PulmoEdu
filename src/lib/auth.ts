@@ -1,20 +1,107 @@
 /**
  * /src/lib/auth.ts
- * Helper sesi autentikasi siswa dan guru
+ * Helper Sesi Autentikasi Firebase Auth (Client-side)
  */
-import type { UserSession } from '@/types';
+import {
+  signInWithCustomToken,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  GoogleAuthProvider,
+  signOut,
+  type UserCredential,
+} from 'firebase/auth';
+import { getClientAuth } from './firebase-client';
 import { $sesiPengguna } from './stores';
+import type { UserSession } from '@/types';
 
 /**
- * Menyimpan sesi pengguna ke store Nanostores.
+ * Login Siswa menggunakan Custom Token dari server-side /api/session.ts
  */
-export function setSession(session: UserSession): void {
+export async function loginSiswaWithCustomToken(customToken: string, siswaInfo: { uid: string; nama: string; kelasId: string }): Promise<UserCredential | null> {
+  const authInstance = getClientAuth();
+  let userCredential: UserCredential | null = null;
+
+  if (authInstance) {
+    userCredential = await signInWithCustomToken(authInstance, customToken);
+  }
+  
+  const session: UserSession = {
+    uid: siswaInfo.uid,
+    nama: siswaInfo.nama,
+    role: 'siswa',
+    kelasId: siswaInfo.kelasId,
+    isLoggedIn: true,
+  };
+
   $sesiPengguna.set(session);
+  return userCredential;
 }
 
 /**
- * Mengosongkan sesi pengguna (logout).
+ * Login Guru menggunakan Email dan Password
  */
-export function clearSession(): void {
+export async function loginGuruWithEmail(email: string, pass: string): Promise<UserCredential | null> {
+  const authInstance = getClientAuth();
+  let userCredential: UserCredential | null = null;
+
+  if (authInstance) {
+    userCredential = await signInWithEmailAndPassword(authInstance, email, pass);
+    const user = userCredential.user;
+    $sesiPengguna.set({
+      uid: user.uid,
+      nama: user.displayName || email.split('@')[0],
+      role: 'guru',
+      isLoggedIn: true,
+    });
+  } else {
+    // Fallback demo local session jika client auth belum aktif
+    $sesiPengguna.set({
+      uid: 'guru-demo-id',
+      nama: email.split('@')[0],
+      role: 'guru',
+      isLoggedIn: true,
+    });
+  }
+
+  return userCredential;
+}
+
+/**
+ * Login Guru menggunakan Google Auth Provider
+ */
+export async function loginGuruWithGoogle(): Promise<UserCredential | null> {
+  const authInstance = getClientAuth();
+  let userCredential: UserCredential | null = null;
+
+  if (authInstance) {
+    const provider = new GoogleAuthProvider();
+    userCredential = await signInWithPopup(authInstance, provider);
+    const user = userCredential.user;
+    $sesiPengguna.set({
+      uid: user.uid,
+      nama: user.displayName || user.email || 'Guru',
+      role: 'guru',
+      isLoggedIn: true,
+    });
+  } else {
+    $sesiPengguna.set({
+      uid: 'guru-demo-google',
+      nama: 'Guru Demo Google',
+      role: 'guru',
+      isLoggedIn: true,
+    });
+  }
+
+  return userCredential;
+}
+
+/**
+ * Logout pengguna dari Firebase Auth & bersihkan store sesi
+ */
+export async function logoutUser(): Promise<void> {
+  const authInstance = getClientAuth();
+  if (authInstance) {
+    await signOut(authInstance);
+  }
   $sesiPengguna.set(null);
 }

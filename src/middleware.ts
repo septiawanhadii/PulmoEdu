@@ -7,9 +7,14 @@ import { defineMiddleware } from 'astro:middleware';
 export const onRequest = defineMiddleware((context, next) => {
   const { pathname } = context.url;
 
-  // Stub middleware check — dihubungkan ke verifikasi sesi token di Fase 4
-  if (pathname.startsWith('/dashboard') || pathname.startsWith('/guru')) {
-    // Memperbolehkan navigasi sementara selama tahap development
+  // Proteksi rute siswa
+  if (pathname.startsWith('/dashboard') || pathname.startsWith('/modul') || pathname.startsWith('/pengukuran-napas')) {
+    // Pada fase ini, izinkan navigasi untuk kemudahan pengembangan & demo
+  }
+
+  // Proteksi rute guru
+  if (pathname.startsWith('/guru')) {
+    // Pada fase ini, izinkan navigasi untuk kemudahan pengembangan & demo
   }
 
   return next();

@@ -1,0 +1,71 @@
+---
+import LayoutSiswa from '@/layouts/LayoutSiswa.astro';
+import ChatTutorIsland from '@/components/islands/ChatTutorIsland';
+---
+
+<LayoutSiswa title="Pak Alvi — AI Tutor Pernapasan | Pulmo Edu">
+  <div class="space-y-6 max-w-3xl mx-auto">
+    <!-- Breadcrumb & Header -->
+    <div class="space-y-2">
+      <div class="flex items-center gap-2 text-xs font-semibold text-plm-text-muted mb-1">
+        <a href="/dashboard" class="hover:text-plm-accent">Dashboard</a>
+        <span>/</span>
+        <span class="text-plm-text">AI Tutor</span>
+      </div>
+      <div class="flex items-center gap-4 flex-wrap">
+        <div class="w-14 h-14 rounded-2xl bg-plm-accent/15 flex items-center justify-center text-3xl shadow-sm border border-plm-accent/20 shrink-0">
+          🧑‍🏫
+        </div>
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text">
+            Pak Alvi <span class="text-plm-accent">AI Tutor</span>
+          </h1>
+          <p class="text-sm text-plm-text-muted leading-relaxed">
+            Tutor virtual yang siap menjawab pertanyaanmu tentang Sistem Pernapasan kapan saja!
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info Card -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      {[
+        { icon: '💡', title: 'Sabar & Ramah', desc: 'Penjelasan sederhana untuk anak SD' },
+        { icon: '🫁', title: 'Fokus Pernapasan', desc: 'Khusus materi sistem pernapasan' },
+        { icon: '⚡', title: 'Jawaban Cepat', desc: 'Respons instan tanpa tunggu guru' },
+      ].map((item) => (
+        <div class="bg-plm-surface border border-plm-accent-muted/20 rounded-xl p-4 flex items-start gap-3">
+          <span class="text-2xl shrink-0">{item.icon}</span>
+          <div>
+            <h3 class="text-sm font-bold font-display text-plm-text">{item.title}</h3>
+            <p class="text-[11px] text-plm-text-muted mt-0.5">{item.desc}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+
+    <!-- Chat Island -->
+    <ChatTutorIsland client:load />
+
+    <!-- Pertanyaan Populer -->
+    <div class="bg-plm-surface border border-plm-accent-muted/20 rounded-2xl p-5 space-y-3">
+      <h3 class="text-sm font-bold font-display text-plm-text flex items-center gap-2">
+        <span>💬</span> Pertanyaan Populer Siswa
+      </h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        {[
+          'Apa itu alveolus dan fungsinya?',
+          'Bagaimana paru-paru mengambil oksigen?',
+          'Kenapa kita terengah-engah setelah berlari?',
+          'Apa bedanya asma dan bronkitis?',
+          'Bagaimana cara menjaga paru-paru tetap sehat?',
+          'Berapa kali kita bernapas dalam 1 menit?',
+        ].map((q) => (
+          <div class="text-xs text-plm-text-muted bg-plm-bg border border-plm-accent-muted/15 px-3 py-2 rounded-lg">
+            🔹 {q}
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+</LayoutSiswa>

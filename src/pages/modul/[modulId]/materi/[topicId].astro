@@ -1,0 +1,101 @@
+---
+import LayoutSiswa from '@/layouts/LayoutSiswa.astro';
+import Card from '@/components/ui/Card.astro';
+import TombolTandaiSelesaiIsland from '@/components/islands/TombolTandaiSelesaiIsland';
+import { getCollection } from 'astro:content';
+import { OFFICIAL_MODULES } from '@/lib/api';
+
+export async function getStaticPaths() {
+  const allMateri = await getCollection('materi');
+
+  return allMateri.map((materi) => ({
+    params: {
+      modulId: materi.data.modulId,
+      topicId: materi.data.topicId,
+    },
+    props: { materi },
+  }));
+}
+
+const { modulId, topicId } = Astro.params;
+const { materi } = Astro.props;
+
+const modulInfo = OFFICIAL_MODULES.find((m) => m.id === modulId) || OFFICIAL_MODULES[0];
+
+// Render isi Markdown materi
+const { Content } = await materi.render();
+
+// Ambil seluruh daftar materi untuk modul ini guna menentukan urutan navigasi
+const allMateri = await getCollection('materi');
+const sortedMateri = allMateri
+  .filter((m) => m.data.modulId === modulId)
+  .sort((a, b) => a.data.order - b.data.order);
+
+const currentIndex = sortedMateri.findIndex((m) => m.data.topicId === topicId);
+const nextMateri = sortedMateri[currentIndex + 1];
+const isLastTopic = currentIndex === sortedMateri.length - 1;
+const nextUrl = nextMateri
+  ? `/modul/${modulId}/materi/${nextMateri.data.topicId}`
+  : `/modul/${modulId}/kuis`;
+---
+
+<LayoutSiswa title={`${materi.data.title} — Modul ${modulId} Pulmo Edu`} transparentHeader={true}>
+  <article class="max-w-3xl mx-auto space-y-6 animate-fadeIn">
+    <!-- Navigation & Breadcrumb -->
+    <div class="space-y-1">
+      <div class="flex items-center gap-2 text-xs font-semibold text-plm-text-muted mb-1">
+        <a href="/dashboard" class="hover:text-plm-accent">Dashboard</a>
+        <span>/</span>
+        <a href="/modul" class="hover:text-plm-accent">Modul {modulId}</a>
+        <span>/</span>
+        <span class="text-plm-text">{materi.data.title}</span>
+      </div>
+      
+      <div class="flex items-center justify-between gap-4 pt-2">
+        <span class="text-xs font-bold text-plm-accent uppercase tracking-wider bg-plm-accent/15 px-3 py-1 rounded-full">
+          {modulInfo.icon} Modul {modulId} • Topik {currentIndex + 1} dari {sortedMateri.length}
+        </span>
+        <span class="text-xs font-mono text-plm-text-muted">
+          ⏱️ Estimasi {materi.data.estimatedMinutes} Menit
+        </span>
+      </div>
+    </div>
+
+    <!-- Halaman Konten Utama (Statis HTML) -->
+    <Card variant="surface" class="p-6 sm:p-10 shadow-md border-plm-accent-muted/20 space-y-6">
+      <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text leading-tight pb-4 border-b border-plm-accent-muted/20">
+        {materi.data.title}
+      </h1>
+
+      <div class="prose prose-slate max-w-none font-sans text-plm-text leading-relaxed space-y-4">
+        <Content />
+      </div>
+
+      <!-- Tombol Island (Lazy Hydrated client:visible) -->
+      <TombolTandaiSelesaiIsland
+        client:visible
+        modulId={modulId!}
+        topicId={topicId!}
+        nextUrl={nextUrl}
+        isLastTopic={isLastTopic}
+      />
+    </Card>
+  </article>
+</LayoutSiswa>
+
+<style>
+  /* Animasi CSS Murni (Nol JS) untuk Halaman Materi */
+  .animate-fadeIn {
+    animation: fadeIn 0.35s ease-out forwards;
+  }
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+</style>

@@ -1,0 +1,245 @@
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { scaleIn, fadeUp } from '@/lib/animations';
+import { submitQuizAttempt } from '@/lib/api';
+import type { QuizQuestion } from '@/content/quizData';
+
+interface Props {
+  modulId: string;
+  judulKuis: string;
+  soalList: QuizQuestion[];
+}
+
+export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
+  const [currentIndex, setCurrentIndex] = useState<number>(0);
+  const [selectedOption, setSelectedOption] = useState<string | null>(null);
+  const [isAnswerSubmitted, setIsAnswerSubmitted] = useState<boolean>(false);
+  const [answersHistory, setAnswersHistory] = useState<Array<{ soalId: string; jawabanDipilih: string; benar: boolean }>>([]);
+  
+  const [isFinished, setIsFinished] = useState<boolean>(false);
+  const [finalResult, setFinalResult] = useState<{ skor: number; totalBenar: number; xpGained: number } | null>(null);
+  const [submitting, setSubmitting] = useState<boolean>(false);
+
+  const currentQuestion = soalList[currentIndex];
+  const totalQuestions = soalList.length;
+  const isLastQuestion = currentIndex === totalQuestions - 1;
+
+  // Handler Pilih Option
+  const handleSelectOption = (optionId: string) => {
+    if (isAnswerSubmitted) return;
+    setSelectedOption(optionId);
+  };
+
+  // Handler Submit Jawaban Soal Ini (Feedback Instan)
+  const handleSubmitAnswer = () => {
+    if (!selectedOption || isAnswerSubmitted) return;
+    setIsAnswerSubmitted(true);
+
+    const isCorrect = selectedOption === currentQuestion.kunciJawaban;
+    setAnswersHistory((prev) => [
+      ...prev,
+      { soalId: currentQuestion.id, jawabanDipilih: selectedOption, benar: isCorrect },
+    ]);
+  };
+
+  // Handler Lanjut ke Soal Berikutnya / Selesaikan Kuis
+  const handleNextQuestion = async () => {
+    if (isLastQuestion) {
+      // Hitung skor akhir & submit
+      setSubmitting(true);
+      const totalBenar = [...answersHistory].filter((a) => a.benar).length;
+      const skor = Math.round((totalBenar / totalQuestions) * 100);
+      const xpGained = totalBenar * 20 + (skor === 100 ? 20 : 0);
+
+      try {
+        await submitQuizAttempt({
+          siswaId: 'siswa-demo',
+          modulId,
+          kuisId: `kuis-${modulId}`,
+          jawaban: answersHistory,
+          durasiDetik: 60,
+        });
+      } catch (err) {
+        console.warn('[Submit Quiz API Warning]:', err);
+      } finally {
+        setFinalResult({ skor, totalBenar, xpGained });
+        setIsFinished(true);
+        setSubmitting(false);
+      }
+    } else {
+      setCurrentIndex((prev) => prev + 1);
+      setSelectedOption(null);
+      setIsAnswerSubmitted(false);
+    }
+  };
+
+  // 1. TAMPILAN SKOR AKHIR KUIS
+  if (isFinished && finalResult) {
+    return (
+      <motion.div
+        variants={fadeUp}
+        initial="hidden"
+        animate="visible"
+        className="max-w-xl mx-auto bg-plm-surface p-8 sm:p-10 rounded-2xl shadow-xl border border-plm-accent-muted/20 text-center space-y-6"
+      >
+        <div className="w-20 h-20 rounded-full bg-plm-warning/20 text-plm-text flex items-center justify-center text-4xl mx-auto shadow-inner">
+          {finalResult.skor >= 80 ? '🎉' : '💪'}
+        </div>
+
+        <div>
+          <span className="text-xs font-bold text-plm-accent uppercase tracking-wider block mb-1">
+            Hasil Evaluasi {judulKuis}
+          </span>
+          <h2 className="text-3xl font-bold font-display text-plm-text">
+            {finalResult.skor >= 80 ? 'Luar Biasa!' : 'Bagus sekali!'}
+          </h2>
+          <p className="text-xs text-plm-text-muted mt-1 font-sans">
+            Kamu telah menyelesaikan seluruh kuis evaluasi modul ini.
+          </p>
+        </div>
+
+        {/* Breakdown Skor */}
+        <div className="grid grid-cols-2 gap-4 py-2">
+          <div className="bg-plm-bg p-4 rounded-xl border border-plm-accent-muted/20">
+            <span className="text-xs text-plm-text-muted block">Skor Kamu</span>
+            <span className="text-3xl font-bold font-mono text-plm-accent">{finalResult.skor}</span>
+            <span className="text-[10px] text-plm-text-muted block">/ 100 Point</span>
+          </div>
+          <div className="bg-plm-bg p-4 rounded-xl border border-plm-accent-muted/20">
+            <span className="text-xs text-plm-text-muted block">Bonus XP</span>
+            <span className="text-3xl font-bold font-mono text-plm-warning">+{finalResult.xpGained}</span>
+            <span className="text-[10px] text-plm-text-muted block">XP Bertambah</span>
+          </div>
+        </div>
+
+        <div className="pt-2 flex flex-col sm:flex-row gap-3">
+          <a href={`/modul/${modulId}`} className="flex-1">
+            <button className="w-full bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold py-3.5 px-6 rounded-xl transition shadow-md active:scale-[0.98] min-h-[44px]">
+              Kembali ke Modul ➔
+            </button>
+          </a>
+          <a href="/dashboard" className="flex-1">
+            <button className="w-full bg-plm-accent/10 hover:bg-plm-accent/20 text-plm-accent font-semibold py-3.5 px-6 rounded-xl transition min-h-[44px]">
+              Ke Dashboard
+            </button>
+          </a>
+        </div>
+      </motion.div>
+    );
+  }
+
+  // 2. TAMPILAN SOAL KUIS (1 Soal Per Layar)
+  const isCorrect = selectedOption === currentQuestion.kunciJawaban;
+
+  return (
+    <div className="max-w-2xl mx-auto space-y-6">
+      {/* Progress Bar Soal */}
+      <div className="bg-plm-surface p-4 rounded-xl border border-plm-accent-muted/20 shadow-sm flex items-center justify-between">
+        <span className="text-xs font-bold text-plm-text-muted">
+          Soal <strong className="text-plm-accent font-mono text-sm">{currentIndex + 1}</strong> dari {totalQuestions}
+        </span>
+        <div className="w-1/2 bg-plm-accent/15 h-2.5 rounded-full overflow-hidden">
+          <div
+            className="bg-plm-accent h-full transition-all duration-300"
+            style={{ width: `${((currentIndex + 1) / totalQuestions) * 100}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Tampilan Pertanyaan */}
+      <motion.div
+        key={currentQuestion.id}
+        variants={fadeUp}
+        initial="hidden"
+        animate="visible"
+        className="bg-plm-surface p-6 sm:p-8 rounded-2xl shadow-md border border-plm-accent-muted/20 space-y-6"
+      >
+        <h3 className="text-lg sm:text-xl font-bold font-display text-plm-text leading-snug">
+          {currentQuestion.pertanyaan}
+        </h3>
+
+        {/* 4 Radio Cards Pilihan Jawaban */}
+        <div className="space-y-3">
+          {currentQuestion.pilihan.map((opt) => {
+            const isSelected = selectedOption === opt.id;
+            let cardStyle = 'border-plm-accent-muted/30 bg-plm-surface hover:border-plm-accent/50 text-plm-text';
+
+            if (isAnswerSubmitted) {
+              if (opt.id === currentQuestion.kunciJawaban) {
+                cardStyle = 'border-2 border-plm-success bg-plm-success/10 text-plm-text font-bold';
+              } else if (isSelected && !isCorrect) {
+                cardStyle = 'border-2 border-plm-error bg-plm-error/10 text-plm-text font-bold';
+              } else {
+                cardStyle = 'border-plm-accent-muted/20 opacity-50 bg-plm-bg';
+              }
+            } else if (isSelected) {
+              cardStyle = 'border-2 border-plm-accent bg-plm-accent/10 font-bold text-plm-accent';
+            }
+
+            return (
+              <motion.button
+                key={opt.id}
+                type="button"
+                whileTap={{ scale: 0.99 }}
+                disabled={isAnswerSubmitted}
+                onClick={() => handleSelectOption(opt.id)}
+                className={`w-full p-4 rounded-xl border text-left flex items-center gap-3 transition min-h-[52px] ${cardStyle}`}
+              >
+                <span className={`w-8 h-8 rounded-lg flex items-center justify-center font-mono font-bold text-xs shrink-0 ${
+                  isSelected ? 'bg-plm-accent text-white' : 'bg-plm-bg text-plm-text-muted border border-plm-accent-muted/30'
+                }`}>
+                  {opt.id}
+                </span>
+                <span className="text-sm font-sans flex-1">{opt.teks}</span>
+              </motion.button>
+            );
+          })}
+        </div>
+
+        {/* Instant Feedback Panel */}
+        <AnimatePresence>
+          {isAnswerSubmitted && (
+            <motion.div
+              variants={scaleIn}
+              initial="hidden"
+              animate="visible"
+              className={`p-4 rounded-xl border ${
+                isCorrect ? 'bg-plm-success/15 border-plm-success text-plm-text' : 'bg-plm-error/15 border-plm-error text-plm-text'
+              }`}
+            >
+              <div className="flex items-center gap-2 font-bold text-sm mb-1">
+                <span>{isCorrect ? '✅ Jawaban Benar!' : '❌ Jawaban Kurang Tepat'}</span>
+              </div>
+              <p className="text-xs font-sans text-plm-text-muted leading-relaxed">
+                {currentQuestion.penjelasan}
+              </p>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Action Button */}
+        <div className="pt-4 border-t border-plm-accent-muted/20 flex justify-end">
+          {!isAnswerSubmitted ? (
+            <button
+              type="button"
+              disabled={!selectedOption}
+              onClick={handleSubmitAnswer}
+              className="w-full sm:w-auto bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold py-3.5 px-8 rounded-xl transition shadow-md active:scale-[0.98] disabled:opacity-50 min-h-[44px]"
+            >
+              Jawab Soal ➔
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={handleNextQuestion}
+              className="w-full sm:w-auto bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold py-3.5 px-8 rounded-xl transition shadow-md active:scale-[0.98] min-h-[44px]"
+            >
+              {submitting ? 'Memuat Hasil...' : isLastQuestion ? 'Lihat Hasil Kuis 🏆' : 'Soal Berikutnya ➔'}
+            </button>
+          )}
+        </div>
+      </motion.div>
+    </div>
+  );
+}

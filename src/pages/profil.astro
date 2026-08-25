@@ -1,0 +1,168 @@
+---
+import LayoutSiswa from '@/layouts/LayoutSiswa.astro';
+import Card from '@/components/ui/Card.astro';
+import Badge from '@/components/ui/Badge.astro';
+import ProgressBar from '@/components/ui/ProgressBar.astro';
+import Button from '@/components/ui/Button.astro';
+import { getModulList, getSiswaProgress, getSiswaBadges } from '@/lib/api';
+
+// Data demo siswa — akan diganti dengan data sesi aktif dari middleware
+const siswaNama = 'Adit Pratama';
+const siswaId = 'siswa-demo';
+const xpTotal = 250;
+const streakCount = 4;
+const kelasNama = 'Kelas 5A';
+
+// Kalkulasi level dari XP (setiap 100 XP = 1 level)
+const level = Math.floor(xpTotal / 100) + 1;
+const xpDiLevel = xpTotal % 100;
+const xpKeLevelBerikutnya = 100;
+const avatarEmoji = '🧑‍🎓';
+
+const modules = await getModulList();
+const progressList = await getSiswaProgress(siswaId);
+const badges = await getSiswaBadges(siswaId);
+
+const modulSelesai = progressList.filter((p) => p.status === 'selesai').length;
+
+const statsProfile = [
+  { label: 'XP Total', value: xpTotal, icon: '⚡', color: 'text-plm-warning' },
+  { label: 'Level', value: level, icon: '🌟', color: 'text-plm-accent' },
+  { label: 'Streak', value: `${streakCount} Hari`, icon: '🔥', color: 'text-plm-error' },
+  { label: 'Modul Selesai', value: `${modulSelesai}/5`, icon: '📚', color: 'text-plm-success' },
+];
+---
+
+<LayoutSiswa title={`Profil ${siswaNama} — Pulmo Edu`}>
+  <div class="space-y-8 max-w-3xl mx-auto">
+    <!-- Header Profil -->
+    <Card variant="surface" class="p-6 sm:p-8">
+      <div class="flex flex-col sm:flex-row items-center sm:items-start gap-6">
+        <!-- Avatar -->
+        <div class="w-24 h-24 rounded-3xl bg-plm-accent/15 border-4 border-plm-accent/30 flex items-center justify-center text-5xl shadow-md shrink-0">
+          {avatarEmoji}
+        </div>
+
+        <!-- Info Dasar -->
+        <div class="flex-1 text-center sm:text-left space-y-2">
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text">{siswaNama}</h1>
+            <p class="text-sm text-plm-text-muted">{kelasNama} · Level {level}</p>
+          </div>
+
+          <!-- XP Progress ke Level Berikutnya -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs text-plm-text-muted">
+              <span>Level {level}</span>
+              <span class="font-mono font-bold text-plm-accent">{xpDiLevel}/{xpKeLevelBerikutnya} XP</span>
+              <span>Level {level + 1}</span>
+            </div>
+            <ProgressBar value={(xpDiLevel / xpKeLevelBerikutnya) * 100} showPercentage={false} />
+            <p class="text-[10px] text-plm-text-muted">{xpKeLevelBerikutnya - xpDiLevel} XP lagi untuk naik ke Level {level + 1}</p>
+          </div>
+        </div>
+
+        <a href="/pengukuran-napas">
+          <Button variant="secondary" size="sm">📷 Ukur Napas</Button>
+        </a>
+      </div>
+    </Card>
+
+    <!-- Statistik -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      {statsProfile.map((stat) => (
+        <Card variant="surface" class="text-center p-4 space-y-1">
+          <span class="text-2xl block">{stat.icon}</span>
+          <span class={`text-xl font-bold font-mono block ${stat.color}`}>{stat.value}</span>
+          <span class="text-[11px] text-plm-text-muted block">{stat.label}</span>
+        </Card>
+      ))}
+    </div>
+
+    <!-- Status Modul -->
+    <div class="space-y-4">
+      <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
+        <span>📚</span> Progres Belajar
+      </h2>
+      <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+        {modules.map((modul) => {
+          const prog = progressList.find((p) => p.modulId === modul.id);
+          const status = prog?.status || 'belum';
+          return (
+            <a href={`/modul/${modul.id}`} class="block">
+              <Card variant="surface" class={`text-center p-3 space-y-1.5 hover:shadow-md transition ${
+                status === 'selesai' ? 'border-plm-success' : status === 'berlangsung' ? 'border-plm-accent' : ''
+              }`}>
+                <span class="text-2xl block">{modul.icon}</span>
+                <span class="text-[10px] font-bold uppercase text-plm-accent block">Modul {modul.id}</span>
+                <ProgressBar value={status === 'selesai' ? 100 : status === 'berlangsung' ? 50 : 0} showPercentage={false} />
+                <div class="mt-1">
+                  {status === 'selesai' && <Badge variant="success">✓ Selesai</Badge>}
+                  {status === 'berlangsung' && <Badge variant="accent">Berlangsung</Badge>}
+                  {status === 'belum' && <Badge variant="info">Belum</Badge>}
+                </div>
+              </Card>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+
+    <!-- Koleksi Lencana -->
+    <div class="space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
+          <span>🏅</span> Koleksi Lencana
+        </h2>
+        <Badge variant="accent">{badges.length} Diperoleh</Badge>
+      </div>
+
+      {badges.length > 0 ? (
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {badges.map((badge) => (
+            <Card variant="surface" class="flex items-start gap-3 border border-plm-warning/20 hover:border-plm-warning transition">
+              <div class="w-14 h-14 rounded-2xl bg-plm-warning/15 border border-plm-warning/30 flex items-center justify-center text-3xl shrink-0">
+                {badge.iconUrl}
+              </div>
+              <div class="flex-1 min-w-0">
+                <h3 class="text-sm font-bold font-display text-plm-text leading-snug">{badge.nama}</h3>
+                <p class="text-[11px] text-plm-text-muted mt-0.5 leading-relaxed">{badge.deskripsi}</p>
+                <span class="text-[10px] font-bold text-plm-accent mt-1 block">{badge.kriteria}</span>
+              </div>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <Card variant="flat" class="text-center py-10 space-y-2 border border-plm-accent-muted/20">
+          <span class="text-5xl block">🏅</span>
+          <h3 class="text-base font-bold font-display text-plm-text">Belum Ada Lencana</h3>
+          <p class="text-xs text-plm-text-muted">Selesaikan modul dan kuis untuk mendapatkan lencana pertamamu!</p>
+          <a href="/modul" class="block pt-2">
+            <Button variant="primary" size="sm">📚 Mulai Belajar ➔</Button>
+          </a>
+        </Card>
+      )}
+    </div>
+
+    <!-- Ringkasan Statistik Belajar -->
+    <Card variant="surface" class="p-6 space-y-4">
+      <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
+        <span>📊</span> Ringkasan Aktivitas
+      </h2>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+        {[
+          { label: 'Kuis Dikerjakan', value: '3', icon: '📝' },
+          { label: 'Materi Dibaca', value: '5', icon: '📖' },
+          { label: 'Napas Diukur', value: '2x', icon: '💨' },
+          { label: 'Proyek STEM', value: modulSelesai >= 5 ? '✅' : '—', icon: '🔬' },
+        ].map((item) => (
+          <div class="bg-plm-bg rounded-xl p-3 space-y-1 border border-plm-accent-muted/15">
+            <span class="text-xl block">{item.icon}</span>
+            <span class="text-lg font-bold font-mono text-plm-text block">{item.value}</span>
+            <span class="text-[10px] text-plm-text-muted block">{item.label}</span>
+          </div>
+        ))}
+      </div>
+    </Card>
+  </div>
+</LayoutSiswa>

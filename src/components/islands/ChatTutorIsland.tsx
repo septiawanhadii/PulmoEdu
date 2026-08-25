@@ -1,0 +1,229 @@
+import { useState, useRef, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { fadeUp } from '@/lib/animations';
+
+interface Message {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: Date;
+}
+
+const SUGGESTED_QUESTIONS = [
+  'Apa fungsi alveolus?',
+  'Bagaimana cara diafragma bekerja?',
+  'Apa penyebab asma?',
+  'Berapa laju napas normal?',
+  'Apa perbedaan bronkus dan bronkiolus?',
+  'Kenapa kita perlu menjaga kesehatan paru-paru?',
+];
+
+const WELCOME_MESSAGE: Message = {
+  id: 'welcome',
+  role: 'assistant',
+  content: 'Halo! Saya **Pak Alvi** 👋 Saya guru AI yang siap membantu kamu belajar tentang **Sistem Pernapasan Manusia**. Tanyakan apa saja tentang paru-paru, cara bernapas, atau organ pernapasan ya! 🫁',
+  timestamp: new Date(),
+};
+
+function parseMarkdownBold(text: string): string {
+  return text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+}
+
+export default function ChatTutorIsland() {
+  const [messages, setMessages] = useState<Message[]>([WELCOME_MESSAGE]);
+  const [input, setInput] = useState<string>('');
+  const [isTyping, setIsTyping] = useState<boolean>(false);
+  const [isDemo, setIsDemo] = useState<boolean>(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Auto-scroll ke pesan terbaru
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isTyping]);
+
+  const sendMessage = async (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed || isTyping) return;
+
+    const userMessage: Message = {
+      id: `user-${Date.now()}`,
+      role: 'user',
+      content: trimmed,
+      timestamp: new Date(),
+    };
+
+    setMessages((prev) => [...prev, userMessage]);
+    setInput('');
+    setIsTyping(true);
+
+    // Bangun riwayat untuk konteks API (max 10 pesan terakhir)
+    const riwayat = messages
+      .slice(-10)
+      .filter((m) => m.id !== 'welcome')
+      .map((m) => ({ role: m.role, content: m.content }));
+
+    try {
+      const res = await fetch('/api/ai-tutor', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pesan: trimmed, riwayat }),
+      });
+
+      const data = await res.json() as { jawaban?: string; isDemo?: boolean; error?: string };
+
+      if (data.isDemo) setIsDemo(true);
+
+      const assistantMessage: Message = {
+        id: `assistant-${Date.now()}`,
+        role: 'assistant',
+        content: data.jawaban || 'Maaf, Pak Alvi sedang tidak bisa menjawab. Coba lagi ya! 😊',
+        timestamp: new Date(),
+      };
+
+      setMessages((prev) => [...prev, assistantMessage]);
+    } catch {
+      const errorMessage: Message = {
+        id: `error-${Date.now()}`,
+        role: 'assistant',
+        content: 'Ups! Terjadi gangguan koneksi. Coba tanyakan lagi ya! 😅',
+        timestamp: new Date(),
+      };
+      setMessages((prev) => [...prev, errorMessage]);
+    } finally {
+      setIsTyping(false);
+      inputRef.current?.focus();
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage(input);
+    }
+  };
+
+  return (
+    <div className="flex flex-col h-[600px] max-h-[80vh] bg-plm-surface rounded-2xl shadow-xl border border-plm-accent-muted/20 overflow-hidden">
+      {/* Header Chat */}
+      <div className="bg-plm-accent px-5 py-4 flex items-center gap-3 shrink-0">
+        <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-xl shrink-0">
+          🧑‍🏫
+        </div>
+        <div>
+          <h3 className="text-white font-bold text-sm font-display">Pak Alvi — AI Tutor</h3>
+          <div className="flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-plm-warning animate-pulse shrink-0" />
+            <span className="text-white/70 text-[11px]">
+              {isTyping ? 'Sedang mengetik...' : 'Online • Siap membantu'}
+            </span>
+          </div>
+        </div>
+        {isDemo && (
+          <span className="ml-auto text-[10px] font-bold bg-white/20 text-white px-2 py-1 rounded-full">
+            Mode Demo
+          </span>
+        )}
+      </div>
+
+      {/* Area Pesan */}
+      <div className="flex-1 overflow-y-auto p-4 space-y-3 scroll-smooth">
+        {messages.map((msg) => (
+          <motion.div
+            key={msg.id}
+            variants={fadeUp}
+            initial="hidden"
+            animate="visible"
+            className={`flex gap-2 ${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}
+          >
+            {/* Avatar */}
+            <div className={`w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-sm font-bold ${
+              msg.role === 'assistant'
+                ? 'bg-plm-accent/20 text-plm-accent'
+                : 'bg-plm-warning/20 text-plm-text'
+            }`}>
+              {msg.role === 'assistant' ? '🧑‍🏫' : '🧒'}
+            </div>
+
+            {/* Bubble Pesan */}
+            <div className={`max-w-[78%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+              msg.role === 'assistant'
+                ? 'bg-plm-bg border border-plm-accent-muted/20 text-plm-text rounded-tl-none'
+                : 'bg-plm-accent text-white rounded-tr-none'
+            }`}>
+              <p
+                dangerouslySetInnerHTML={{ __html: parseMarkdownBold(msg.content) }}
+                className="font-sans"
+              />
+              <span className={`text-[10px] block mt-1.5 ${
+                msg.role === 'assistant' ? 'text-plm-text-muted' : 'text-white/60'
+              }`}>
+                {msg.timestamp.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            </div>
+          </motion.div>
+        ))}
+
+        {/* Typing Indicator */}
+        {isTyping && (
+          <motion.div variants={fadeUp} initial="hidden" animate="visible" className="flex gap-2 flex-row">
+            <div className="w-8 h-8 rounded-full bg-plm-accent/20 flex items-center justify-center text-sm shrink-0">
+              🧑‍🏫
+            </div>
+            <div className="bg-plm-bg border border-plm-accent-muted/20 rounded-2xl rounded-tl-none px-4 py-3 flex items-center gap-1">
+              <span className="w-2 h-2 bg-plm-accent rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+              <span className="w-2 h-2 bg-plm-accent rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+              <span className="w-2 h-2 bg-plm-accent rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+            </div>
+          </motion.div>
+        )}
+        <div ref={messagesEndRef} />
+      </div>
+
+      {/* Suggested Questions */}
+      {messages.length <= 2 && (
+        <div className="px-4 pb-2 shrink-0">
+          <p className="text-[10px] font-bold uppercase text-plm-text-muted tracking-wider mb-2">
+            Coba tanya:
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {SUGGESTED_QUESTIONS.slice(0, 3).map((q) => (
+              <button key={q} onClick={() => sendMessage(q)}
+                className="text-xs font-semibold text-plm-accent bg-plm-accent/10 hover:bg-plm-accent/20 border border-plm-accent/20 px-3 py-1.5 rounded-full transition min-h-[32px]">
+                {q}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Input Area */}
+      <div className="border-t border-plm-accent-muted/20 p-3 shrink-0">
+        <div className="flex gap-2 items-center">
+          <input
+            ref={inputRef}
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Tanyakan sesuatu tentang pernapasan..."
+            disabled={isTyping}
+            className="flex-1 border border-plm-accent-muted/30 rounded-xl px-4 py-2.5 text-sm text-plm-text bg-plm-bg focus:outline-none focus:border-plm-accent transition disabled:opacity-60 min-h-[44px]"
+          />
+          <button
+            onClick={() => sendMessage(input)}
+            disabled={!input.trim() || isTyping}
+            className="w-11 h-11 bg-plm-accent hover:bg-plm-accent-muted text-white rounded-xl flex items-center justify-center transition shrink-0 disabled:opacity-50 active:scale-95"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
+              <path d="M3.105 2.288a.75.75 0 0 0-.826.95l1.703 5.882H13.5a.75.75 0 0 1 0 1.5H3.982l-1.703 5.882a.75.75 0 0 0 .826.95 28.896 28.896 0 0 0 15.293-7.154.75.75 0 0 0 0-1.115A28.897 28.897 0 0 0 3.105 2.288Z" />
+            </svg>
+          </button>
+        </div>
+        <p className="text-[10px] text-plm-text-muted text-center mt-1.5">
+          Pak Alvi hanya menjawab topik Sistem Pernapasan Manusia 🫁
+        </p>
+      </div>
+    </div>
+  );
+}

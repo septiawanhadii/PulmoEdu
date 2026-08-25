@@ -1,0 +1,68 @@
+---
+/**
+ * Model3DViewer.astro
+ * Komponen untuk menampilkan model 3D interaktif via Sketchfab embed.
+ * Menggunakan struktur iframe persis seperti yang diberikan — tidak dimodifikasi.
+ */
+interface Props {
+  title?: string;
+  deskripsi?: string;
+  class?: string;
+}
+
+const {
+  title = 'Model 3D Organ Pernapasan Manusia',
+  deskripsi = 'Eksplorasi organ pernapasan manusia secara interaktif — klik, putar, dan zoom model 3D untuk melihat detail setiap organ.',
+  class: className = '',
+} = Astro.props;
+---
+
+<div class={`bg-plm-surface border border-plm-accent-muted/20 rounded-2xl overflow-hidden shadow-md ${className}`}>
+  <!-- Header -->
+  <div class="px-5 pt-5 pb-3 space-y-1 border-b border-plm-accent-muted/15">
+    <div class="flex items-center gap-2">
+      <span class="w-8 h-8 rounded-lg bg-plm-accent/15 text-plm-accent flex items-center justify-center text-lg shrink-0">🫁</span>
+      <div>
+        <h3 class="text-base font-bold font-display text-plm-text">{title}</h3>
+        <p class="text-[11px] text-plm-text-muted leading-snug">{deskripsi}</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 pt-1">
+      <span class="text-[10px] font-bold text-plm-accent bg-plm-accent/10 px-2 py-0.5 rounded-full border border-plm-accent/20">
+        🖱️ Klik & Drag untuk Memutar
+      </span>
+      <span class="text-[10px] font-bold text-plm-text-muted bg-plm-bg px-2 py-0.5 rounded-full border border-plm-accent-muted/20">
+        🔍 Scroll untuk Zoom
+      </span>
+    </div>
+  </div>
+
+  <!-- Sketchfab 3D Embed — struktur asli tidak diubah, dirender via Fragment -->
+  <Fragment set:html={`<div style="overflow: hidden; width: 100%; height: 500px; position: relative;">
+    <iframe
+      title="Organ pernapasan pada manusia"
+      style="position: absolute; top: -65px; left: 0; width: 100%; height: 635px; border: none;"
+      allowfullscreen
+      mozallowfullscreen="true"
+      webkitallowfullscreen="true"
+      allow="autoplay; fullscreen; xr-spatial-tracking"
+      src="https://sketchfab.com/models/30b30c0bc02f4737a585b43aef75e90e/embed?autostart=0&ui_theme=dark"
+      loading="lazy"
+    ></iframe>
+  </div>`} />
+
+  <!-- Footer Info -->
+  <div class="px-5 py-3 border-t border-plm-accent-muted/15 flex items-center justify-between">
+    <span class="text-[11px] text-plm-text-muted">
+      Sumber: <a href="https://sketchfab.com" target="_blank" rel="noopener noreferrer" class="text-plm-accent hover:underline">Sketchfab</a>
+    </span>
+    <a
+      href="https://sketchfab.com/models/30b30c0bc02f4737a585b43aef75e90e"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="text-[11px] font-semibold text-plm-accent hover:underline flex items-center gap-1"
+    >
+      Buka di Sketchfab ↗
+    </a>
+  </div>
+</div>

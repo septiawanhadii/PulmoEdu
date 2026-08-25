@@ -1,0 +1,174 @@
+---
+import LayoutSiswa from '@/layouts/LayoutSiswa.astro';
+import Card from '@/components/ui/Card.astro';
+import Button from '@/components/ui/Button.astro';
+import Model3DViewer from '@/components/ui/Model3DViewer.astro';
+import { getCollection } from 'astro:content';
+import { OFFICIAL_MODULES } from '@/lib/api';
+
+export async function getStaticPaths() {
+  return OFFICIAL_MODULES.map((modul) => ({
+    params: { modulId: modul.id },
+    props: { modul },
+  }));
+}
+
+const { modulId } = Astro.params;
+const { modul } = Astro.props;
+
+// Ambil materi untuk modul ini dari Content Collection
+const allMateri = await getCollection('materi');
+const materiModul = allMateri
+  .filter((m) => m.data.modulId === modulId)
+  .sort((a, b) => a.data.order - b.data.order);
+---
+
+<LayoutSiswa title={`Modul ${modul.id}: ${modul.judul} — Pulmo Edu`}>
+  <div class="space-y-6 max-w-3xl mx-auto">
+    <!-- Breadcrumb & Nav Header -->
+    <div class="space-y-1">
+      <div class="flex items-center gap-2 text-xs font-semibold text-plm-text-muted mb-1">
+        <a href="/dashboard" class="hover:text-plm-accent">Dashboard</a>
+        <span>/</span>
+        <a href="/modul" class="hover:text-plm-accent">Modul</a>
+        <span>/</span>
+        <span class="text-plm-text">Modul {modul.id}</span>
+      </div>
+      
+      <div class="flex items-center gap-4 pt-2">
+        <span class="text-5xl p-3 bg-plm-surface rounded-2xl shadow-sm border border-plm-accent-muted/20">{modul.icon}</span>
+        <div>
+          <span class="text-xs font-bold text-plm-accent uppercase tracking-wider block">Modul {modul.id}</span>
+          <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text">{modul.judul}</h1>
+        </div>
+      </div>
+    </div>
+
+    <!-- Description Card -->
+    <Card variant="surface" class="space-y-3">
+      <h2 class="text-sm font-bold uppercase text-plm-text-muted tracking-wide">Ringkasan Modul</h2>
+      <p class="text-sm text-plm-text leading-relaxed font-sans">{modul.deskripsi}</p>
+    </Card>
+
+    <!-- Model 3D Interaktif — Hanya Modul 1: Organ Pernapasan -->
+    {modulId === '1' && (
+      <Model3DViewer
+        title="Eksplorasi 3D Organ Pernapasan Manusia"
+        deskripsi="Putar, zoom, dan klik setiap organ untuk mempelajari struktur sistem pernapasan secara visual."
+        class="mb-0"
+      />
+    )}
+
+    <!-- Daftar Topik Materi -->
+    <div class="space-y-4">
+      <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
+        <span>📖</span> Daftar Topik Pembelajaran
+      </h2>
+
+      {materiModul.length > 0 ? (
+        <div class="space-y-3">
+          {materiModul.map((item, index) => (
+            <Card variant="surface" class="flex items-center justify-between gap-4 hover:border-plm-accent transition">
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-xl bg-plm-accent/15 text-plm-accent font-bold text-xs flex items-center justify-center shrink-0">
+                  {index + 1}
+                </div>
+                <div>
+                  <h3 class="text-base font-bold font-display text-plm-text">{item.data.title}</h3>
+                  <p class="text-xs text-plm-text-muted mt-0.5">{item.data.description}</p>
+                </div>
+              </div>
+
+              <a href={`/modul/${modulId}/materi/${item.data.topicId}`} class="shrink-0">
+                <Button variant="secondary" size="sm">
+                  Baca Materi ➔
+                </Button>
+              </a>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <!-- Fallback Materi untuk Modul Spesifik -->
+        <div class="space-y-3">
+          <Card variant="surface" class="flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-xl bg-plm-accent/15 text-plm-accent font-bold text-xs flex items-center justify-center shrink-0">
+                1
+              </div>
+              <div>
+                <h3 class="text-base font-bold font-display text-plm-text">Materi Modul {modul.id}</h3>
+                <p class="text-xs text-plm-text-muted mt-0.5">Materi interaktif kurikulum pernapasan.</p>
+              </div>
+            </div>
+            <a href={`/modul/${modulId}/materi/pengantar`} class="shrink-0">
+              <Button variant="secondary" size="sm">
+                Baca Materi ➔
+              </Button>
+            </a>
+          </Card>
+        </div>
+      )}
+    </div>
+
+    <!-- Aktivitas Modul Spesifik & Kuis -->
+    <div class="pt-4 space-y-4">
+      <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
+        <span>🎯</span> Evaluasi & Aktivitas
+      </h2>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* Tombol Kuis Modul */}
+        <Card variant="surface" class="space-y-3 border-plm-accent/30">
+          <div class="flex items-center gap-2">
+            <span class="text-2xl">📝</span>
+            <h3 class="text-base font-bold font-display text-plm-text">Kuis Modul {modul.id}</h3>
+          </div>
+          <p class="text-xs text-plm-text-muted leading-relaxed">
+            Uji pemahamanmu dari materi yang telah dibaca untuk mendapatkan 100 XP.
+          </p>
+          <a href={`/modul/${modulId}/kuis`} class="block pt-1">
+            <Button variant="primary" size="md" class="w-full">
+              Mulai Kuis 🚀
+            </Button>
+          </a>
+        </Card>
+
+        {/* Modul 3: Aktivitas Khusus Kamera MediaPipe */}
+        {modulId === '3' && (
+          <Card variant="surface" class="space-y-3 border-plm-warning">
+            <div class="flex items-center gap-2">
+              <span class="text-2xl">⏱️</span>
+              <h3 class="text-base font-bold font-display text-plm-text">Ukur Laju Napas</h3>
+            </div>
+            <p class="text-xs text-plm-text-muted leading-relaxed">
+              Gunakan kamera untuk menghitung siklus napas dan membuat piktogram.
+            </p>
+            <a href="/pengukuran-napas" class="block pt-1">
+              <Button variant="ghost" size="md" class="w-full">
+                Buka Pengukuran Napas 📹
+              </Button>
+            </a>
+          </Card>
+        )}
+
+        {/* Modul 5: Aktivitas Khusus Proyek STEM Paru-Paru */}
+        {modulId === '5' && (
+          <Card variant="surface" class="space-y-3 border-plm-accent">
+            <div class="flex items-center gap-2">
+              <span class="text-2xl">🔬</span>
+              <h3 class="text-base font-bold font-display text-plm-text">Simulasi Paru-Paru</h3>
+            </div>
+            <p class="text-xs text-plm-text-muted leading-relaxed">
+              Rakit virtual model paru-paru buatan dari botol dan balon.
+            </p>
+            <a href="/proyek-akhir" class="block pt-1">
+              <Button variant="ghost" size="md" class="w-full">
+                Buka Simulasi STEM 🧪
+              </Button>
+            </a>
+          </Card>
+        )}
+      </div>
+    </div>
+  </div>
+</LayoutSiswa>
