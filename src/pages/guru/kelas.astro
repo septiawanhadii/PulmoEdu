@@ -1,0 +1,61 @@
+---
+import LayoutGuru from '@/layouts/LayoutGuru.astro';
+import KelasManagerIsland from '@/components/islands/KelasManagerIsland';
+---
+
+<LayoutGuru title="Manajemen Kelas — Pulmo Edu">
+  <div class="space-y-6 max-w-4xl mx-auto">
+    <!-- Header -->
+    <div class="space-y-1">
+      <div class="flex items-center gap-2 text-xs font-semibold text-plm-text-muted mb-1">
+        <a href="/guru/dashboard" class="hover:text-plm-accent">Dashboard</a>
+        <span>/</span>
+        <span class="text-plm-text">Manajemen Kelas</span>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text flex items-center gap-2">
+        <span>🏫</span> Manajemen Kelas
+      </h1>
+      <p class="text-sm text-plm-text-muted leading-relaxed max-w-xl">
+        Buat kelas baru, daftarkan siswa, dan bagikan <strong>kode kelas</strong> + <strong>kode siswa</strong> kepada murid-muridmu. Siswa tidak perlu email atau password!
+      </p>
+    </div>
+
+    <!-- Panduan Singkat -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      {[
+        { step: '1', icon: '🏫', title: 'Buat Kelas', desc: 'Masukkan nama kelas — sistem buat kode otomatis.' },
+        { step: '2', icon: '👤', title: 'Daftarkan Siswa', desc: 'Masukkan nama siswa satu per satu.' },
+        { step: '3', icon: '📋', title: 'Bagikan Kode', desc: 'Berikan kode kelas & kode siswa kepada murid.' },
+      ].map((item) => (
+        <div class="bg-plm-surface border border-plm-accent-muted/20 rounded-xl p-4 flex gap-3 items-start">
+          <div class="w-8 h-8 rounded-xl bg-plm-accent/15 text-plm-accent font-bold text-xs flex items-center justify-center shrink-0">
+            {item.step}
+          </div>
+          <div>
+            <h3 class="text-sm font-bold font-display text-plm-text flex items-center gap-1">
+              <span>{item.icon}</span> {item.title}
+            </h3>
+            <p class="text-[11px] text-plm-text-muted mt-0.5 leading-relaxed">{item.desc}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+
+    <!-- Cara Login Siswa -->
+    <div class="bg-plm-accent/5 border border-plm-accent/20 rounded-xl p-4 flex items-start gap-3">
+      <span class="text-2xl shrink-0">🎓</span>
+      <div class="text-sm space-y-1">
+        <p class="font-bold text-plm-text">Cara Siswa Login:</p>
+        <ol class="text-plm-text-muted text-xs space-y-0.5 list-decimal list-inside leading-relaxed">
+          <li>Buka halaman <strong>/login-siswa</strong></li>
+          <li>Masukkan <strong>Kode Kelas</strong> (contoh: KLS123)</li>
+          <li>Masukkan <strong>Kode Siswa</strong> yang diberikan guru (contoh: A1B2)</li>
+          <li>Langsung masuk ke dashboard!</li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- React Island Utama -->
+    <KelasManagerIsland client:load />
+  </div>
+</LayoutGuru>

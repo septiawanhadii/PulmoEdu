@@ -1,145 +1,132 @@
 /**
  * /src/pages/api/session.ts
  * Astro API Route (Server-side)
- * 
- * Memvalidasi Kode Kelas & Nama Siswa via Firebase Admin SDK
- * Meng-generate Firebase Custom Token untuk login siswa tanpa password/email.
+ *
+ * GET  /api/session?kodeKelas=XXX        → Cek apakah kode kelas valid, kembalikan namaKelas
+ * POST /api/session                      → Login siswa dengan kodeKelas + kodeAkses
  */
 import type { APIRoute } from 'astro';
 import { adminAuth, adminDb } from '@/lib/firebase-admin';
-
-// Demo Mock Data Siswa per Kelas untuk Development Mode
-const DEMO_KELAS: Record<string, { namaKelas: string; kelasId: string; siswaList: Array<{ id: string; nama: string }> }> = {
-  KLS123: {
-    namaKelas: 'Kelas 5A — SD Merdeka',
-    kelasId: 'kls-5a-merdeka',
-    siswaList: [
-      { id: 'siswa-01', nama: 'Adit Pratama' },
-      { id: 'siswa-02', nama: 'Budi Santoso' },
-      { id: 'siswa-03', nama: 'Citra Lestari' },
-      { id: 'siswa-04', nama: 'Doni Wijaya' },
-      { id: 'siswa-05', nama: 'Eka Putri' },
-    ],
-  },
-};
+import { getKelasByKode, findSiswaByKodeAkses } from '@/lib/demo-store';
 
 /**
- * GET: Ambil daftar siswa berdasarkan kode kelas
+ * GET: Verifikasi kode kelas → kembalikan namaKelas (TIDAK mengembalikan daftar siswa)
  */
 export const GET: APIRoute = async ({ url }) => {
   const kodeKelas = url.searchParams.get('kodeKelas')?.toUpperCase().trim();
 
-  if (!kodeKelas || kodeKelas.length !== 6) {
-    return new Response(
-      JSON.stringify({ error: 'Kode kelas harus 6 karakter alfanumerik.' }),
-      { status: 400, headers: { 'Content-Type': 'application/json' } }
-    );
+  if (!kodeKelas || kodeKelas.length < 4) {
+    return json({ error: 'Kode kelas tidak valid.' }, 400);
   }
 
   try {
-    // 1. Cek di Firestore jika terhubung (adminDb tersedia)
+    // 1. Cek di Firestore jika tersedia
     if (adminDb) {
-      const kelasSnapshot = await adminDb
+      const snap = await adminDb
         .collection('kelas')
         .where('kodeKelas', '==', kodeKelas)
         .limit(1)
         .get();
 
-      if (!kelasSnapshot.empty) {
-        const kelasDoc = kelasSnapshot.docs[0];
-        const kelasData = kelasDoc.data();
-        const siswaSnapshot = await adminDb
-          .collection('siswa')
-          .where('kelasId', '==', kelasDoc.id)
-          .get();
-
-        const siswaList = siswaSnapshot.docs.map((doc) => ({
-          id: doc.id,
-          nama: doc.data().nama,
-        }));
-
-        return new Response(
-          JSON.stringify({
-            kelasId: kelasDoc.id,
-            namaKelas: kelasData.namaKelas,
-            siswaList,
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } }
-        );
+      if (!snap.empty) {
+        const data = snap.docs[0].data();
+        return json({ namaKelas: data.namaKelas, kelasId: snap.docs[0].id }, 200);
       }
     }
 
-    // 2. Fallback Demo Data jika di mode development/demo
-    if (DEMO_KELAS[kodeKelas]) {
-      const demoData = DEMO_KELAS[kodeKelas];
-      return new Response(
-        JSON.stringify({
-          kelasId: demoData.kelasId,
-          namaKelas: demoData.namaKelas,
-          siswaList: demoData.siswaList,
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } }
-      );
-    }
+    // 2. Fallback ke demo-store
+    const kelas = getKelasByKode(kodeKelas);
+    if (!kelas) return json({ error: 'Kode kelas tidak ditemukan.' }, 404);
 
-    return new Response(
-      JSON.stringify({ error: 'Kode kelas tidak ditemukan.' }),
-      { status: 404, headers: { 'Content-Type': 'application/json' } }
-    );
-  } catch (err: unknown) {
-    console.error('[API /api/session GET Error]:', err);
-    return new Response(
-      JSON.stringify({ error: 'Gagal mengambil data kelas.' }),
-      { status: 500, headers: { 'Content-Type': 'application/json' } }
-    );
+    return json({ namaKelas: kelas.namaKelas, kelasId: kelas.id }, 200);
+  } catch (err) {
+    console.error('[GET /api/session]:', err);
+    return json({ error: 'Gagal memeriksa kode kelas.' }, 500);
   }
 };
 
 /**
- * POST: Buat Custom Token untuk siswa terpilih
+ * POST: Login siswa dengan kodeKelas + kodeAkses
  */
 export const POST: APIRoute = async ({ request }) => {
   try {
-    const body = await request.json();
-    const { kodeKelas, siswaId, siswaNama } = body;
+    const body = await request.json() as { kodeKelas?: string; kodeAkses?: string };
+    const { kodeKelas, kodeAkses } = body;
 
-    if (!kodeKelas || !siswaId) {
-      return new Response(
-        JSON.stringify({ error: 'Kode kelas dan siswa wajib diisi.' }),
-        { status: 400, headers: { 'Content-Type': 'application/json' } }
-      );
+    if (!kodeKelas || !kodeAkses) {
+      return json({ error: 'Kode kelas dan kode siswa wajib diisi.' }, 400);
     }
 
-    let customToken = 'demo-custom-token-123';
-    let finalSiswaUid = siswaId;
+    const kodeKelasUp = kodeKelas.toUpperCase().trim();
+    const kodeAksesUp = kodeAkses.toUpperCase().trim();
 
-    // Generate Firebase Custom Token jika service account tersedia
-    if (adminAuth) {
-      finalSiswaUid = `siswa_${siswaId}`;
-      customToken = await adminAuth.createCustomToken(finalSiswaUid, {
-        role: 'siswa',
-        kelasId: kodeKelas,
-        nama: siswaNama,
-      });
+    // 1. Cek di Firestore jika tersedia
+    if (adminDb) {
+      const kelasSnap = await adminDb
+        .collection('kelas')
+        .where('kodeKelas', '==', kodeKelasUp)
+        .limit(1)
+        .get();
+
+      if (!kelasSnap.empty) {
+        const kelasDoc = kelasSnap.docs[0];
+        const siswaSnap = await adminDb
+          .collection('siswa')
+          .where('kelasId', '==', kelasDoc.id)
+          .where('kodeAkses', '==', kodeAksesUp)
+          .limit(1)
+          .get();
+
+        if (siswaSnap.empty) {
+          return json({ error: 'Kode siswa tidak ditemukan di kelas ini.' }, 404);
+        }
+
+        const siswaDoc = siswaSnap.docs[0];
+        const siswaData = siswaDoc.data();
+
+        let customToken = 'demo-token';
+        if (adminAuth) {
+          customToken = await adminAuth.createCustomToken(`siswa_${siswaDoc.id}`, {
+            role: 'siswa',
+            kelasId: kelasDoc.id,
+            nama: siswaData.nama,
+          });
+        }
+
+        return json({
+          success: true,
+          customToken,
+          siswa: { uid: `siswa_${siswaDoc.id}`, nama: siswaData.nama, kelasId: kelasDoc.id },
+        }, 200);
+      }
     }
 
-    return new Response(
-      JSON.stringify({
-        success: true,
-        customToken,
-        siswa: {
-          uid: finalSiswaUid,
-          nama: siswaNama || 'Siswa',
-          kelasId: kodeKelas,
-        },
-      }),
-      { status: 200, headers: { 'Content-Type': 'application/json' } }
-    );
-  } catch (err: unknown) {
-    console.error('[API /api/session POST Error]:', err);
-    return new Response(
-      JSON.stringify({ error: 'Gagal membuat sesi login siswa.' }),
-      { status: 500, headers: { 'Content-Type': 'application/json' } }
-    );
+    // 2. Fallback ke demo-store
+    const result = findSiswaByKodeAkses(kodeKelasUp, kodeAksesUp);
+    if (!result) {
+      return json({ error: 'Kode kelas atau kode siswa salah.' }, 404);
+    }
+
+    const { siswa, kelas } = result;
+
+    return json({
+      success: true,
+      customToken: `demo-token-${siswa.id}`,
+      siswa: {
+        uid: siswa.id,
+        nama: siswa.nama,
+        kelasId: kelas.id,
+      },
+    }, 200);
+  } catch (err) {
+    console.error('[POST /api/session]:', err);
+    return json({ error: 'Gagal membuat sesi login siswa.' }, 500);
   }
 };
+
+function json(data: unknown, status: number): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
