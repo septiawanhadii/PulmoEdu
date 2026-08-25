@@ -6,6 +6,8 @@ import ProgressBar from '@/components/ui/ProgressBar.astro';
 import Button from '@/components/ui/Button.astro';
 import { OFFICIAL_MODULES } from '@/lib/api';
 
+export const prerender = true;
+
 export async function getStaticPaths() {
   const siswaIds = ['s1', 's2', 's3', 's4', 's5', 's6'];
   return siswaIds.map((id) => ({ params: { siswaId: id } }));

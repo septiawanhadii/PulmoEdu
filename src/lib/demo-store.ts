@@ -29,7 +29,9 @@ function genCode(length: number): string {
 }
 
 // ── Seeded Demo Data — kelas KLS123 sudah ada sejak awal ──
-const STORE: Map<string, KelasDemo> = new Map([
+const globalStore = (globalThis as unknown as { __pulmoEduDemoStore?: Map<string, KelasDemo> }).__pulmoEduDemoStore;
+
+const STORE: Map<string, KelasDemo> = globalStore || new Map([
   [
     'kls-5a-merdeka',
     {
@@ -47,6 +49,8 @@ const STORE: Map<string, KelasDemo> = new Map([
     },
   ],
 ]);
+
+(globalThis as unknown as { __pulmoEduDemoStore: Map<string, KelasDemo> }).__pulmoEduDemoStore = STORE;
 
 // ── KELAS CRUD ──
 

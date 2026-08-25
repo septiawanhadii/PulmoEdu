@@ -4,6 +4,8 @@ import QuizIsland from '@/components/islands/QuizIsland';
 import { QUIZ_DATA } from '@/content/quizData';
 import { OFFICIAL_MODULES } from '@/lib/api';
 
+export const prerender = true;
+
 export async function getStaticPaths() {
   return OFFICIAL_MODULES.map((modul) => ({
     params: { modulId: modul.id },

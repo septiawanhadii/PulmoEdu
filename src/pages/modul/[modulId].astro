@@ -6,6 +6,8 @@ import Model3DViewer from '@/components/ui/Model3DViewer.astro';
 import { getCollection } from 'astro:content';
 import { OFFICIAL_MODULES } from '@/lib/api';
 
+export const prerender = true;
+
 export async function getStaticPaths() {
   return OFFICIAL_MODULES.map((modul) => ({
     params: { modulId: modul.id },

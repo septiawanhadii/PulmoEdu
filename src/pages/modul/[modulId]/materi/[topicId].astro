@@ -5,6 +5,8 @@ import TombolTandaiSelesaiIsland from '@/components/islands/TombolTandaiSelesaiI
 import { getCollection } from 'astro:content';
 import { OFFICIAL_MODULES } from '@/lib/api';
 
+export const prerender = true;
+
 export async function getStaticPaths() {
   const allMateri = await getCollection('materi');
 
