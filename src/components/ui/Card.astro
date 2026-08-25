@@ -1,0 +1,25 @@
+---
+export interface Props {
+  variant?: 'surface' | 'flat' | 'outline';
+  class?: string;
+  id?: string;
+}
+
+const {
+  variant = 'surface',
+  class: className = '',
+  id,
+} = Astro.props;
+
+const baseStyles = 'rounded-2xl p-6 transition duration-200';
+
+const variantStyles = {
+  surface: 'bg-plm-surface text-plm-text shadow-md border border-plm-accent-muted/20',
+  flat: 'bg-plm-bg text-plm-text border border-transparent',
+  outline: 'bg-transparent text-plm-text border-2 border-plm-accent-muted/30',
+};
+---
+
+<div id={id} class:list={[baseStyles, variantStyles[variant], className]}>
+  <slot />
+</div>

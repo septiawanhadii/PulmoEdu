@@ -1,0 +1,64 @@
+---
+import { Image } from 'astro:assets';
+import logoImage from '@/assets/Logo.png';
+
+export interface Props {
+  guruNama?: string;
+  kelasNama?: string;
+  currentPath?: string;
+}
+
+const {
+  guruNama = 'Guru Demo',
+  kelasNama = 'Kelas 5A',
+  currentPath = '/guru/dashboard',
+} = Astro.props;
+---
+
+<aside class="w-64 bg-plm-surface border-r border-plm-accent-muted/20 min-h-screen flex flex-col justify-between p-6 shadow-sm">
+  <div>
+    <!-- Brand -->
+    <a href="/guru/dashboard" class="flex items-center gap-3 mb-8">
+      <Image src={logoImage} alt="Pulmo Edu Logo" class="w-10 h-10 object-contain" width={80} height={80} />
+      <div>
+        <span class="font-display font-bold text-lg text-plm-text block leading-tight">PulmoEdu</span>
+        <span class="text-xs text-plm-accent font-semibold">Portal Guru</span>
+      </div>
+    </a>
+
+    <!-- Class Selector info -->
+    <div class="bg-plm-bg p-3 rounded-xl mb-6 border border-plm-accent-muted/20">
+      <span class="text-[11px] text-plm-text-muted font-medium block">Kelas Aktif:</span>
+      <span class="text-sm font-bold text-plm-text block">{kelasNama}</span>
+    </div>
+
+    <!-- Navigation Menu -->
+    <nav class="space-y-1">
+      <a
+        href="/guru/dashboard"
+        class:list={[
+          'flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition',
+          currentPath === '/guru/dashboard'
+            ? 'bg-plm-accent text-white shadow-md'
+            : 'text-plm-text hover:bg-plm-accent/10',
+        ]}
+      >
+        <span>📊</span> Ringkasan Kelas
+      </a>
+    </nav>
+  </div>
+
+  <!-- User Profile & Logout -->
+  <div class="border-t border-plm-accent-muted/20 pt-4 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-full bg-plm-accent/20 text-plm-accent flex items-center justify-center font-bold text-xs">
+        {guruNama.charAt(0)}
+      </div>
+      <div>
+        <span class="text-xs font-bold text-plm-text block">{guruNama}</span>
+        <span class="text-[10px] text-plm-text-muted">Guru Pengajar</span>
+      </div>
+    </div>
+    <a href="/login-guru" class="text-xs text-plm-error font-semibold hover:underline">Keluar</a>
+  </div>
+</aside>

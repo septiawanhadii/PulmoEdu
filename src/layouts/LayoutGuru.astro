@@ -1,0 +1,37 @@
+---
+import '@/styles/global.css';
+import SidebarGuru from '@/components/layout/SidebarGuru.astro';
+import Footer from '@/components/layout/Footer.astro';
+
+export interface Props {
+  title?: string;
+  guruNama?: string;
+  kelasNama?: string;
+}
+
+const {
+  title = 'Pulmo Edu — Portal Guru',
+  guruNama = 'Guru Demo',
+  kelasNama = 'Kelas 5A',
+} = Astro.props;
+
+const currentPath = Astro.url.pathname;
+---
+
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+  </head>
+  <body class="bg-plm-bg text-plm-text min-h-screen flex antialiased">
+    <SidebarGuru guruNama={guruNama} kelasNama={kelasNama} currentPath={currentPath} />
+    <div class="flex-1 flex flex-col min-h-screen">
+      <main class="flex-1 p-6 sm:p-8 max-w-6xl w-full mx-auto">
+        <slot />
+      </main>
+      <Footer />
+    </div>
+  </body>
+</html>

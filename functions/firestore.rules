@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSiswa() { return request.auth != null && request.auth.token.role == 'siswa'; }
+    function isGuru()  { return request.auth != null && request.auth.token.role == 'guru'; }
+    function isOwner(siswaId) { return isSiswa() && request.auth.uid == siswaId; }
+    function isGuruKelas(kelasId) {
+      return isGuru() && kelasId in request.auth.token.kelasIds;
+    }
+
+    match /siswa/{siswaId} {
+      allow read: if isOwner(siswaId) || isGuruKelas(resource.data.kelasId);
+      allow write: if isOwner(siswaId);
+    }
+
+    match /pengukuranNapas/{docId} {
+      allow create: if isOwner(request.resource.data.siswaId);
+      allow read: if isOwner(resource.data.siswaId) || isGuruKelas(resource.data.kelasId);
+      allow update, delete: if false; // Data napas bersifat immutable setelah dibuat
+    }
+
+    match /kelas/{kelasId} {
+      allow read: if isGuruKelas(kelasId) || isSiswa();
+      allow write: if isGuruKelas(kelasId);
+    }
+
+    match /{document=**} {
+      allow read, write: if false; // Default deny
+    }
+  }
+}

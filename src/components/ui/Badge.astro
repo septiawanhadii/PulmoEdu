@@ -1,0 +1,32 @@
+---
+export interface Props {
+  variant?: 'accent' | 'success' | 'warning' | 'error' | 'info';
+  size?: 'sm' | 'md';
+  class?: string;
+}
+
+const {
+  variant = 'accent',
+  size = 'md',
+  class: className = '',
+} = Astro.props;
+
+const baseStyles = 'inline-flex items-center gap-1 font-semibold rounded-full tracking-wide';
+
+const variantStyles = {
+  accent: 'bg-plm-accent/15 text-plm-accent',
+  success: 'bg-plm-success/15 text-plm-success',
+  warning: 'bg-plm-warning/20 text-plm-text font-bold',
+  error: 'bg-plm-error/15 text-plm-error',
+  info: 'bg-plm-info/15 text-plm-info',
+};
+
+const sizeStyles = {
+  sm: 'px-2.5 py-0.5 text-[11px]',
+  md: 'px-3.5 py-1 text-xs',
+};
+---
+
+<span class:list={[baseStyles, variantStyles[variant], sizeStyles[size], className]}>
+  <slot />
+</span>

@@ -1,0 +1,43 @@
+---
+export interface Props {
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  size?: 'sm' | 'md' | 'lg';
+  type?: 'button' | 'submit' | 'reset';
+  disabled?: boolean;
+  class?: string;
+  id?: string;
+}
+
+const {
+  variant = 'primary',
+  size = 'md',
+  type = 'button',
+  disabled = false,
+  class: className = '',
+  id,
+} = Astro.props;
+
+const baseStyles = 'inline-flex items-center justify-center font-semibold rounded-xl transition duration-200 focus:outline-none focus:ring-2 focus:ring-plm-accent/40 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none min-h-[44px] min-w-[44px]';
+
+const variantStyles = {
+  primary: 'bg-plm-accent text-white hover:bg-plm-accent-muted shadow-md',
+  secondary: 'bg-plm-accent/10 text-plm-accent hover:bg-plm-accent/20',
+  ghost: 'bg-transparent text-plm-accent border border-plm-accent/30 hover:bg-plm-accent/10',
+  danger: 'bg-plm-error text-white hover:bg-plm-error/90 shadow-md',
+};
+
+const sizeStyles = {
+  sm: 'px-4 py-2 text-xs',
+  md: 'px-6 py-3 text-sm',
+  lg: 'px-8 py-4 text-base',
+};
+---
+
+<button
+  type={type}
+  disabled={disabled}
+  id={id}
+  class:list={[baseStyles, variantStyles[variant], sizeStyles[size], className]}
+>
+  <slot />
+</button>

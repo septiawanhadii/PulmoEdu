@@ -1,0 +1,39 @@
+---
+import '@/styles/global.css';
+import Header from '@/components/layout/Header.astro';
+import BottomNavSiswa from '@/components/layout/BottomNavSiswa.astro';
+import Footer from '@/components/layout/Footer.astro';
+
+export interface Props {
+  title?: string;
+  siswaNama?: string;
+  xpTotal?: number;
+  transparentHeader?: boolean;
+}
+
+const {
+  title = 'Pulmo Edu — Belajar Sistem Pernapasan',
+  siswaNama = 'Siswa Demo',
+  xpTotal = 150,
+  transparentHeader = false,
+} = Astro.props;
+
+const currentPath = Astro.url.pathname;
+---
+
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+  </head>
+  <body class="bg-plm-bg text-plm-text min-h-screen flex flex-col antialiased">
+    <Header siswaNama={siswaNama} xpTotal={xpTotal} transparent={transparentHeader} />
+    <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 pb-24 sm:pb-12">
+      <slot />
+    </main>
+    <Footer />
+    <BottomNavSiswa currentPath={currentPath} />
+  </body>
+</html>

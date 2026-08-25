@@ -1,0 +1,40 @@
+---
+export interface Props {
+  currentPath?: string;
+}
+
+const { currentPath = '/dashboard' } = Astro.props;
+
+const navItems = [
+  { href: '/dashboard', label: 'Dashboard', icon: '🏠' },
+  { href: '/modul', label: 'Modul', icon: '📚' },
+  { href: '/pengukuran-napas', label: 'Piktogram', icon: '🫁' },
+  { href: '/leaderboard', label: 'Peringkat', icon: '🏆' },
+  { href: '/profil', label: 'Profil', icon: '👤' },
+];
+---
+
+<nav
+  class="fixed bottom-0 left-0 right-0 z-40 bg-plm-surface/95 backdrop-blur-md border-t border-plm-accent-muted/20 shadow-lg sm:hidden"
+  aria-label="Navigasi Utama Siswa"
+>
+  <div class="flex items-center justify-around h-16 px-2 max-w-md mx-auto">
+    {navItems.map((item) => {
+      const isActive = currentPath === item.href || (item.href !== '/dashboard' && currentPath.startsWith(item.href));
+      return (
+        <a
+          href={item.href}
+          class:list={[
+            'flex flex-col items-center justify-center min-w-[56px] min-h-[44px] py-1 px-2 rounded-xl transition duration-150',
+            isActive
+              ? 'text-plm-accent font-bold scale-105'
+              : 'text-plm-text-muted hover:text-plm-text',
+          ]}
+        >
+          <span class="text-lg leading-none">{item.icon}</span>
+          <span class="text-[10px] mt-0.5 font-sans leading-tight">{item.label}</span>
+        </a>
+      );
+    })}
+  </div>
+</nav>
