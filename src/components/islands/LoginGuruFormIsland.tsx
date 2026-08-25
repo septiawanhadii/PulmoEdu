@@ -36,24 +36,19 @@ export default function LoginGuruFormIsland() {
     setErrorMsg('');
     setLoading(true);
     try {
-      const res = await loginGuruWithGoogle();
-      if (res) {
-        window.location.href = '/guru/dashboard';
-      } else {
-        // Fallback demo mode jika belum dikonfigurasi di console
-        window.location.href = '/guru/dashboard';
-      }
+      await loginGuruWithGoogle();
+      window.location.href = '/guru/dashboard';
     } catch (err: any) {
       console.error('[Login Guru Google Error]:', err);
-      let userMsg = 'Gagal masuk dengan Google.';
+      let userMsg = err?.message || 'Gagal masuk dengan Google.';
 
-      if (err.code === 'auth/configuration-not-found') {
+      if (err?.code === 'auth/configuration-not-found') {
         userMsg = 'Firebase Authentication belum diaktifkan di Firebase Console proyek safetanaai. Silakan buka menu Authentication lalu klik "Get Started".';
-      } else if (err.code === 'auth/operation-not-allowed') {
+      } else if (err?.code === 'auth/operation-not-allowed') {
         userMsg = 'Google Sign-in belum diaktifkan di Firebase Console > Authentication > Sign-in method > Google.';
-      } else if (err.code === 'auth/popup-closed-by-user') {
+      } else if (err?.code === 'auth/popup-closed-by-user') {
         userMsg = 'Jendela login Google ditutup sebelum selesai.';
-      } else if (err.code === 'auth/unauthorized-domain') {
+      } else if (err?.code === 'auth/unauthorized-domain') {
         userMsg = 'Domain localhost belum diizinkan di Firebase Console > Authorized domains.';
       }
 

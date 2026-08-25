@@ -35,28 +35,44 @@ export const GET: APIRoute = async () => {
 export const POST: APIRoute = async ({ request, url }) => {
   try {
     const action = url.searchParams.get('action');
-    const body = await request.json() as Record<string, string>;
+
+    let namaKelasParam = url.searchParams.get('namaKelas');
+    let kelasIdParam = url.searchParams.get('kelasId');
+    let namaParam = url.searchParams.get('nama');
+
+    // Jika tidak ada di query params, coba parse dari body
+    if (!namaKelasParam && !namaParam) {
+      try {
+        const body = await request.json();
+        if (body) {
+          namaKelasParam = body.namaKelas || namaKelasParam;
+          kelasIdParam = body.kelasId || kelasIdParam;
+          namaParam = body.nama || namaParam;
+        }
+      } catch {
+        // ignore json parse error jika body tidak berbentuk json
+      }
+    }
 
     // Tambah Siswa ke Kelas
     if (action === 'add-siswa') {
-      const { kelasId, nama } = body;
-      if (!kelasId || !nama?.trim()) {
+      if (!kelasIdParam || !namaParam?.trim()) {
         return json({ error: 'kelasId dan nama wajib diisi.' }, 400);
       }
-      const siswa = addSiswa(kelasId, nama);
+      const siswa = addSiswa(kelasIdParam, namaParam);
       if (!siswa) return json({ error: 'Kelas tidak ditemukan.' }, 404);
       return json({ siswa }, 201);
     }
 
     // Buat Kelas Baru
-    const { namaKelas } = body;
-    if (!namaKelas?.trim()) {
+    if (!namaKelasParam?.trim()) {
       return json({ error: 'Nama kelas wajib diisi.' }, 400);
     }
-    const kelas = createKelas(DEMO_GURU_ID, namaKelas);
+    const kelas = createKelas(DEMO_GURU_ID, namaKelasParam);
     return json({ kelas }, 201);
-  } catch {
-    return json({ error: 'Request tidak valid.' }, 400);
+  } catch (err: unknown) {
+    console.error('[POST /api/kelas error]:', err);
+    return json({ error: 'Terjadi kesalahan server.' }, 500);
   }
 };
 

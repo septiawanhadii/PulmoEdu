@@ -24,9 +24,18 @@ export default function LoginSiswaFormIsland() {
     setLoading(true);
     try {
       const res = await fetch(`/api/session?kodeKelas=${formattedCode}`);
-      const data = await res.json() as { namaKelas?: string; error?: string };
+      const text = await res.text();
 
-      if (!res.ok) throw new Error(data.error || 'Kode kelas tidak ditemukan.');
+      let data: { namaKelas?: string; error?: string } = {};
+      if (text) {
+        try {
+          data = JSON.parse(text);
+        } catch {
+          throw new Error(`Respon server tidak valid (${res.status}).`);
+        }
+      }
+
+      if (!res.ok) throw new Error(data.error || `Kode kelas tidak ditemukan (${res.status}).`);
 
       setNamaKelas(data.namaKelas || 'Kelas Terdeteksi');
       setStep(2);
@@ -59,14 +68,23 @@ export default function LoginSiswaFormIsland() {
         }),
       });
 
-      const data = await res.json() as {
+      const text = await res.text();
+      let data: {
         success?: boolean;
         customToken?: string;
         siswa?: { uid: string; nama: string; kelasId: string };
         error?: string;
-      };
+      } = {};
 
-      if (!res.ok) throw new Error(data.error || 'Kode siswa salah.');
+      if (text) {
+        try {
+          data = JSON.parse(text);
+        } catch {
+          throw new Error(`Respon server tidak valid (${res.status}).`);
+        }
+      }
+
+      if (!res.ok) throw new Error(data.error || `Kode siswa salah (${res.status}).`);
 
       // Login ke Firebase Auth & simpan sesi
       if (data.customToken && data.siswa) {

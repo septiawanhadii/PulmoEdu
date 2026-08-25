@@ -10,7 +10,7 @@ import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import { getKelasByKode, findSiswaByKodeAkses } from '@/lib/demo-store';
 
 /**
- * GET: Verifikasi kode kelas → kembalikan namaKelas (TIDAK mengembalikan daftar siswa)
+ * GET: Verifikasi kode kelas → kembalikan namaKelas
  */
 export const GET: APIRoute = async ({ url }) => {
   const kodeKelas = url.searchParams.get('kodeKelas')?.toUpperCase().trim();
@@ -40,7 +40,7 @@ export const GET: APIRoute = async ({ url }) => {
 
     return json({ namaKelas: kelas.namaKelas, kelasId: kelas.id }, 200);
   } catch (err) {
-    console.error('[GET /api/session]:', err);
+    console.error('[GET /api/session error]:', err);
     return json({ error: 'Gagal memeriksa kode kelas.' }, 500);
   }
 };
@@ -48,10 +48,25 @@ export const GET: APIRoute = async ({ url }) => {
 /**
  * POST: Login siswa dengan kodeKelas + kodeAkses
  */
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, url }) => {
   try {
-    const body = await request.json() as { kodeKelas?: string; kodeAkses?: string };
-    const { kodeKelas, kodeAkses } = body;
+    let body: { kodeKelas?: string; kodeAkses?: string } = {};
+
+    let kodeKelasParam = url.searchParams.get('kodeKelas');
+    let kodeAksesParam = url.searchParams.get('kodeAkses');
+
+    try {
+      const text = await request.text();
+      if (text) {
+        const parsed = JSON.parse(text);
+        body = parsed;
+      }
+    } catch {
+      // ignore json parse error
+    }
+
+    const kodeKelas = body.kodeKelas || kodeKelasParam;
+    const kodeAkses = body.kodeAkses || kodeAksesParam;
 
     if (!kodeKelas || !kodeAkses) {
       return json({ error: 'Kode kelas dan kode siswa wajib diisi.' }, 400);
@@ -119,7 +134,7 @@ export const POST: APIRoute = async ({ request }) => {
       },
     }, 200);
   } catch (err) {
-    console.error('[POST /api/session]:', err);
+    console.error('[POST /api/session error]:', err);
     return json({ error: 'Gagal membuat sesi login siswa.' }, 500);
   }
 };

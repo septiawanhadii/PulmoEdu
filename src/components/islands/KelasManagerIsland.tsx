@@ -66,10 +66,9 @@ export default function KelasManagerIsland() {
     setSubmitting(true);
     setErrorMsg('');
     try {
-      const res = await fetch('/api/kelas', {
+      const params = new URLSearchParams({ namaKelas: namaKelasInput });
+      const res = await fetch(`/api/kelas?${params.toString()}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ namaKelas: namaKelasInput }),
       });
       const data = await res.json() as { kelas?: KelasItem; error?: string };
       if (!res.ok) throw new Error(data.error);
@@ -101,10 +100,9 @@ export default function KelasManagerIsland() {
     setSubmitting(true);
     setErrorMsg('');
     try {
-      const res = await fetch('/api/kelas?action=add-siswa', {
+      const params = new URLSearchParams({ action: 'add-siswa', kelasId: selectedKelas.id, nama: namaSiswaInput });
+      const res = await fetch(`/api/kelas?${params.toString()}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kelasId: selectedKelas.id, nama: namaSiswaInput }),
       });
       const data = await res.json() as { siswa?: SiswaItem; error?: string };
       if (!res.ok) throw new Error(data.error);

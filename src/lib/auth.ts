@@ -69,28 +69,23 @@ export async function loginGuruWithEmail(email: string, pass: string): Promise<U
 /**
  * Login Guru menggunakan Google Auth Provider
  */
-export async function loginGuruWithGoogle(): Promise<UserCredential | null> {
+export async function loginGuruWithGoogle(): Promise<UserCredential> {
   const authInstance = getClientAuth();
-  let userCredential: UserCredential | null = null;
 
-  if (authInstance) {
-    const provider = new GoogleAuthProvider();
-    userCredential = await signInWithPopup(authInstance, provider);
-    const user = userCredential.user;
-    $sesiPengguna.set({
-      uid: user.uid,
-      nama: user.displayName || user.email || 'Guru',
-      role: 'guru',
-      isLoggedIn: true,
-    });
-  } else {
-    $sesiPengguna.set({
-      uid: 'guru-demo-google',
-      nama: 'Guru Demo Google',
-      role: 'guru',
-      isLoggedIn: true,
-    });
+  if (!authInstance) {
+    throw new Error('Firebase Auth Client belum siap. Pastikan konfigurasi PUBLIC_FIREBASE_API_KEY di .env sudah benar.');
   }
+
+  const provider = new GoogleAuthProvider();
+  const userCredential = await signInWithPopup(authInstance, provider);
+  const user = userCredential.user;
+
+  $sesiPengguna.set({
+    uid: user.uid,
+    nama: user.displayName || user.email || 'Guru',
+    role: 'guru',
+    isLoggedIn: true,
+  });
 
   return userCredential;
 }
