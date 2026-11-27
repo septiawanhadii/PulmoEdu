@@ -11,10 +11,12 @@ export interface Props {
   transparentHeader?: boolean;
 }
 
+const activeSiswa = Astro.locals.activeSiswa;
+
 const {
   title = 'Pulmo Edu — Belajar Sistem Pernapasan',
-  siswaNama = 'Siswa Demo',
-  xpTotal = 150,
+  siswaNama = activeSiswa.nama,
+  xpTotal = activeSiswa.xpTotal,
   transparentHeader = false,
 } = Astro.props;
 

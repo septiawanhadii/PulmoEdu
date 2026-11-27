@@ -1,21 +1,23 @@
 /**
  * /src/middleware.ts
- * Middleware Astro — Proteksi rute berbasis role (siswa vs guru)
+ * Middleware Astro — Membaca sesi aktif dari cookie bertanda tangan
+ * dan menyiapkannya di Astro.locals untuk seluruh halaman SSR & API Routes.
  */
 import { defineMiddleware } from 'astro:middleware';
+import {
+  SESSION_COOKIE_NAME,
+  decodeSessionCookieValue,
+  parseCookieHeader,
+} from '@/lib/session-cookie';
+import { resolveActiveSiswa } from '@/lib/app-store';
 
 export const onRequest = defineMiddleware((context, next) => {
-  const { pathname } = context.url;
+  const cookieHeader = context.request.headers.get('cookie');
+  const rawToken = parseCookieHeader(cookieHeader, SESSION_COOKIE_NAME);
+  const session = decodeSessionCookieValue(rawToken);
 
-  // Proteksi rute siswa
-  if (pathname.startsWith('/dashboard') || pathname.startsWith('/modul') || pathname.startsWith('/pengukuran-napas')) {
-    // Pada fase ini, izinkan navigasi untuk kemudahan pengembangan & demo
-  }
-
-  // Proteksi rute guru
-  if (pathname.startsWith('/guru')) {
-    // Pada fase ini, izinkan navigasi untuk kemudahan pengembangan & demo
-  }
+  context.locals.session = session;
+  context.locals.activeSiswa = resolveActiveSiswa(session);
 
   return next();
 });

@@ -3,10 +3,12 @@ import LayoutSiswa from '@/layouts/LayoutSiswa.astro';
 import Card from '@/components/ui/Card.astro';
 import Button from '@/components/ui/Button.astro';
 import Badge from '@/components/ui/Badge.astro';
-import { getModulList, getSiswaProgress } from '@/lib/api';
+import { OFFICIAL_MODULES } from '@/lib/api';
+import { computeModulProgress } from '@/lib/app-store';
 
-const modules = await getModulList();
-const progressList = await getSiswaProgress('siswa-demo');
+const siswa = Astro.locals.activeSiswa;
+const modules = OFFICIAL_MODULES;
+const progressList = computeModulProgress(siswa);
 ---
 
 <LayoutSiswa title="Daftar Modul Belajar — Pulmo Edu">

@@ -66,7 +66,7 @@ export interface PengukuranNapas {
   kelasId: string;             // denormalized, untuk query guru tanpa join
   kondisi: 'istirahat' | 'setelah-aktivitas' | 'tarik-napas-dalam';
   jumlahNapasPerMenit: number;
-  metodeInput: 'kamera' | 'manual';
+  metodeInput: 'manual';
 }
 
 export interface Badge {
@@ -88,23 +88,23 @@ export interface LeaderboardEntry {   // dokumen denormalized, di-update via Clo
 
 // Payload DTOs
 export interface QuizAttemptPayload {
-  siswaId: string;
+  siswaId?: string;
   modulId: string;
   kuisId: string;
-  jawaban: Array<{ soalId: string; jawabanDipilih: string; benar: boolean }>;
+  jawaban: Array<{ soalId: string; jawabanDipilih: string; benar?: boolean }>;
   durasiDetik: number;
 }
 
 export interface PengukuranNapasPayload {
-  siswaId: string;
-  kelasId: string;
+  siswaId?: string;
+  kelasId?: string;
   kondisi: 'istirahat' | 'setelah-aktivitas' | 'tarik-napas-dalam';
   jumlahNapasPerMenit: number;
-  metodeInput: 'kamera' | 'manual';
+  metodeInput: 'manual';
 }
 
 export interface ProyekAkhirPayload {
-  siswaId: string;
+  siswaId?: string;
   komponenTerpasang: string[];
   refleksi: string;
 }

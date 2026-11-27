@@ -20,6 +20,5 @@ export const GAMIFICATION = {
 
 export const FEATURE_FLAGS = {
   ENABLE_AI_TUTOR: true,
-  ENABLE_MEDIA_PIPE_CAMERA: true,
   ENABLE_LEADERBOARD_SCHOOL: false, // Kelasku saja secara default
 } as const;

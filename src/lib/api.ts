@@ -1,12 +1,11 @@
 /**
- * /src/lib/api.ts — SATU-SATUNYA SUMBER UNTUK SEMUA PANGGILAN DATA.
+ * /src/lib/api.ts — Client-side API Wrapper (Terhubung ke Astro Server API Routes)
  */
-
 import type {
   ModulProgress,
   QuizAttemptPayload,
   PengukuranNapasPayload,
-  LeaderboardEntry,
+  ProyekAkhirPayload,
   Badge,
 } from '@/types';
 
@@ -18,6 +17,15 @@ export interface ModulInfo {
   jumlahMateri: number;
   adaKuis: boolean;
   isSpecialModule?: boolean;
+}
+
+export interface LeaderboardEntryItem {
+  siswaId: string;
+  nama: string;
+  kelasId: string;
+  xpTotal: number;
+  streakCount: number;
+  modulSelesai: number;
 }
 
 export const OFFICIAL_MODULES: ModulInfo[] = [
@@ -40,7 +48,7 @@ export const OFFICIAL_MODULES: ModulInfo[] = [
   {
     id: '3',
     judul: 'Laju Napas & Piktogram',
-    deskripsi: 'Aktivitas mengukur laju napas menggunakan kamera (MediaPipe) & piktogram.',
+    deskripsi: 'Aktivitas mengukur laju napas secara manual & membuat piktogram.',
     icon: '⏱️',
     jumlahMateri: 2,
     adaKuis: true,
@@ -65,6 +73,23 @@ export const OFFICIAL_MODULES: ModulInfo[] = [
   },
 ];
 
+async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(init?.headers ?? {}),
+    },
+    ...init,
+  });
+
+  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+  if (!res.ok) {
+    throw new Error(data.error || `Permintaan gagal (${res.status}).`);
+  }
+  return data;
+}
+
 /**
  * Mengambil daftar 5 modul resmi kurikulum.
  */
@@ -73,67 +98,115 @@ export async function getModulList(): Promise<ModulInfo[]> {
 }
 
 /**
- * Mengambil progres belajar siswa per modul.
+ * Mengambil progres belajar siswa aktif dari /api/progress.
  */
-export async function getSiswaProgress(siswaId: string): Promise<ModulProgress[]> {
-  console.log('[API] getSiswaProgress:', siswaId);
-  return [
-    { id: '1', siswaId, modulId: '1', status: 'berlangsung', skorRataRata: 80 },
-    { id: '2', siswaId, modulId: '2', status: 'belum' },
-    { id: '3', siswaId, modulId: '3', status: 'belum' },
-    { id: '4', siswaId, modulId: '4', status: 'belum' },
-    { id: '5', siswaId, modulId: '5', status: 'belum' },
-  ];
+export async function getSiswaProgress(): Promise<{
+  progress: ModulProgress[];
+  badges: Badge[];
+  xpTotal: number;
+}> {
+  const res = await requestJson<{
+    siswa: { xpTotal: number };
+    progress: ModulProgress[];
+    badges: Badge[];
+  }>('/api/progress');
+  return {
+    progress: res.progress,
+    badges: res.badges,
+    xpTotal: res.siswa.xpTotal,
+  };
 }
 
 /**
- * Menandai materi topik tertentu telah selesai dibaca oleh siswa.
+ * Menandai materi topik tertentu telah selesai dibaca oleh siswa aktif.
  */
-export async function markMateriSelesai(siswaId: string, modulId: string, topicId: string): Promise<{ success: boolean }> {
-  console.log('[API] markMateriSelesai:', { siswaId, modulId, topicId });
-  return { success: true };
+export async function markMateriSelesai(
+  modulId: string,
+  topicId: string
+): Promise<{
+  success: boolean;
+  xpGained: number;
+  xpTotal: number;
+  alreadyCompleted: boolean;
+}> {
+  return requestJson('/api/progress', {
+    method: 'POST',
+    body: JSON.stringify({ modulId, topicId }),
+  });
 }
 
 /**
- * Mengirim hasil pengerjaan kuis ke server / Cloud Function onQuizSubmit.
+ * Mengirim hasil pengerjaan kuis ke server (/api/quiz) untuk penilaian & kalkulasi XP.
  */
-export async function submitQuizAttempt(payload: QuizAttemptPayload): Promise<{ success: boolean; xpGained: number }> {
-  console.log('[API] submitQuizAttempt:', payload);
-  return { success: true, xpGained: 100 };
+export async function submitQuizAttempt(payload: QuizAttemptPayload): Promise<{
+  success: boolean;
+  skor: number;
+  totalBenar: number;
+  totalSoal: number;
+  xpGained: number;
+  xpTotal: number;
+  badgeUnlocked?: string;
+}> {
+  return requestJson('/api/quiz', {
+    method: 'POST',
+    body: JSON.stringify({
+      modulId: payload.modulId,
+      kuisId: payload.kuisId,
+      jawaban: payload.jawaban.map((j) => ({
+        soalId: j.soalId,
+        jawabanDipilih: j.jawabanDipilih,
+      })),
+      durasiDetik: payload.durasiDetik,
+    }),
+  });
 }
 
 /**
- * Menyimpan hasil pengukuran napas (kamera/manual) ke Firestore.
+ * Menyimpan hasil pengukuran napas manual ke server (/api/pengukuran).
  */
-export async function submitPengukuranNapas(payload: PengukuranNapasPayload): Promise<{ success: boolean; docId: string }> {
-  console.log('[API] submitPengukuranNapas:', payload);
-  return { success: true, docId: 'dummy-doc-id' };
+export async function submitPengukuranNapas(payload: PengukuranNapasPayload): Promise<{
+  success: boolean;
+  docId: string;
+  xpGained: number;
+  xpTotal: number;
+  badgeUnlocked?: string;
+}> {
+  return requestJson('/api/pengukuran', {
+    method: 'POST',
+    body: JSON.stringify({
+      kondisi: payload.kondisi,
+      jumlahNapasPerMenit: payload.jumlahNapasPerMenit,
+      metodeInput: 'manual',
+    }),
+  });
 }
 
 /**
- * Mengambil data peringkat terpaginasi (cursor-based pagination).
+ * Menyimpan hasil proyek akhir STEM Modul 5 (/api/proyek-akhir).
  */
-export async function getLeaderboardPage(kelasId: string, cursor?: unknown): Promise<{ entries: LeaderboardEntry[]; nextCursor?: unknown }> {
-  console.log('[API] getLeaderboardPage:', { kelasId, cursor });
-  return { entries: [] };
+export async function submitProyekAkhir(payload: ProyekAkhirPayload): Promise<{
+  success: boolean;
+  xpGained: number;
+  xpTotal: number;
+  badgeUnlocked?: string;
+}> {
+  return requestJson('/api/proyek-akhir', {
+    method: 'POST',
+    body: JSON.stringify({
+      komponenTerpasang: payload.komponenTerpasang,
+      refleksi: payload.refleksi,
+    }),
+  });
 }
 
 /**
- * Mengambil daftar lencana yang diperoleh siswa.
+ * Mengambil data peringkat kelas dari /api/leaderboard.
  */
-export async function getSiswaBadges(siswaId: string): Promise<Badge[]> {
-  console.log('[API] getSiswaBadges:', siswaId);
-  return [
-    { id: 'b1', kode: 'ahli-alveolus', nama: 'Ahli Alveolus', deskripsi: 'Menyelesaikan Modul 1 dengan nilai sempurna.', iconUrl: '🫁', kriteria: 'Skor 100 Modul 1' },
-    { id: 'b2', kode: 'master-piktogram', nama: 'Master Piktogram', deskripsi: 'Berhasil mengukur laju napas dengan kamera.', iconUrl: '⏱️', kriteria: 'Pengukuran Napas Modul 3' },
-    { id: 'b3', kode: 'penjaga-paru-sehat', nama: 'Penjaga Paru Sehat', deskripsi: 'Belajar kebiasaan menjaga kesehatan organ.', iconUrl: '🌿', kriteria: 'Selesai Modul 4' },
-  ];
-}
-
-/**
- * Mengambil ringkasan data kelas untuk Dashboard Guru (via Cloud Function).
- */
-export async function getKelasSummary(kelasId: string): Promise<unknown> {
-  console.log('[API] getKelasSummary:', kelasId);
-  return {};
+export async function getLeaderboardEntries(kelasId?: string): Promise<{
+  entries: LeaderboardEntryItem[];
+  activeSiswaId: string;
+  kelasId: string;
+}> {
+  const qs = kelasId ? `?kelasId=${encodeURIComponent(kelasId)}` : '';
+  return requestJson(`/api/leaderboard${qs}`);
 }

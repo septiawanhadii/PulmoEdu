@@ -4,14 +4,20 @@ import Card from '@/components/ui/Card.astro';
 import Badge from '@/components/ui/Badge.astro';
 import ProgressBar from '@/components/ui/ProgressBar.astro';
 import Button from '@/components/ui/Button.astro';
-import { getModulList, getSiswaProgress, getSiswaBadges } from '@/lib/api';
+import { OFFICIAL_MODULES } from '@/lib/api';
+import {
+  computeModulProgress,
+  countMateriDibaca,
+  getBadgesForSiswa,
+  getKelasById,
+} from '@/lib/app-store';
 
-// Data demo siswa — akan diganti dengan data sesi aktif dari middleware
-const siswaNama = 'Adit Pratama';
-const siswaId = 'siswa-demo';
-const xpTotal = 250;
-const streakCount = 4;
-const kelasNama = 'Kelas 5A';
+const siswa = Astro.locals.activeSiswa;
+const kelas = getKelasById(siswa.kelasId);
+const siswaNama = siswa.nama;
+const xpTotal = siswa.xpTotal;
+const streakCount = siswa.streakCount;
+const kelasNama = kelas?.namaKelas || 'Kelas 5A';
 
 // Kalkulasi level dari XP (setiap 100 XP = 1 level)
 const level = Math.floor(xpTotal / 100) + 1;
@@ -19,11 +25,15 @@ const xpDiLevel = xpTotal % 100;
 const xpKeLevelBerikutnya = 100;
 const avatarEmoji = '🧑‍🎓';
 
-const modules = await getModulList();
-const progressList = await getSiswaProgress(siswaId);
-const badges = await getSiswaBadges(siswaId);
+const modules = OFFICIAL_MODULES;
+const progressList = computeModulProgress(siswa);
+const badges = getBadgesForSiswa(siswa);
 
 const modulSelesai = progressList.filter((p) => p.status === 'selesai').length;
+const materiDibaca = countMateriDibaca(siswa);
+const kuisDikerjakan = siswa.quizAttempts.length;
+const napasDiukur = siswa.pengukuranNapas.length;
+const proyekSelesai = Boolean(siswa.proyekAkhir);
 
 const statsProfile = [
   { label: 'XP Total', value: xpTotal, icon: '⚡', color: 'text-plm-warning' },
@@ -63,7 +73,7 @@ const statsProfile = [
         </div>
 
         <a href="/pengukuran-napas">
-          <Button variant="secondary" size="sm">📷 Ukur Napas</Button>
+          <Button variant="secondary" size="sm">⏱️ Ukur Napas</Button>
         </a>
       </div>
     </Card>
@@ -151,10 +161,10 @@ const statsProfile = [
       </h2>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
         {[
-          { label: 'Kuis Dikerjakan', value: '3', icon: '📝' },
-          { label: 'Materi Dibaca', value: '5', icon: '📖' },
-          { label: 'Napas Diukur', value: '2x', icon: '💨' },
-          { label: 'Proyek STEM', value: modulSelesai >= 5 ? '✅' : '—', icon: '🔬' },
+          { label: 'Kuis Dikerjakan', value: String(kuisDikerjakan), icon: '📝' },
+          { label: 'Materi Dibaca', value: String(materiDibaca), icon: '📖' },
+          { label: 'Napas Diukur', value: `${napasDiukur}x`, icon: '💨' },
+          { label: 'Proyek STEM', value: proyekSelesai ? '✅' : '—', icon: '🔬' },
         ].map((item) => (
           <div class="bg-plm-bg rounded-xl p-3 space-y-1 border border-plm-accent-muted/15">
             <span class="text-xl block">{item.icon}</span>

@@ -1,6 +1,10 @@
 ---
 import LayoutSiswa from '@/layouts/LayoutSiswa.astro';
 import LeaderboardIsland from '@/components/islands/LeaderboardIsland';
+import { getLeaderboard } from '@/lib/app-store';
+
+const siswa = Astro.locals.activeSiswa;
+const entries = getLeaderboard(siswa.kelasId);
 ---
 
 <LayoutSiswa title="Leaderboard Kelas — Pulmo Edu">
@@ -21,7 +25,12 @@ import LeaderboardIsland from '@/components/islands/LeaderboardIsland';
     </div>
 
     <!-- Leaderboard React Island -->
-    <LeaderboardIsland client:load />
+    <LeaderboardIsland
+      client:load
+      initialEntries={entries}
+      activeSiswaId={siswa.id}
+      kelasId={siswa.kelasId}
+    />
 
     <!-- Info XP -->
     <div class="bg-plm-surface border border-plm-accent-muted/20 rounded-2xl p-5 space-y-2">
@@ -32,9 +41,9 @@ import LeaderboardIsland from '@/components/islands/LeaderboardIsland';
         {[
           { icon: '📝', label: 'Jawab Kuis', xp: '+20 XP per jawaban benar' },
           { icon: '✅', label: 'Selesaikan Materi', xp: '+10 XP per topik' },
-          { icon: '📷', label: 'Ukur Napas dengan Kamera', xp: '+30 XP' },
+          { icon: '⏱️', label: 'Catat Pengukuran Laju Napas', xp: '+30 XP per kondisi' },
           { icon: '🔬', label: 'Selesaikan Proyek STEM', xp: '+150 XP' },
-          { icon: '🔥', label: 'Streak 7 Hari', xp: '+50 XP Bonus' },
+          { icon: '🔥', label: 'Streak Belajar Harian', xp: 'Terjaga otomatis saat aktif' },
           { icon: '💯', label: 'Skor Kuis Sempurna', xp: '+20 XP Bonus' },
         ].map((item) => (
           <div class="flex items-center gap-2 text-xs bg-plm-bg px-3 py-2 rounded-xl border border-plm-accent-muted/15">

@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { scaleIn, fadeUp } from '@/lib/animations';
 import { submitQuizAttempt } from '@/lib/api';
+import { $xpLokal } from '@/lib/stores';
 import type { QuizQuestion } from '@/content/quizData';
 
 interface Props {
@@ -11,26 +12,34 @@ interface Props {
 }
 
 export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
+  const startTimeRef = useRef<number>(Date.now());
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [isAnswerSubmitted, setIsAnswerSubmitted] = useState<boolean>(false);
-  const [answersHistory, setAnswersHistory] = useState<Array<{ soalId: string; jawabanDipilih: string; benar: boolean }>>([]);
-  
+  const [answersHistory, setAnswersHistory] = useState<
+    Array<{ soalId: string; jawabanDipilih: string; benar: boolean }>
+  >([]);
+
   const [isFinished, setIsFinished] = useState<boolean>(false);
-  const [finalResult, setFinalResult] = useState<{ skor: number; totalBenar: number; xpGained: number } | null>(null);
+  const [finalResult, setFinalResult] = useState<{
+    skor: number;
+    totalBenar: number;
+    xpGained: number;
+    xpTotal?: number;
+    badgeUnlocked?: string;
+  } | null>(null);
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const [submitError, setSubmitError] = useState<string>('');
 
   const currentQuestion = soalList[currentIndex];
   const totalQuestions = soalList.length;
   const isLastQuestion = currentIndex === totalQuestions - 1;
 
-  // Handler Pilih Option
   const handleSelectOption = (optionId: string) => {
     if (isAnswerSubmitted) return;
     setSelectedOption(optionId);
   };
 
-  // Handler Submit Jawaban Soal Ini (Feedback Instan)
   const handleSubmitAnswer = () => {
     if (!selectedOption || isAnswerSubmitted) return;
     setIsAnswerSubmitted(true);
@@ -42,28 +51,41 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
     ]);
   };
 
-  // Handler Lanjut ke Soal Berikutnya / Selesaikan Kuis
   const handleNextQuestion = async () => {
     if (isLastQuestion) {
-      // Hitung skor akhir & submit
       setSubmitting(true);
-      const totalBenar = [...answersHistory].filter((a) => a.benar).length;
-      const skor = Math.round((totalBenar / totalQuestions) * 100);
-      const xpGained = totalBenar * 20 + (skor === 100 ? 20 : 0);
+      setSubmitError('');
+
+      const durasiDetik = Math.max(1, Math.round((Date.now() - startTimeRef.current) / 1000));
+      const fallbackBenar = answersHistory.filter((a) => a.benar).length;
+      const fallbackSkor = Math.round((fallbackBenar / totalQuestions) * 100);
 
       try {
-        await submitQuizAttempt({
-          siswaId: 'siswa-demo',
+        const res = await submitQuizAttempt({
           modulId,
           kuisId: `kuis-${modulId}`,
           jawaban: answersHistory,
-          durasiDetik: 60,
+          durasiDetik,
         });
+        $xpLokal.set(res.xpTotal);
+        setFinalResult({
+          skor: res.skor,
+          totalBenar: res.totalBenar,
+          xpGained: res.xpGained,
+          xpTotal: res.xpTotal,
+          badgeUnlocked: res.badgeUnlocked,
+        });
+        setIsFinished(true);
       } catch (err) {
         console.warn('[Submit Quiz API Warning]:', err);
-      } finally {
-        setFinalResult({ skor, totalBenar, xpGained });
+        setSubmitError('Gagal menyinkronkan ke server, menampilkan hasil lokal.');
+        setFinalResult({
+          skor: fallbackSkor,
+          totalBenar: fallbackBenar,
+          xpGained: 0,
+        });
         setIsFinished(true);
+      } finally {
         setSubmitting(false);
       }
     } else {
@@ -94,7 +116,7 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
             {finalResult.skor >= 80 ? 'Luar Biasa!' : 'Bagus sekali!'}
           </h2>
           <p className="text-xs text-plm-text-muted mt-1 font-sans">
-            Kamu telah menyelesaikan seluruh kuis evaluasi modul ini.
+            Kamu menjawab benar {finalResult.totalBenar} dari {totalQuestions} soal.
           </p>
         </div>
 
@@ -107,19 +129,39 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
           </div>
           <div className="bg-plm-bg p-4 rounded-xl border border-plm-accent-muted/20">
             <span className="text-xs text-plm-text-muted block">Bonus XP</span>
-            <span className="text-3xl font-bold font-mono text-plm-warning">+{finalResult.xpGained}</span>
-            <span className="text-[10px] text-plm-text-muted block">XP Bertambah</span>
+            <span className="text-3xl font-bold font-mono text-plm-warning">
+              +{finalResult.xpGained}
+            </span>
+            <span className="text-[10px] text-plm-text-muted block">
+              {finalResult.xpGained > 0
+                ? 'XP Bertambah'
+                : 'XP terbaik modul sudah diraih'}
+            </span>
           </div>
         </div>
 
+        {finalResult.badgeUnlocked && (
+          <div className="bg-plm-warning/20 border border-plm-warning rounded-xl px-4 py-3 text-xs font-bold text-plm-text">
+            🏅 Lencana baru terbuka: {finalResult.badgeUnlocked.replace(/-/g, ' ')}!
+          </div>
+        )}
+
+        {submitError && <p className="text-xs text-plm-error">{submitError}</p>}
+
         <div className="pt-2 flex flex-col sm:flex-row gap-3">
           <a href={`/modul/${modulId}`} className="flex-1">
-            <button className="w-full bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold py-3.5 px-6 rounded-xl transition shadow-md active:scale-[0.98] min-h-[44px]">
+            <button
+              type="button"
+              className="w-full bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold py-3.5 px-6 rounded-xl transition shadow-md active:scale-[0.98] min-h-[44px]"
+            >
               Kembali ke Modul ➔
             </button>
           </a>
           <a href="/dashboard" className="flex-1">
-            <button className="w-full bg-plm-accent/10 hover:bg-plm-accent/20 text-plm-accent font-semibold py-3.5 px-6 rounded-xl transition min-h-[44px]">
+            <button
+              type="button"
+              className="w-full bg-plm-accent/10 hover:bg-plm-accent/20 text-plm-accent font-semibold py-3.5 px-6 rounded-xl transition min-h-[44px]"
+            >
               Ke Dashboard
             </button>
           </a>
@@ -136,7 +178,8 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
       {/* Progress Bar Soal */}
       <div className="bg-plm-surface p-4 rounded-xl border border-plm-accent-muted/20 shadow-sm flex items-center justify-between">
         <span className="text-xs font-bold text-plm-text-muted">
-          Soal <strong className="text-plm-accent font-mono text-sm">{currentIndex + 1}</strong> dari {totalQuestions}
+          Soal <strong className="text-plm-accent font-mono text-sm">{currentIndex + 1}</strong> dari{' '}
+          {totalQuestions}
         </span>
         <div className="w-1/2 bg-plm-accent/15 h-2.5 rounded-full overflow-hidden">
           <div
@@ -162,7 +205,8 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
         <div className="space-y-3">
           {currentQuestion.pilihan.map((opt) => {
             const isSelected = selectedOption === opt.id;
-            let cardStyle = 'border-plm-accent-muted/30 bg-plm-surface hover:border-plm-accent/50 text-plm-text';
+            let cardStyle =
+              'border-plm-accent-muted/30 bg-plm-surface hover:border-plm-accent/50 text-plm-text';
 
             if (isAnswerSubmitted) {
               if (opt.id === currentQuestion.kunciJawaban) {
@@ -185,9 +229,13 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
                 onClick={() => handleSelectOption(opt.id)}
                 className={`w-full p-4 rounded-xl border text-left flex items-center gap-3 transition min-h-[52px] ${cardStyle}`}
               >
-                <span className={`w-8 h-8 rounded-lg flex items-center justify-center font-mono font-bold text-xs shrink-0 ${
-                  isSelected ? 'bg-plm-accent text-white' : 'bg-plm-bg text-plm-text-muted border border-plm-accent-muted/30'
-                }`}>
+                <span
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center font-mono font-bold text-xs shrink-0 ${
+                    isSelected
+                      ? 'bg-plm-accent text-white'
+                      : 'bg-plm-bg text-plm-text-muted border border-plm-accent-muted/30'
+                  }`}
+                >
                   {opt.id}
                 </span>
                 <span className="text-sm font-sans flex-1">{opt.teks}</span>
@@ -204,7 +252,9 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
               initial="hidden"
               animate="visible"
               className={`p-4 rounded-xl border ${
-                isCorrect ? 'bg-plm-success/15 border-plm-success text-plm-text' : 'bg-plm-error/15 border-plm-error text-plm-text'
+                isCorrect
+                  ? 'bg-plm-success/15 border-plm-success text-plm-text'
+                  : 'bg-plm-error/15 border-plm-error text-plm-text'
               }`}
             >
               <div className="flex items-center gap-2 font-bold text-sm mb-1">
@@ -235,7 +285,11 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
               onClick={handleNextQuestion}
               className="w-full sm:w-auto bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold py-3.5 px-8 rounded-xl transition shadow-md active:scale-[0.98] min-h-[44px]"
             >
-              {submitting ? 'Memuat Hasil...' : isLastQuestion ? 'Lihat Hasil Kuis 🏆' : 'Soal Berikutnya ➔'}
+              {submitting
+                ? 'Menyimpan Hasil...'
+                : isLastQuestion
+                ? 'Lihat Hasil Kuis 🏆'
+                : 'Soal Berikutnya ➔'}
             </button>
           )}
         </div>

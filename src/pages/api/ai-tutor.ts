@@ -46,6 +46,21 @@ FORMAT RESPONS:
 - Hindari penggunaan kata-kata ilmiah tanpa penjelasan
 - Selalu akhiri dengan pertanyaan balik untuk mendorong rasa ingin tahu siswa`;
 
+function getFallbackResponse(pesan: string): string {
+  const fallbackResponses: Record<string, string> = {
+    default: 'Halo! Saya Pak Alvi 👋 Saya siap membantu kamu belajar tentang Sistem Pernapasan Manusia. Ada yang ingin kamu tanyakan tentang paru-paru, cara bernapas, atau organ pernapasan? 🫁',
+    hidung: 'Hidung adalah pintu masuk pertama udara ke tubuh kita! Di dalam hidung ada rambut halus dan lendir yang berfungsi menyaring debu dan kotoran agar udara yang masuk ke paru-paru lebih bersih. Keren kan? 🌬️ Kamu tahu berapa jumlah rambut halus di dalam hidung?',
+    paru: 'Paru-paru adalah organ pernapasan utama kita yang berbentuk seperti spons! Di dalamnya ada jutaan alveolus — kantung udara kecil tempat oksigen masuk ke darah dan karbon dioksida keluar. Bayangkan paru-paru seperti busa cuci piring yang penuh lubang-lubang kecil 🫁 Kenapa menurutmu paru-paru perlu dijaga kesehatannya?',
+    alveolus: 'Alveolus adalah bintang terkecil di sistem pernapasan kita! 🌟 Walaupun sangat kecil (hanya 0,2 mm), ada sekitar 700 juta alveolus di kedua paru-paru kita. Di sinilah terjadi pertukaran gas — oksigen masuk ke darah, karbon dioksida keluar. Bayangkan alveolus seperti balon-balon kecil yang dikelilingi pembuluh darah 🎈',
+  };
+
+  const pesanLower = pesan.toLowerCase();
+  if (pesanLower.includes('hidung')) return fallbackResponses.hidung;
+  if (pesanLower.includes('paru')) return fallbackResponses.paru;
+  if (pesanLower.includes('alveolus')) return fallbackResponses.alveolus;
+  return fallbackResponses.default;
+}
+
 export const POST: APIRoute = async ({ request }) => {
   try {
     const body = await request.json() as { pesan: string; riwayat?: Array<{ role: string; content: string }> };
@@ -58,31 +73,18 @@ export const POST: APIRoute = async ({ request }) => {
       });
     }
 
-    const apiKey = import.meta.env.GEMINI_API_KEY || import.meta.env.ANTHROPIC_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY || import.meta.env.GEMINI_API_KEY;
 
     // Jika tidak ada API Key, gunakan respons fallback demo
     if (!apiKey) {
-      const fallbackResponses: Record<string, string> = {
-        default: 'Halo! Saya Pak Alvi 👋 Saya siap membantu kamu belajar tentang Sistem Pernapasan Manusia. Ada yang ingin kamu tanyakan tentang paru-paru, cara bernapas, atau organ pernapasan? 🫁',
-        hidung: 'Hidung adalah pintu masuk pertama udara ke tubuh kita! Di dalam hidung ada rambut halus dan lendir yang berfungsi menyaring debu dan kotoran agar udara yang masuk ke paru-paru lebih bersih. Keren kan? 🌬️ Kamu tahu berapa jumlah rambut halus di dalam hidung?',
-        paru: 'Paru-paru adalah organ pernapasan utama kita yang berbentuk seperti spons! Di dalamnya ada jutaan alveolus — kantung udara kecil tempat oksigen masuk ke darah dan karbon dioksida keluar. Bayangkan paru-paru seperti busa cuci piring yang penuh lubang-lubang kecil 🫁 Kenapa menurutmu paru-paru perlu dijaga kesehatannya?',
-        alveolus: 'Alveolus adalah bintang terkecil di sistem pernapasan kita! 🌟 Walaupun sangat kecil (hanya 0,2 mm), ada sekitar 700 juta alveolus di kedua paru-paru kita. Di sinilah terjadi pertukaran gas — oksigen masuk ke darah, karbon dioksida keluar. Bayangkan alveolus seperti balon-balon kecil yang dikelilingi pembuluh darah 🎈',
-      };
-
-      let jawaban = fallbackResponses.default;
-      const pesanLower = pesan.toLowerCase();
-      if (pesanLower.includes('hidung')) jawaban = fallbackResponses.hidung;
-      else if (pesanLower.includes('paru')) jawaban = fallbackResponses.paru;
-      else if (pesanLower.includes('alveolus')) jawaban = fallbackResponses.alveolus;
-
-      return new Response(JSON.stringify({ jawaban, isDemo: true }), {
+      return new Response(JSON.stringify({ jawaban: getFallbackResponse(pesan), isDemo: true }), {
         status: 200,
         headers: corsHeaders,
       });
     }
 
     // Panggil Gemini API
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
 
     const contents = [
       ...riwayat.map((h) => ({
@@ -106,7 +108,11 @@ export const POST: APIRoute = async ({ request }) => {
     });
 
     if (!geminiRes.ok) {
-      throw new Error(`Gemini API error: ${geminiRes.status}`);
+      console.warn(`[AI Tutor Warning]: Gemini API returned ${geminiRes.status}, falling back to demo response.`);
+      return new Response(JSON.stringify({ jawaban: getFallbackResponse(pesan), isDemo: true }), {
+        status: 200,
+        headers: corsHeaders,
+      });
     }
 
     const geminiData = await geminiRes.json() as {

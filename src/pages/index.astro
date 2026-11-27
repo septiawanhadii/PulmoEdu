@@ -10,7 +10,7 @@ import Button from '@/components/ui/Button.astro';
     <link rel="icon" type="image/png" href="/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Pulmo Edu — Belajar Sistem Pernapasan Manusia</title>
-    <meta name="description" content="Aplikasi edukasi interaktif gamifikasi Sistem Pernapasan Manusia untuk siswa SD kelas 5-6. Belajar lewat kuis, video napas, AI Tutor, dan proyek STEM paru-paru virtual." />
+    <meta name="description" content="Aplikasi edukasi interaktif gamifikasi Sistem Pernapasan Manusia untuk siswa SD kelas 5-6. Belajar lewat kuis, pengukuran laju napas, AI Tutor, dan proyek STEM paru-paru virtual." />
   </head>
   <body class="bg-plm-bg text-plm-text min-h-screen antialiased">
 
@@ -55,7 +55,7 @@ import Button from '@/components/ui/Button.astro';
         </h1>
 
         <p class="text-base sm:text-lg text-plm-text-muted max-w-2xl mx-auto leading-relaxed">
-          Eksplorasi organ pernapasan, ukur laju napas dengan kamera HP, kerjakan kuis gamifikasi, dan rakit model paru-paru virtual — semua dalam satu aplikasi!
+          Eksplorasi organ pernapasan, ukur laju napas dan buat piktogram, kerjakan kuis gamifikasi, dan rakit model paru-paru virtual — semua dalam satu aplikasi!
         </p>
 
         <!-- CTA Buttons -->
@@ -81,7 +81,7 @@ import Button from '@/components/ui/Button.astro';
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {[
             { icon: '🫁', title: '5 Modul Kurikulum', desc: 'Materi organ pernapasan, inspirasi-ekspirasi, laju napas, kesehatan paru, hingga proyek STEM — semuanya terstruktur.' },
-            { icon: '📷', title: 'Ukur Napas dengan Kamera', desc: 'Teknologi deteksi gerakan bahu untuk menghitung laju napas secara real-time langsung dari browser.' },
+            { icon: '⏱️', title: 'Ukur Laju Napas & Piktogram', desc: 'Catat laju napas secara manual dalam berbagai kondisi dan ubah hasilnya menjadi piktogram visual yang mudah dipahami.' },
             { icon: '🏆', title: 'Gamifikasi & Leaderboard', desc: 'Kumpulkan XP, naik level, buka lencana eksklusif, dan bersaing di papan peringkat kelas.' },
             { icon: '📝', title: 'Kuis Interaktif', desc: '1 soal per layar dengan feedback instan — dirancang khusus untuk mengikuti prinsip Cognitive Load Theory.' },
             { icon: '🧑‍🏫', title: 'AI Tutor Pak Alvi', desc: 'Tanya jawab tentang sistem pernapasan kapan saja dengan tutor AI yang ramah dan sabar.' },
@@ -107,7 +107,7 @@ import Button from '@/components/ui/Button.astro';
               { step: '1', icon: '🔑', label: 'Masuk dengan Kode Kelas' },
               { step: '2', icon: '📖', label: 'Baca Materi Modul' },
               { step: '3', icon: '📝', label: 'Kerjakan Kuis' },
-              { step: '4', icon: '📷', label: 'Ukur Laju Napas' },
+              { step: '4', icon: '⏱️', label: 'Ukur Laju Napas' },
               { step: '5', icon: '🏆', label: 'Raih Lencana & XP' },
             ].map((item) => (
               <div class="space-y-2">

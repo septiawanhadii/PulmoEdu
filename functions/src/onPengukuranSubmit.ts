@@ -13,7 +13,7 @@ export interface PengukuranSubmitRequest {
   kelasId: string;
   kondisi: 'istirahat' | 'setelah-aktivitas' | 'tarik-napas-dalam';
   jumlahNapasPerMenit: number;
-  metodeInput: 'kamera' | 'manual';
+  metodeInput: 'manual';
 }
 
 export interface PengukuranSubmitResponse {
@@ -41,9 +41,9 @@ export function processPengukuranResult(req: PengukuranSubmitRequest): Pengukura
   const kategori = kategorikanNapas(req.jumlahNapasPerMenit);
   const jumlahIkon = Math.max(1, Math.round(req.jumlahNapasPerMenit / NAPAS_PER_IKON));
 
-  // Lencana khusus jika siswa menggunakan fitur kamera
+  // Lencana khusus saat siswa mencatat pengukuran napas
   let badgeUnlocked: string | undefined;
-  if (req.metodeInput === 'kamera') {
+  if (req.metodeInput === 'manual') {
     badgeUnlocked = 'master-piktogram';
   }
 

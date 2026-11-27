@@ -61,7 +61,7 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
           { id: 'D', teks: 'Diafragma' },
         ],
         kunciJawaban: 'A',
-        penjelasan: 'Bronkus merupakan dua cabang bercabang dari trakea yang menghubungkan udara menuju paru-paru kanan dan kiri.',
+        penjelasan: 'Bronkus merupakan dua cabang dari trakea yang mengalirkan udara menuju paru-paru kanan dan kiri.',
       },
       {
         id: 'm1-q5',
@@ -183,15 +183,15 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
       },
       {
         id: 'm3-q4',
-        pertanyaan: 'Bagian tubuh mana yang diperhatikan oleh teknologi kamera MediaPipe untuk mengukur pergerakan napas?',
+        pertanyaan: 'Bagaimana cara sederhana mengukur laju napas secara manual?',
         pilihan: [
-          { id: 'A', teks: 'Kaki' },
-          { id: 'B', teks: 'Bahu dan Dada' },
-          { id: 'C', teks: 'Jari Tangan' },
-          { id: 'D', teks: 'Rambut' },
+          { id: 'A', teks: 'Menghitung jumlah langkah kaki saat berjalan' },
+          { id: 'B', teks: 'Menghitung berapa kali dada naik-turun selama 1 menit dengan stopwatch' },
+          { id: 'C', teks: 'Mengukur tinggi badan dengan penggaris' },
+          { id: 'D', teks: 'Menimbang berat badan sebelum makan' },
         ],
         kunciJawaban: 'B',
-        penjelasan: 'MediaPipe mendeteksi gerakan naik-turun pada bahu dan dada saat paru-paru mengembang dan mengempis.',
+        penjelasan: 'Laju napas diukur secara manual dengan menghitung siklus tarikan dan embusan napas (gerakan naik-turun dada) selama 1 menit penuh.',
       },
       {
         id: 'm3-q5',
@@ -200,7 +200,7 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
           { id: 'A', teks: 'Untuk mengamati pola kesehatan paru-paru dari waktu ke waktu' },
           { id: 'B', teks: 'Supaya tidak perlu berolahraga lagi' },
           { id: 'C', teks: 'Hanya untuk hiasan' },
-          { id: 'D', teks: 'Agar kamera cepat rusak' },
+          { id: 'D', teks: 'Supaya tidak perlu membaca materi lagi' },
         ],
         kunciJawaban: 'A',
         penjelasan: 'Riwayat piktogram membantu kita dan guru memantau kebugaran serta kesehatan sistem pernapasan.',
@@ -212,7 +212,7 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
     soalList: [
       {
         id: 'm4-q1',
-        pertanyaan: 'Kebiasaan mana yang PING SANGAT merusak dan membahayakan organ paru-paru?',
+        pertanyaan: 'Kebiasaan mana yang PALING merusak dan membahayakan organ paru-paru?',
         pilihan: [
           { id: 'A', teks: 'Menghirup udara pagi' },
           { id: 'B', teks: 'Merokok dan menghirup asap rokok' },
@@ -268,7 +268,7 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
           { id: 'D', teks: 'Tertawa keras' },
         ],
         kunciJawaban: 'A',
-        penjelasan: 'Menutup batuk/bersin mencegah penyebaran kuman penyakit lewat percikan kuman di udara.',
+        penjelasan: 'Menutup mulut saat batuk atau bersin mencegah penyebaran kuman penyakit lewat percikan di udara.',
       },
     ],
   },

@@ -1,38 +1,9 @@
 ---
 import LayoutSiswa from '@/layouts/LayoutSiswa.astro';
 import PiktogramCard from '@/components/ui/PiktogramCard.astro';
-import type { PengukuranNapas } from '@/types';
 
-// Data dummy riwayat pengukuran napas (akan diganti query Firestore)
-const riwayatPengukuran: PengukuranNapas[] = [
-  {
-    id: 'r1',
-    createdAt: new Date(Date.now() - 1000 * 60 * 30).toISOString(), // 30 menit lalu
-    siswaId: 'siswa-demo',
-    kelasId: 'kelas-demo',
-    kondisi: 'istirahat',
-    jumlahNapasPerMenit: 16,
-    metodeInput: 'kamera',
-  },
-  {
-    id: 'r2',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(), // 1 hari lalu
-    siswaId: 'siswa-demo',
-    kelasId: 'kelas-demo',
-    kondisi: 'setelah-aktivitas',
-    jumlahNapasPerMenit: 24,
-    metodeInput: 'kamera',
-  },
-  {
-    id: 'r3',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 48).toISOString(), // 2 hari lalu
-    siswaId: 'siswa-demo',
-    kelasId: 'kelas-demo',
-    kondisi: 'tarik-napas-dalam',
-    jumlahNapasPerMenit: 10,
-    metodeInput: 'manual',
-  },
-];
+const siswa = Astro.locals.activeSiswa;
+const riwayatPengukuran = siswa.pengukuranNapas;
 ---
 
 <LayoutSiswa title="Buku Piktogram Napas — Pulmo Edu">
@@ -49,13 +20,13 @@ const riwayatPengukuran: PengukuranNapas[] = [
           <span>📖</span> Buku Piktogram Napas
         </h1>
         <p class="text-sm text-plm-text-muted leading-relaxed">
-          Rekam jejak pengukuran laju napas kamu dari waktu ke waktu.
+          Rekam jejak pengukuran laju napas {siswa.nama} dari waktu ke waktu.
         </p>
       </div>
 
       <a href="/pengukuran-napas">
         <button class="bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold py-3 px-6 rounded-xl transition shadow-md min-h-[44px] text-sm">
-          📷 Ukur Napas Baru ➔
+          ✏️ Ukur Napas Baru ➔
         </button>
       </a>
     </div>
@@ -75,9 +46,9 @@ const riwayatPengukuran: PengukuranNapas[] = [
         </div>
         <div class="bg-plm-surface border border-plm-accent-muted/20 rounded-xl p-4 text-center col-span-2 sm:col-span-1">
           <span class="text-2xl font-bold font-mono text-plm-warning block">
-            {riwayatPengukuran.filter((r) => r.metodeInput === 'kamera').length}
+            {riwayatPengukuran.filter((r) => r.jumlahNapasPerMenit >= 12 && r.jumlahNapasPerMenit <= 20).length}
           </span>
-          <span class="text-[11px] text-plm-text-muted">Pakai Kamera</span>
+          <span class="text-[11px] text-plm-text-muted">Laju Normal</span>
         </div>
       </div>
     )}
@@ -103,7 +74,7 @@ const riwayatPengukuran: PengukuranNapas[] = [
         </p>
         <a href="/pengukuran-napas">
           <button class="mt-2 bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold py-3 px-6 rounded-xl transition shadow-md">
-            📷 Mulai Pengukuran
+            ✏️ Mulai Pengukuran
           </button>
         </a>
       </div>

@@ -4,25 +4,26 @@ import Card from '@/components/ui/Card.astro';
 import Badge from '@/components/ui/Badge.astro';
 import ProgressBar from '@/components/ui/ProgressBar.astro';
 import Button from '@/components/ui/Button.astro';
+import { getKelasSummary, type ModulId } from '@/lib/app-store';
 
-// Data dummy kelas & siswa — akan diganti query Firestore
-const guruNama = 'Ibu Sari';
-const kelasNama = 'Kelas 5A';
-const kodeKelas = 'KLS123';
+const summary = getKelasSummary();
+const guruNama = summary.kelas.guruNama;
+const kelasNama = summary.kelas.namaKelas;
+const kodeKelas = summary.kelas.kodeKelas;
 
-const siswaDemoList = [
-  { id: 's1', nama: 'Adit Pratama', xpTotal: 250, modulSelesai: 1, streak: 4, status: 'aktif' },
-  { id: 's2', nama: 'Budi Santoso', xpTotal: 180, modulSelesai: 1, streak: 2, status: 'aktif' },
-  { id: 's3', nama: 'Citra Lestari', xpTotal: 420, modulSelesai: 3, streak: 7, status: 'aktif' },
-  { id: 's4', nama: 'Dian Rahayu', xpTotal: 90, modulSelesai: 0, streak: 0, status: 'belum-login' },
-  { id: 's5', nama: 'Eko Prasetyo', xpTotal: 310, modulSelesai: 2, streak: 5, status: 'aktif' },
-  { id: 's6', nama: 'Fitri Handayani', xpTotal: 520, modulSelesai: 4, streak: 9, status: 'aktif' },
+const siswaRows = summary.siswaRows;
+const totalSiswa = summary.totalSiswa;
+const siswaAktif = summary.siswaAktif;
+const rataModulSelesai = summary.rataModulSelesai;
+const rataXP = summary.rataXP;
+
+const modulSummaryList: Array<{ id: ModulId; judul: string; icon: string; selesai: number }> = [
+  { id: '1', judul: 'Organ Pernapasan', icon: '🫁', selesai: summary.modulCompletionCounts['1'] },
+  { id: '2', judul: 'Inspirasi & Ekspirasi', icon: '💨', selesai: summary.modulCompletionCounts['2'] },
+  { id: '3', judul: 'Laju Napas', icon: '⏱️', selesai: summary.modulCompletionCounts['3'] },
+  { id: '4', judul: 'Kesehatan Paru', icon: '🌿', selesai: summary.modulCompletionCounts['4'] },
+  { id: '5', judul: 'Proyek STEM', icon: '🔬', selesai: summary.modulCompletionCounts['5'] },
 ];
-
-const totalSiswa = siswaDemoList.length;
-const siswaAktif = siswaDemoList.filter((s) => s.status === 'aktif').length;
-const rataModulSelesai = (siswaDemoList.reduce((s, x) => s + x.modulSelesai, 0) / totalSiswa).toFixed(1);
-const rataXP = Math.round(siswaDemoList.reduce((s, x) => s + x.xpTotal, 0) / totalSiswa);
 ---
 
 <LayoutGuru title="Dashboard Guru — Pulmo Edu" guruNama={guruNama} kelasNama={kelasNama}>
@@ -59,9 +60,14 @@ const rataXP = Math.round(siswaDemoList.reduce((s, x) => s + x.xpTotal, 0) / tot
         <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
           <span>📋</span> Progres Siswa
         </h2>
-        <a href="/leaderboard">
-          <Button variant="secondary" size="sm">🏆 Lihat Leaderboard ➔</Button>
-        </a>
+        <div class="flex items-center gap-2">
+          <a href="/guru/kelas">
+            <Button variant="secondary" size="sm">🏫 Kelola Kelas</Button>
+          </a>
+          <a href="/leaderboard">
+            <Button variant="secondary" size="sm">🏆 Lihat Leaderboard ➔</Button>
+          </a>
+        </div>
       </div>
 
       <Card variant="surface" class="overflow-hidden p-0">
@@ -79,7 +85,7 @@ const rataXP = Math.round(siswaDemoList.reduce((s, x) => s + x.xpTotal, 0) / tot
               </tr>
             </thead>
             <tbody>
-              {siswaDemoList.map((siswa, idx) => (
+              {siswaRows.map((siswa, idx) => (
                 <tr class="border-b border-plm-accent-muted/10 hover:bg-plm-bg transition">
                   <td class="py-3 px-4 text-plm-text-muted font-mono text-xs">{idx + 1}</td>
                   <td class="py-3 px-4">
@@ -87,7 +93,10 @@ const rataXP = Math.round(siswaDemoList.reduce((s, x) => s + x.xpTotal, 0) / tot
                       <div class="w-7 h-7 rounded-full bg-plm-accent/20 text-plm-accent font-bold text-xs flex items-center justify-center shrink-0">
                         {siswa.nama.charAt(0)}
                       </div>
-                      <span class="font-semibold text-plm-text">{siswa.nama}</span>
+                      <div>
+                        <span class="font-semibold text-plm-text block">{siswa.nama}</span>
+                        <span class="text-[10px] font-mono text-plm-text-muted">Kode: {siswa.kodeAkses}</span>
+                      </div>
                     </div>
                   </td>
                   <td class="py-3 px-4">
@@ -124,18 +133,12 @@ const rataXP = Math.round(siswaDemoList.reduce((s, x) => s + x.xpTotal, 0) / tot
         <span>📊</span> Ringkasan Modul Kelas
       </h2>
       <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
-        {[
-          { id: 1, judul: 'Organ Pernapasan', icon: '🫁', selesai: 5 },
-          { id: 2, judul: 'Inspirasi & Ekspirasi', icon: '💨', selesai: 3 },
-          { id: 3, judul: 'Laju Napas', icon: '⏱️', selesai: 2 },
-          { id: 4, judul: 'Kesehatan Paru', icon: '🌿', selesai: 1 },
-          { id: 5, judul: 'Proyek STEM', icon: '🔬', selesai: 1 },
-        ].map((modul) => (
+        {modulSummaryList.map((modul) => (
           <Card variant="surface" class="text-center p-4 space-y-2">
             <span class="text-2xl block">{modul.icon}</span>
             <span class="text-[11px] font-bold uppercase text-plm-accent block">Modul {modul.id}</span>
             <span class="text-xs text-plm-text-muted block leading-snug">{modul.judul}</span>
-            <ProgressBar value={(modul.selesai / totalSiswa) * 100} showPercentage={false} />
+            <ProgressBar value={totalSiswa > 0 ? (modul.selesai / totalSiswa) * 100 : 0} showPercentage={false} />
             <span class="text-xs font-mono text-plm-text-muted">{modul.selesai}/{totalSiswa} siswa</span>
           </Card>
         ))}

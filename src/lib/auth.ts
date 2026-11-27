@@ -98,5 +98,10 @@ export async function logoutUser(): Promise<void> {
   if (authInstance) {
     await signOut(authInstance);
   }
+  try {
+    await fetch('/api/session', { method: 'DELETE', credentials: 'same-origin' });
+  } catch {
+    // Abaikan jika offline
+  }
   $sesiPengguna.set(null);
 }

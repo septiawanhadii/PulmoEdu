@@ -155,7 +155,7 @@ export default function ChatTutorIsland() {
                 dangerouslySetInnerHTML={{ __html: parseMarkdownBold(msg.content) }}
                 className="font-sans"
               />
-              <span className={`text-[10px] block mt-1.5 ${
+              <span suppressHydrationWarning className={`text-[10px] block mt-1.5 ${
                 msg.role === 'assistant' ? 'text-plm-text-muted' : 'text-white/60'
               }`}>
                 {msg.timestamp.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}

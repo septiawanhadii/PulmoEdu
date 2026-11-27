@@ -5,22 +5,16 @@ import TombolTandaiSelesaiIsland from '@/components/islands/TombolTandaiSelesaiI
 import { getCollection } from 'astro:content';
 import { OFFICIAL_MODULES } from '@/lib/api';
 
-export const prerender = true;
-
-export async function getStaticPaths() {
-  const allMateri = await getCollection('materi');
-
-  return allMateri.map((materi) => ({
-    params: {
-      modulId: materi.data.modulId,
-      topicId: materi.data.topicId,
-    },
-    props: { materi },
-  }));
-}
-
 const { modulId, topicId } = Astro.params;
-const { materi } = Astro.props;
+const allMateri = await getCollection('materi');
+
+const materi = allMateri.find(
+  (m) => m.data.modulId === modulId && m.data.topicId === topicId
+);
+
+if (!modulId || !topicId || !materi) {
+  return Astro.redirect(modulId ? `/modul/${modulId}` : '/modul');
+}
 
 const modulInfo = OFFICIAL_MODULES.find((m) => m.id === modulId) || OFFICIAL_MODULES[0];
 
@@ -28,7 +22,6 @@ const modulInfo = OFFICIAL_MODULES.find((m) => m.id === modulId) || OFFICIAL_MOD
 const { Content } = await materi.render();
 
 // Ambil seluruh daftar materi untuk modul ini guna menentukan urutan navigasi
-const allMateri = await getCollection('materi');
 const sortedMateri = allMateri
   .filter((m) => m.data.modulId === modulId)
   .sort((a, b) => a.data.order - b.data.order);
@@ -48,11 +41,11 @@ const nextUrl = nextMateri
       <div class="flex items-center gap-2 text-xs font-semibold text-plm-text-muted mb-1">
         <a href="/dashboard" class="hover:text-plm-accent">Dashboard</a>
         <span>/</span>
-        <a href="/modul" class="hover:text-plm-accent">Modul {modulId}</a>
+        <a href={`/modul/${modulId}`} class="hover:text-plm-accent">Modul {modulId}</a>
         <span>/</span>
         <span class="text-plm-text">{materi.data.title}</span>
       </div>
-      
+
       <div class="flex items-center justify-between gap-4 pt-2">
         <span class="text-xs font-bold text-plm-accent uppercase tracking-wider bg-plm-accent/15 px-3 py-1 rounded-full">
           {modulInfo.icon} Modul {modulId} • Topik {currentIndex + 1} dari {sortedMateri.length}
@@ -63,7 +56,7 @@ const nextUrl = nextMateri
       </div>
     </div>
 
-    <!-- Halaman Konten Utama (Statis HTML) -->
+    <!-- Halaman Konten Utama -->
     <Card variant="surface" class="p-6 sm:p-10 shadow-md border-plm-accent-muted/20 space-y-6">
       <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text leading-tight pb-4 border-b border-plm-accent-muted/20">
         {materi.data.title}
@@ -73,11 +66,11 @@ const nextUrl = nextMateri
         <Content />
       </div>
 
-      <!-- Tombol Island (Lazy Hydrated client:visible) -->
+      <!-- Tombol Island -->
       <TombolTandaiSelesaiIsland
         client:visible
-        modulId={modulId!}
-        topicId={topicId!}
+        modulId={modulId}
+        topicId={topicId}
         nextUrl={nextUrl}
         isLastTopic={isLastTopic}
       />
@@ -86,7 +79,6 @@ const nextUrl = nextMateri
 </LayoutSiswa>
 
 <style>
-  /* Animasi CSS Murni (Nol JS) untuk Halaman Materi */
   .animate-fadeIn {
     animation: fadeIn 0.35s ease-out forwards;
   }

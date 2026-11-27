@@ -7,12 +7,12 @@
 interface Props {
   jumlahNapasPerMenit: number;
   kondisi: 'istirahat' | 'setelah-aktivitas' | 'tarik-napas-dalam';
-  metodeInput: 'kamera' | 'manual';
+  metodeInput: 'manual';
   createdAt: string;
   class?: string;
 }
 
-const { jumlahNapasPerMenit, kondisi, metodeInput, createdAt, class: className = '' } = Astro.props;
+const { jumlahNapasPerMenit, kondisi, createdAt, class: className = '' } = Astro.props;
 
 // Setiap ikon mewakili 4 kali napas/menit
 const NAPAS_PER_IKON = 4;
@@ -51,7 +51,7 @@ const jam = new Date(createdAt).toLocaleTimeString('id-ID', {
       <span class="text-xs font-bold text-plm-text">{jam} WIB — {labelKondisi[kondisi]}</span>
     </div>
     <span class="text-[11px] font-semibold text-plm-text-muted bg-plm-bg px-2.5 py-1 rounded-full border border-plm-accent-muted/20">
-      {metodeInput === 'kamera' ? '📷 Kamera' : '✏️ Manual'}
+      ✏️ Manual
     </span>
   </div>
 

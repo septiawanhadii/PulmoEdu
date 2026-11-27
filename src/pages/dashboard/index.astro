@@ -5,21 +5,30 @@ import Button from '@/components/ui/Button.astro';
 import Badge from '@/components/ui/Badge.astro';
 import ProgressBar from '@/components/ui/ProgressBar.astro';
 import StreakBadgeToastIsland from '@/components/islands/StreakBadgeToastIsland';
-import { getModulList, getSiswaProgress, getSiswaBadges } from '@/lib/api';
+import { OFFICIAL_MODULES } from '@/lib/api';
+import { computeModulProgress, getBadgesForSiswa } from '@/lib/app-store';
 
-const siswaNama = 'Adit Pratama';
-const xpTotal = 250;
-const streakCount = 4;
+const siswa = Astro.locals.activeSiswa;
+const siswaNama = siswa.nama;
+const xpTotal = siswa.xpTotal;
+const streakCount = siswa.streakCount;
 
-const modules = await getModulList();
-const progressList = await getSiswaProgress('siswa-demo');
-const badges = await getSiswaBadges('siswa-demo');
+const modules = OFFICIAL_MODULES;
+const progressList = computeModulProgress(siswa);
+const badges = getBadgesForSiswa(siswa);
+const latestBadgeName = badges.length > 0 ? badges[badges.length - 1].nama : undefined;
 
-// Modul aktif yang sedang berlangsung
-const activeModule = modules.find((m) => {
-  const p = progressList.find((pr) => pr.modulId === m.id);
-  return p?.status === 'berlangsung';
-}) || modules[0];
+// Modul aktif yang sedang berlangsung atau belum selesai pertama
+const activeModule =
+  modules.find((m) => {
+    const p = progressList.find((pr) => pr.modulId === m.id);
+    return p?.status === 'berlangsung';
+  }) ||
+  modules.find((m) => {
+    const p = progressList.find((pr) => pr.modulId === m.id);
+    return p?.status === 'belum';
+  }) ||
+  modules[0];
 
 const todayFormatted = new Date().toLocaleDateString('id-ID', {
   weekday: 'long',
@@ -54,7 +63,7 @@ const todayFormatted = new Date().toLocaleDateString('id-ID', {
     <StreakBadgeToastIsland
       client:load
       streakCount={streakCount}
-      newBadgeName="Ahli Alveolus"
+      newBadgeName={latestBadgeName}
     />
 
     <!-- Section 3: 5 Kartu Modul Belajar -->
@@ -72,7 +81,7 @@ const todayFormatted = new Date().toLocaleDateString('id-ID', {
         {modules.map((modul) => {
           const prog = progressList.find((p) => p.modulId === modul.id);
           const status = prog?.status || 'belum';
-          
+
           return (
             <Card variant="surface" class="flex flex-col justify-between hover:shadow-lg transition group border-plm-accent-muted/30">
               <div class="space-y-3">
@@ -80,7 +89,7 @@ const todayFormatted = new Date().toLocaleDateString('id-ID', {
                   <span class="text-3xl p-2 rounded-xl bg-plm-bg group-hover:scale-110 transition">{modul.icon}</span>
                   {status === 'selesai' && <Badge variant="success">Selesai ✓</Badge>}
                   {status === 'berlangsung' && <Badge variant="accent">Berlangsung</Badge>}
-                  {status === 'belum' && <Badge variant="info">Terkunci 🔒</Badge>}
+                  {status === 'belum' && <Badge variant="info">Belum Mulai</Badge>}
                 </div>
 
                 <div>
@@ -101,7 +110,7 @@ const todayFormatted = new Date().toLocaleDateString('id-ID', {
                   value={status === 'selesai' ? 100 : status === 'berlangsung' ? 50 : 0}
                   showPercentage={false}
                 />
-                
+
                 <a href={`/modul/${modul.id}`} class="block">
                   <Button
                     variant={status === 'berlangsung' ? 'primary' : 'secondary'}
@@ -129,17 +138,25 @@ const todayFormatted = new Date().toLocaleDateString('id-ID', {
         </a>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {badges.slice(0, 3).map((badge) => (
-          <Card variant="flat" class="flex items-center gap-3 border border-plm-accent-muted/20">
-            <span class="text-3xl shrink-0 p-2 bg-plm-surface rounded-xl shadow-sm">{badge.iconUrl}</span>
-            <div>
-              <h4 class="text-sm font-bold font-display text-plm-text">{badge.nama}</h4>
-              <p class="text-[11px] text-plm-text-muted mt-0.5 line-clamp-1">{badge.deskripsi}</p>
-            </div>
-          </Card>
-        ))}
-      </div>
+      {badges.length > 0 ? (
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {badges.slice(0, 3).map((badge) => (
+            <Card variant="flat" class="flex items-center gap-3 border border-plm-accent-muted/20">
+              <span class="text-3xl shrink-0 p-2 bg-plm-surface rounded-xl shadow-sm">{badge.iconUrl}</span>
+              <div>
+                <h4 class="text-sm font-bold font-display text-plm-text">{badge.nama}</h4>
+                <p class="text-[11px] text-plm-text-muted mt-0.5 line-clamp-1">{badge.deskripsi}</p>
+              </div>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <Card variant="flat" class="text-center py-8 border border-plm-accent-muted/20 space-y-2">
+          <span class="text-4xl block">🏅</span>
+          <p class="text-sm font-bold text-plm-text">Belum ada lencana terbuka</p>
+          <p class="text-xs text-plm-text-muted">Selesaikan kuis atau catat pengukuran napas untuk membuka lencana pertamamu!</p>
+        </Card>
+      )}
     </div>
   </div>
 </LayoutSiswa>
