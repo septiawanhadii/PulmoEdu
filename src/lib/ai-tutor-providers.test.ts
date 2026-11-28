@@ -1,0 +1,200 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  DEEPSEEK_CHAT_COMPLETIONS_URL,
+  OPENAI_CHAT_COMPLETIONS_URL,
+  PROVIDER_MODELS,
+  askPakAlvi,
+  type TutorLogger,
+} from '@/lib/ai-tutor-providers';
+
+function createMemoryLogger(): { logger: TutorLogger; logs: string[] } {
+  const logs: string[] = [];
+  return {
+    logs,
+    logger: {
+      info: (msg) => logs.push(`INFO: ${msg}`),
+      warn: (msg) => logs.push(`WARN: ${msg}`),
+    },
+  };
+}
+
+describe('Pak Alvi multi-provider fallback', () => {
+  it('memakai Gemini terlebih dahulu saat GEMINI_API_KEY tersedia dan berhasil', async () => {
+    const { logger, logs } = createMemoryLogger();
+    let fetchCalled = false;
+
+    const result = await askPakAlvi('Apa fungsi alveolus?', [], {
+      env: {
+        geminiApiKey: 'test-gemini-key',
+        openaiApiKey: 'test-openai-key',
+        deepseekApiKey: 'test-deepseek-key',
+      },
+      logger,
+      geminiCaller: async (ctx) => {
+        assert.equal(ctx.model, PROVIDER_MODELS.gemini);
+        return 'Jawaban dari Gemini untuk alveolus!';
+      },
+      fetchImpl: (async () => {
+        fetchCalled = true;
+        throw new Error('Should not be called');
+      }) as typeof fetch,
+    });
+
+    assert.equal(result.provider, 'gemini');
+    assert.equal(result.model, 'gemini-2.5-flash');
+    assert.equal(result.isDemo, false);
+    assert.equal(result.jawaban, 'Jawaban dari Gemini untuk alveolus!');
+    assert.equal(fetchCalled, false);
+    assert.ok(logs.some((l) => l.includes('Dijawab oleh provider: gemini (gemini-2.5-flash)')));
+  });
+
+  it('fallback ke OpenAI (gpt-4o-mini) saat Gemini gagal', async () => {
+    const { logger, logs } = createMemoryLogger();
+    const calledUrls: string[] = [];
+
+    const result = await askPakAlvi(
+      'Bagaimana cara diafragma bekerja?',
+      [{ role: 'user', content: 'Halo Pak Alvi' }],
+      {
+        env: {
+          geminiApiKey: 'test-gemini-key',
+          openaiApiKey: 'test-openai-key',
+          deepseekApiKey: 'test-deepseek-key',
+        },
+        logger,
+        geminiCaller: async () => {
+          throw new Error('503 Service Unavailable');
+        },
+        fetchImpl: (async (url, init) => {
+          calledUrls.push(String(url));
+          const body = JSON.parse(String(init?.body)) as { model: string; messages: unknown[] };
+          assert.equal(body.model, 'gpt-4o-mini');
+          assert.equal(body.messages.length, 3); // system + 1 riwayat + 1 pesan
+          return new Response(
+            JSON.stringify({
+              choices: [{ message: { content: 'Jawaban dari OpenAI tentang diafragma!' } }],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }) as typeof fetch,
+      }
+    );
+
+    assert.deepEqual(calledUrls, [OPENAI_CHAT_COMPLETIONS_URL]);
+    assert.equal(result.provider, 'openai');
+    assert.equal(result.model, 'gpt-4o-mini');
+    assert.equal(result.isDemo, false);
+    assert.equal(result.jawaban, 'Jawaban dari OpenAI tentang diafragma!');
+    assert.ok(logs.some((l) => l.includes('Provider gemini (gemini-2.5-flash) gagal')));
+    assert.ok(logs.some((l) => l.includes('Dijawab oleh provider: openai (gpt-4o-mini)')));
+  });
+
+  it('fallback ke OpenAI saat Gemini mengalami timeout', async () => {
+    const { logger, logs } = createMemoryLogger();
+
+    const result = await askPakAlvi('Apa itu bronkus?', [], {
+      timeoutMs: 40,
+      env: {
+        geminiApiKey: 'test-gemini-key',
+        openaiApiKey: 'test-openai-key',
+      },
+      logger,
+      geminiCaller: async () => new Promise<string>(() => {}), // tidak pernah selesai
+      fetchImpl: (async () =>
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { content: 'Jawaban cepat dari OpenAI!' } }],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )) as typeof fetch,
+    });
+
+    assert.equal(result.provider, 'openai');
+    assert.equal(result.isDemo, false);
+    assert.ok(logs.some((l) => l.includes('Timeout setelah 40ms (gemini)')));
+  });
+
+  it('melewati Gemini tanpa key, gagal di OpenAI, lalu fallback ke DeepSeek (deepseek-chat)', async () => {
+    const { logger, logs } = createMemoryLogger();
+    const calledUrls: string[] = [];
+
+    const result = await askPakAlvi('Apa fungsi hidung?', [], {
+      env: {
+        geminiApiKey: '',
+        openaiApiKey: 'test-openai-key',
+        deepseekApiKey: 'test-deepseek-key',
+      },
+      logger,
+      fetchImpl: (async (url, init) => {
+        const target = String(url);
+        calledUrls.push(target);
+        if (target === OPENAI_CHAT_COMPLETIONS_URL) {
+          return new Response(JSON.stringify({ error: 'rate limited' }), { status: 429 });
+        }
+        const body = JSON.parse(String(init?.body)) as { model: string };
+        assert.equal(body.model, 'deepseek-chat');
+        return new Response(
+          JSON.stringify({
+            choices: [{ message: { content: 'Jawaban dari DeepSeek tentang hidung!' } }],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }) as typeof fetch,
+    });
+
+    assert.deepEqual(calledUrls, [OPENAI_CHAT_COMPLETIONS_URL, DEEPSEEK_CHAT_COMPLETIONS_URL]);
+    assert.equal(result.provider, 'deepseek');
+    assert.equal(result.model, 'deepseek-chat');
+    assert.equal(result.isDemo, false);
+    assert.equal(result.jawaban, 'Jawaban dari DeepSeek tentang hidung!');
+    assert.ok(logs.some((l) => l.includes('Melewati provider gemini')));
+    assert.ok(logs.some((l) => l.includes('HTTP 429 dari OpenAI')));
+    assert.ok(logs.some((l) => l.includes('Dijawab oleh provider: deepseek (deepseek-chat)')));
+  });
+
+  it('mengembalikan respons demo jika tidak ada env key yang diisi', async () => {
+    const { logger, logs } = createMemoryLogger();
+    let fetchCalled = false;
+
+    const result = await askPakAlvi('Apa itu alveolus?', [], {
+      env: {},
+      logger,
+      fetchImpl: (async () => {
+        fetchCalled = true;
+        throw new Error('Should not be called');
+      }) as typeof fetch,
+    });
+
+    assert.equal(fetchCalled, false);
+    assert.equal(result.provider, 'demo');
+    assert.equal(result.isDemo, true);
+    assert.ok(result.jawaban.toLowerCase().includes('alveolus'));
+    assert.ok(logs.some((l) => l.includes('Melewati provider gemini')));
+    assert.ok(logs.some((l) => l.includes('Melewati provider openai')));
+    assert.ok(logs.some((l) => l.includes('Melewati provider deepseek')));
+    assert.ok(logs.some((l) => l.includes('Dijawab oleh provider: demo')));
+  });
+
+  it('mengembalikan respons demo jika ketiga provider gagal', async () => {
+    const { logger, logs } = createMemoryLogger();
+
+    const result = await askPakAlvi('Kenapa paru-paru penting?', [], {
+      env: {
+        geminiApiKey: 'k1',
+        openaiApiKey: 'k2',
+        deepseekApiKey: 'k3',
+      },
+      logger,
+      geminiCaller: async () => {
+        throw new Error('Gemini error');
+      },
+      fetchImpl: (async () => new Response('Server error', { status: 500 })) as typeof fetch,
+    });
+
+    assert.equal(result.provider, 'demo');
+    assert.equal(result.isDemo, true);
+    assert.ok(result.jawaban.toLowerCase().includes('paru-paru'));
+    assert.ok(logs.some((l) => l.includes('Dijawab oleh provider: demo')));
+  });
+});

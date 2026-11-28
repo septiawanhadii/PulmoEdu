@@ -26,7 +26,13 @@ const WELCOME_MESSAGE: Message = {
 };
 
 function parseMarkdownBold(text: string): string {
-  return text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  const escaped = text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+  return escaped.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
 }
 
 export default function ChatTutorIsland() {
@@ -66,13 +72,14 @@ export default function ChatTutorIsland() {
     try {
       const res = await fetch('/api/ai-tutor', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ pesan: trimmed, riwayat }),
       });
 
       const data = await res.json() as { jawaban?: string; isDemo?: boolean; error?: string };
 
-      if (data.isDemo) setIsDemo(true);
+      setIsDemo(Boolean(data.isDemo));
 
       const assistantMessage: Message = {
         id: `assistant-${Date.now()}`,
