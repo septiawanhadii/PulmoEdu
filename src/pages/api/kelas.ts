@@ -1,6 +1,6 @@
 /**
  * /src/pages/api/kelas.ts
- * API Route — Manajemen Kelas Guru
+ * API Route — Manajemen Kelas Guru (Khusus role 'guru')
  *
  * Persistensi otomatis melalui app-store: Firestore (koleksi `pulmoedu_*` bila
  * Admin SDK siap) atau in-memory store (fallback otomatis).
@@ -8,13 +8,13 @@
 
 import type { APIRoute } from 'astro';
 import {
-  DEFAULT_GURU_ID,
   addSiswa,
   createKelas,
   deleteKelas,
   deleteSiswa,
   getAllKelas,
 } from '@/lib/app-store';
+import { requireGuruApi } from '@/lib/auth-guard';
 import { isValidSameOriginRequest } from '@/lib/session-cookie';
 
 export const prerender = false;
@@ -29,10 +29,13 @@ function json(data: unknown, status: number): Response {
   });
 }
 
-// ── GET: Ambil semua kelas beserta siswanya ──
-export const GET: APIRoute = async () => {
+// ── GET: Ambil semua kelas beserta siswanya (Khusus Guru) ──
+export const GET: APIRoute = async ({ locals }) => {
+  const auth = requireGuruApi(locals);
+  if (!auth.ok) return auth.response;
+
   try {
-    const kelas = await getAllKelas(DEFAULT_GURU_ID);
+    const kelas = await getAllKelas(auth.guruId);
     return json({ kelas }, 200);
   } catch (err) {
     console.error('[GET /api/kelas error]:', err);
@@ -40,11 +43,14 @@ export const GET: APIRoute = async () => {
   }
 };
 
-// ── POST: Buat Kelas Baru ATAU Tambah Siswa ──
-export const POST: APIRoute = async ({ request, url }) => {
+// ── POST: Buat Kelas Baru ATAU Tambah Siswa (Khusus Guru) ──
+export const POST: APIRoute = async ({ request, url, locals }) => {
   if (!isValidSameOriginRequest(request, url)) {
     return json({ error: 'Permintaan tidak diizinkan dari origin ini.' }, 403);
   }
+
+  const auth = requireGuruApi(locals);
+  if (!auth.ok) return auth.response;
 
   try {
     const action = url.searchParams.get('action');
@@ -82,7 +88,7 @@ export const POST: APIRoute = async ({ request, url }) => {
       return json({ error: 'Nama kelas wajib diisi.' }, 400);
     }
 
-    const kelas = await createKelas(DEFAULT_GURU_ID, namaKelasParam.trim());
+    const kelas = await createKelas(auth.guruId, namaKelasParam.trim());
     return json({ kelas }, 201);
   } catch (err: unknown) {
     console.error('[POST /api/kelas error]:', err);
@@ -90,11 +96,14 @@ export const POST: APIRoute = async ({ request, url }) => {
   }
 };
 
-// ── DELETE: Hapus Kelas ATAU Hapus Siswa ──
-export const DELETE: APIRoute = async ({ request, url }) => {
+// ── DELETE: Hapus Kelas ATAU Hapus Siswa (Khusus Guru) ──
+export const DELETE: APIRoute = async ({ request, url, locals }) => {
   if (!isValidSameOriginRequest(request, url)) {
     return json({ error: 'Permintaan tidak diizinkan dari origin ini.' }, 403);
   }
+
+  const auth = requireGuruApi(locals);
+  if (!auth.ok) return auth.response;
 
   try {
     const action = url.searchParams.get('action');
@@ -110,7 +119,7 @@ export const DELETE: APIRoute = async ({ request, url }) => {
     }
 
     // 2. Hapus Kelas
-    const ok = await deleteKelas(id, DEFAULT_GURU_ID);
+    const ok = await deleteKelas(id, auth.guruId);
     return json({ success: ok }, ok ? 200 : 404);
   } catch (err) {
     console.error('[DELETE /api/kelas error]:', err);

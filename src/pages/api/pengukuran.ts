@@ -2,10 +2,13 @@
  * /src/pages/api/pengukuran.ts
  * GET  /api/pengukuran → Ambil riwayat pengukuran laju napas siswa aktif
  * POST /api/pengukuran → Simpan pengukuran napas manual (+30 XP sekali per kondisi)
+ *
+ * Identitas siswa selalu diambil dari sesi terverifikasi (mengabaikan siswaId di body).
  */
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { recordPengukuranNapas } from '@/lib/app-store';
+import { requireSiswaApi } from '@/lib/auth-guard';
 import { isValidSameOriginRequest } from '@/lib/session-cookie';
 
 export const prerender = false;
@@ -27,13 +30,19 @@ function json(data: unknown, status: number): Response {
 }
 
 export const GET: APIRoute = async ({ locals }) => {
-  return json({ riwayat: locals.activeSiswa.pengukuranNapas }, 200);
+  const auth = requireSiswaApi(locals);
+  if (!auth.ok) return auth.response;
+
+  return json({ riwayat: auth.siswa.pengukuranNapas }, 200);
 };
 
 export const POST: APIRoute = async ({ request, url, locals }) => {
   if (!isValidSameOriginRequest(request, url)) {
     return json({ error: 'Permintaan tidak diizinkan dari origin ini.' }, 403);
   }
+
+  const auth = requireSiswaApi(locals);
+  if (!auth.ok) return auth.response;
 
   try {
     const raw = await request.json();
@@ -45,8 +54,9 @@ export const POST: APIRoute = async ({ request, url, locals }) => {
       );
     }
 
+    // Identitas siswa selalu berasal dari sesi terverifikasi, bukan dari body request.
     const result = await recordPengukuranNapas(
-      locals.activeSiswa.id,
+      auth.siswaId,
       parsed.data.kondisi,
       parsed.data.jumlahNapasPerMenit
     );

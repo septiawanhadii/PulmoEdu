@@ -1,6 +1,7 @@
 /**
  * /src/lib/session-cookie.ts
- * Helper cookie sesi bertanda tangan (HMAC-SHA256) dan validasi origin untuk API mutasi.
+ * Helper cookie sesi bertanda tangan (HMAC-SHA256), verifikasi kode akses guru
+ * berbasis constant-time comparison, dan validasi origin untuk API mutasi.
  */
 import crypto from 'node:crypto';
 import type { UserSession } from '@/types';
@@ -14,19 +15,27 @@ interface SignedSessionPayload extends UserSession {
   iat?: number;
 }
 
-function readConfiguredSessionSecret(): string | undefined {
+function readEnvValue(key: string): string | undefined {
   const fromProcess =
-    typeof process !== 'undefined' ? process.env?.SESSION_SECRET : undefined;
-  if (fromProcess && fromProcess.trim().length >= 16) {
+    typeof process !== 'undefined' ? process.env?.[key] : undefined;
+  if (typeof fromProcess === 'string' && fromProcess.trim().length > 0) {
     return fromProcess.trim();
   }
 
   const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
-  const fromMeta = metaEnv?.SESSION_SECRET;
-  if (fromMeta && fromMeta.trim().length >= 16) {
+  const fromMeta = metaEnv?.[key];
+  if (typeof fromMeta === 'string' && fromMeta.trim().length > 0) {
     return fromMeta.trim();
   }
 
+  return undefined;
+}
+
+function readConfiguredSessionSecret(): string | undefined {
+  const value = readEnvValue('SESSION_SECRET');
+  if (value && value.length >= 16) {
+    return value;
+  }
   return undefined;
 }
 
@@ -48,9 +57,47 @@ function signPayload(encoded: string): string {
     .digest('base64url');
 }
 
+function sha256Buffer(value: string): Buffer {
+  return crypto.createHash('sha256').update(value, 'utf-8').digest();
+}
+
+/**
+ * Memverifikasi kode akses guru terhadap environment variable `TEACHER_ACCESS_CODE`
+ * menggunakan perbandingan constant-time (SHA-256 + timingSafeEqual).
+ * Tidak pernah mencatat atau mengembalikan nilai secret.
+ */
+export function verifyTeacherAccessCode(inputCode: string): {
+  ok: boolean;
+  configured: boolean;
+} {
+  const expected = readEnvValue('TEACHER_ACCESS_CODE');
+  if (!expected) {
+    return { ok: false, configured: false };
+  }
+
+  const candidate = inputCode.trim();
+  if (!candidate) {
+    return { ok: false, configured: true };
+  }
+
+  const expectedDigest = sha256Buffer(expected);
+  const candidateDigest = sha256Buffer(candidate);
+  const ok = crypto.timingSafeEqual(expectedDigest, candidateDigest);
+  return { ok, configured: true };
+}
+
 export function encodeSessionCookieValue(session: UserSession, issuedAtMs?: number): string {
   const payloadObj: SignedSessionPayload = {
-    ...session,
+    uid: session.uid,
+    nama: session.nama,
+    role: session.role,
+    isLoggedIn: true,
+    ...(session.role === 'siswa' ? { siswaId: session.siswaId || session.uid } : {}),
+    ...(session.role === 'guru' ? { guruId: session.guruId || session.uid } : {}),
+    ...(typeof session.kelasId === 'string' && session.kelasId.trim()
+      ? { kelasId: session.kelasId.trim() }
+      : {}),
+    ...(Array.isArray(session.kelasIds) ? { kelasIds: session.kelasIds } : {}),
     iat: typeof issuedAtMs === 'number' ? issuedAtMs : Date.now(),
   };
   const payload = Buffer.from(JSON.stringify(payloadObj), 'utf-8').toString('base64url');
@@ -67,6 +114,8 @@ function decodeSignedSessionInternal(
 
   const payload = rawValue.slice(0, dotIndex);
   const sig = rawValue.slice(dotIndex + 1);
+  if (!payload || !sig) return null;
+
   const expectedSig = signPayload(payload);
 
   const sigBuf = Buffer.from(sig);
@@ -79,26 +128,47 @@ function decodeSignedSessionInternal(
     const parsed = JSON.parse(
       Buffer.from(payload, 'base64url').toString('utf-8')
     ) as Partial<SignedSessionPayload>;
+
     if (
       typeof parsed.uid !== 'string' ||
       !parsed.uid.trim() ||
       typeof parsed.nama !== 'string' ||
+      !parsed.nama.trim() ||
       (parsed.role !== 'siswa' && parsed.role !== 'guru')
     ) {
       return null;
     }
+
+    const uid = parsed.uid.trim();
+    const nama = parsed.nama.trim();
+
+    // Validasi konsistensi klaim identitas sesuai role
+    if (parsed.role === 'siswa') {
+      if (parsed.guruId !== undefined) return null;
+      if (parsed.siswaId !== undefined && parsed.siswaId !== uid) return null;
+    } else {
+      if (parsed.siswaId !== undefined) return null;
+      if (parsed.guruId !== undefined && parsed.guruId !== uid) return null;
+    }
+
     const decoded: UserSession = {
-      uid: parsed.uid,
-      nama: parsed.nama,
+      uid,
+      nama,
       role: parsed.role,
       isLoggedIn: true,
+      ...(parsed.role === 'siswa' ? { siswaId: uid } : { guruId: uid }),
     };
-    if (typeof parsed.kelasId === 'string') {
-      decoded.kelasId = parsed.kelasId;
+
+    if (typeof parsed.kelasId === 'string' && parsed.kelasId.trim()) {
+      decoded.kelasId = parsed.kelasId.trim();
     }
-    if (Array.isArray(parsed.kelasIds)) {
-      decoded.kelasIds = parsed.kelasIds;
+    if (
+      Array.isArray(parsed.kelasIds) &&
+      parsed.kelasIds.every((id): id is string => typeof id === 'string' && id.trim().length > 0)
+    ) {
+      decoded.kelasIds = parsed.kelasIds.map((id) => id.trim());
     }
+
     const iat = typeof parsed.iat === 'number' && Number.isFinite(parsed.iat) ? parsed.iat : 0;
     return { session: decoded, iat };
   } catch {

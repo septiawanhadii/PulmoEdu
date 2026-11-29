@@ -3,6 +3,9 @@ import LayoutSiswa from '@/layouts/LayoutSiswa.astro';
 import PiktogramCard from '@/components/ui/PiktogramCard.astro';
 
 const siswa = Astro.locals.activeSiswa;
+if (!siswa) {
+  return Astro.redirect('/login-siswa');
+}
 const riwayatPengukuran = siswa.pengukuranNapas;
 ---
 

@@ -1,60 +1,103 @@
 ---
 import LayoutSiswa from '@/layouts/LayoutSiswa.astro';
+import LayoutGuru from '@/layouts/LayoutGuru.astro';
 import LeaderboardIsland from '@/components/islands/LeaderboardIsland';
-import { getLeaderboard } from '@/lib/app-store';
+import { DEFAULT_KELAS_ID, getLeaderboard } from '@/lib/app-store';
 
+const session = Astro.locals.session;
+if (!session) {
+  return Astro.redirect('/login-siswa');
+}
+
+const isGuru = session.role === 'guru';
 const siswa = Astro.locals.activeSiswa;
-const entries = await getLeaderboard(siswa.kelasId);
+if (!isGuru && !siswa) {
+  return Astro.redirect('/login-siswa');
+}
+
+const kelasId = (isGuru ? session.kelasId : siswa?.kelasId) || DEFAULT_KELAS_ID;
+const activeSiswaId = !isGuru && siswa ? siswa.id : '';
+const entries = await getLeaderboard(kelasId);
+const dashboardHref = isGuru ? '/guru/dashboard' : '/dashboard';
+const dashboardLabel = isGuru ? 'Dashboard Guru' : 'Dashboard';
 ---
 
-<LayoutSiswa title="Leaderboard Kelas — Pulmo Edu">
-  <div class="space-y-6 max-w-2xl mx-auto">
-    <!-- Header -->
-    <div class="space-y-2 text-center">
-      <div class="flex items-center gap-2 text-xs font-semibold text-plm-text-muted mb-1 justify-center">
-        <a href="/dashboard" class="hover:text-plm-accent">Dashboard</a>
-        <span>/</span>
-        <span class="text-plm-text">Leaderboard</span>
+{isGuru ? (
+  <LayoutGuru title="Leaderboard Kelas — Pulmo Edu">
+    <div class="space-y-6 max-w-2xl mx-auto">
+      <!-- Header -->
+      <div class="space-y-2 text-center">
+        <div class="flex items-center gap-2 text-xs font-semibold text-plm-text-muted mb-1 justify-center">
+          <a href={dashboardHref} class="hover:text-plm-accent">{dashboardLabel}</a>
+          <span>/</span>
+          <span class="text-plm-text">Leaderboard</span>
+        </div>
+        <h1 class="text-3xl font-bold font-display text-plm-text flex items-center justify-center gap-2">
+          🏆 Leaderboard Kelas
+        </h1>
+        <p class="text-sm text-plm-text-muted leading-relaxed">
+          Pantau peringkat perolehan XP dan keaktifan belajar siswa di kelas Anda.
+        </p>
       </div>
-      <h1 class="text-3xl font-bold font-display text-plm-text flex items-center justify-center gap-2">
-        🏆 Leaderboard Kelas
-      </h1>
-      <p class="text-sm text-plm-text-muted leading-relaxed">
-        Siapakah Juara Paru-Paru Hari Ini? Kumpulkan XP sebanyak-banyaknya untuk naik peringkat!
-      </p>
+
+      <LeaderboardIsland
+        client:load
+        initialEntries={entries}
+        activeSiswaId={activeSiswaId}
+        kelasId={kelasId}
+      />
     </div>
+  </LayoutGuru>
+) : (
+  <LayoutSiswa title="Leaderboard Kelas — Pulmo Edu">
+    <div class="space-y-6 max-w-2xl mx-auto">
+      <!-- Header -->
+      <div class="space-y-2 text-center">
+        <div class="flex items-center gap-2 text-xs font-semibold text-plm-text-muted mb-1 justify-center">
+          <a href={dashboardHref} class="hover:text-plm-accent">{dashboardLabel}</a>
+          <span>/</span>
+          <span class="text-plm-text">Leaderboard</span>
+        </div>
+        <h1 class="text-3xl font-bold font-display text-plm-text flex items-center justify-center gap-2">
+          🏆 Leaderboard Kelas
+        </h1>
+        <p class="text-sm text-plm-text-muted leading-relaxed">
+          Siapakah Juara Paru-Paru Hari Ini? Kumpulkan XP sebanyak-banyaknya untuk naik peringkat!
+        </p>
+      </div>
 
-    <!-- Leaderboard React Island -->
-    <LeaderboardIsland
-      client:load
-      initialEntries={entries}
-      activeSiswaId={siswa.id}
-      kelasId={siswa.kelasId}
-    />
+      <!-- Leaderboard React Island -->
+      <LeaderboardIsland
+        client:load
+        initialEntries={entries}
+        activeSiswaId={activeSiswaId}
+        kelasId={kelasId}
+      />
 
-    <!-- Info XP -->
-    <div class="bg-plm-surface border border-plm-accent-muted/20 rounded-2xl p-5 space-y-2">
-      <h3 class="text-sm font-bold font-display text-plm-text flex items-center gap-2">
-        <span>⚡</span> Cara Mendapatkan XP
-      </h3>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        {[
-          { icon: '📝', label: 'Jawab Kuis', xp: '+20 XP per jawaban benar' },
-          { icon: '✅', label: 'Selesaikan Materi', xp: '+10 XP per topik' },
-          { icon: '⏱️', label: 'Catat Pengukuran Laju Napas', xp: '+30 XP per kondisi' },
-          { icon: '🔬', label: 'Selesaikan Proyek STEM', xp: '+150 XP' },
-          { icon: '🔥', label: 'Streak Belajar Harian', xp: 'Terjaga otomatis saat aktif' },
-          { icon: '💯', label: 'Skor Kuis Sempurna', xp: '+20 XP Bonus' },
-        ].map((item) => (
-          <div class="flex items-center gap-2 text-xs bg-plm-bg px-3 py-2 rounded-xl border border-plm-accent-muted/15">
-            <span class="text-lg shrink-0">{item.icon}</span>
-            <div>
-              <span class="font-bold text-plm-text block">{item.label}</span>
-              <span class="text-plm-warning font-semibold">{item.xp}</span>
+      <!-- Info XP -->
+      <div class="bg-plm-surface border border-plm-accent-muted/20 rounded-2xl p-5 space-y-2">
+        <h3 class="text-sm font-bold font-display text-plm-text flex items-center gap-2">
+          <span>⚡</span> Cara Mendapatkan XP
+        </h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {[
+            { icon: '📝', label: 'Jawab Kuis', xp: '+20 XP per jawaban benar' },
+            { icon: '✅', label: 'Selesaikan Materi', xp: '+10 XP per topik' },
+            { icon: '⏱️', label: 'Catat Pengukuran Laju Napas', xp: '+30 XP per kondisi' },
+            { icon: '🔬', label: 'Selesaikan Proyek STEM', xp: '+150 XP' },
+            { icon: '🔥', label: 'Streak Belajar Harian', xp: 'Terjaga otomatis saat aktif' },
+            { icon: '💯', label: 'Skor Kuis Sempurna', xp: '+20 XP Bonus' },
+          ].map((item) => (
+            <div class="flex items-center gap-2 text-xs bg-plm-bg px-3 py-2 rounded-xl border border-plm-accent-muted/15">
+              <span class="text-lg shrink-0">{item.icon}</span>
+              <div>
+                <span class="font-bold text-plm-text block">{item.label}</span>
+                <span class="text-plm-warning font-semibold">{item.xp}</span>
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </div>
-  </div>
-</LayoutSiswa>
+  </LayoutSiswa>
+)}

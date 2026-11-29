@@ -4,10 +4,15 @@ import Card from '@/components/ui/Card.astro';
 import Badge from '@/components/ui/Badge.astro';
 import ProgressBar from '@/components/ui/ProgressBar.astro';
 import Button from '@/components/ui/Button.astro';
-import { getKelasSummary, type ModulId } from '@/lib/app-store';
+import { DEFAULT_KELAS_ID, getKelasSummary, type ModulId } from '@/lib/app-store';
 
-const summary = await getKelasSummary();
-const guruNama = summary.kelas.guruNama;
+const session = Astro.locals.session;
+if (!session || session.role !== 'guru') {
+  return Astro.redirect('/login-guru');
+}
+
+const summary = await getKelasSummary(session.kelasId || DEFAULT_KELAS_ID);
+const guruNama = session.nama || summary.kelas.guruNama;
 const kelasNama = summary.kelas.namaKelas;
 const kodeKelas = summary.kelas.kodeKelas;
 

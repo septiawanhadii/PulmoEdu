@@ -32,8 +32,13 @@ export default function KelasManagerIsland() {
   const fetchKelas = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/kelas');
-      const data = await res.json() as { kelas: KelasItem[] };
+      const res = await fetch('/api/kelas', { credentials: 'same-origin' });
+      const data = (await res.json()) as { kelas?: KelasItem[]; error?: string };
+      if (!res.ok) {
+        setErrorMsg(data.error || 'Akses ditolak. Silakan masuk sebagai guru terlebih dahulu.');
+        setKelasList([]);
+        return;
+      }
       setKelasList(data.kelas || []);
     } catch {
       setErrorMsg('Gagal memuat data kelas.');
@@ -69,6 +74,7 @@ export default function KelasManagerIsland() {
       const params = new URLSearchParams({ namaKelas: namaKelasInput });
       const res = await fetch(`/api/kelas?${params.toString()}`, {
         method: 'POST',
+        credentials: 'same-origin',
       });
       const data = await res.json() as { kelas?: KelasItem; error?: string };
       if (!res.ok) throw new Error(data.error);
@@ -85,7 +91,15 @@ export default function KelasManagerIsland() {
   const handleHapusKelas = async (kelasId: string) => {
     if (!confirm('Yakin ingin menghapus kelas ini beserta semua siswanya?')) return;
     try {
-      await fetch(`/api/kelas?id=${kelasId}`, { method: 'DELETE' });
+      const res = await fetch(`/api/kelas?id=${encodeURIComponent(kelasId)}`, {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setErrorMsg(data.error || 'Gagal menghapus kelas.');
+        return;
+      }
       await fetchKelas();
       if (selectedKelas?.id === kelasId) { setView('list'); setSelectedKelas(null); }
     } catch {
@@ -103,6 +117,7 @@ export default function KelasManagerIsland() {
       const params = new URLSearchParams({ action: 'add-siswa', kelasId: selectedKelas.id, nama: namaSiswaInput });
       const res = await fetch(`/api/kelas?${params.toString()}`, {
         method: 'POST',
+        credentials: 'same-origin',
       });
       const data = await res.json() as { siswa?: SiswaItem; error?: string };
       if (!res.ok) throw new Error(data.error);
@@ -119,7 +134,18 @@ export default function KelasManagerIsland() {
   const handleHapusSiswa = async (siswaId: string) => {
     if (!selectedKelas) return;
     try {
-      await fetch(`/api/kelas?action=del-siswa&id=${siswaId}&kelasId=${selectedKelas.id}`, { method: 'DELETE' });
+      const res = await fetch(
+        `/api/kelas?action=del-siswa&id=${encodeURIComponent(siswaId)}&kelasId=${encodeURIComponent(selectedKelas.id)}`,
+        {
+          method: 'DELETE',
+          credentials: 'same-origin',
+        }
+      );
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setErrorMsg(data.error || 'Gagal menghapus siswa.');
+        return;
+      }
       await fetchKelas();
     } catch {
       setErrorMsg('Gagal menghapus siswa.');

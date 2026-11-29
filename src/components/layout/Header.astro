@@ -57,6 +57,29 @@ const {
           {siswaNama}
         </span>
       </a>
+
+      <!-- Tombol Keluar -->
+      <button
+        id="btn-logout-siswa"
+        type="button"
+        class="text-xs font-semibold text-plm-text-muted hover:text-plm-error transition px-2 py-1.5 rounded-lg border border-plm-accent-muted/25 hover:border-plm-error/40 cursor-pointer"
+      >
+        Keluar
+      </button>
     </div>
   </div>
 </header>
+
+<script>
+  const logoutBtn = document.getElementById('btn-logout-siswa');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', async () => {
+      try {
+        await fetch('/api/session', { method: 'DELETE', credentials: 'same-origin' });
+      } catch {
+        // Tetap arahkan ke halaman login siswa
+      }
+      window.location.href = '/login-siswa';
+    });
+  }
+</script>

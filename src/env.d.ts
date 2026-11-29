@@ -7,7 +7,7 @@ declare global {
   namespace App {
     interface Locals {
       session: UserSession | null;
-      activeSiswa: SiswaRecord;
+      activeSiswa: SiswaRecord | null;
     }
   }
 }

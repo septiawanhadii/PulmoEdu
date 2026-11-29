@@ -2,6 +2,8 @@
  * /src/pages/api/progress.ts
  * GET  /api/progress → Ambil progres belajar, XP, dan lencana siswa aktif
  * POST /api/progress → Tandai topik materi selesai (+10 XP sekali per topik)
+ *
+ * Identitas siswa selalu diambil dari sesi terverifikasi (mengabaikan siswaId di body).
  */
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
@@ -11,6 +13,7 @@ import {
   getBadgesForSiswa,
   recordMateriSelesai,
 } from '@/lib/app-store';
+import { requireSiswaApi } from '@/lib/auth-guard';
 import { isValidSameOriginRequest } from '@/lib/session-cookie';
 
 export const prerender = false;
@@ -31,7 +34,10 @@ function json(data: unknown, status: number): Response {
 }
 
 export const GET: APIRoute = async ({ locals }) => {
-  const siswa = locals.activeSiswa;
+  const auth = requireSiswaApi(locals);
+  if (!auth.ok) return auth.response;
+
+  const { siswa } = auth;
   return json(
     {
       siswa: {
@@ -59,6 +65,9 @@ export const POST: APIRoute = async ({ request, url, locals }) => {
     return json({ error: 'Permintaan tidak diizinkan dari origin ini.' }, 403);
   }
 
+  const auth = requireSiswaApi(locals);
+  if (!auth.ok) return auth.response;
+
   try {
     const raw = await request.json();
     const parsed = markMateriSchema.safeParse(raw);
@@ -66,8 +75,9 @@ export const POST: APIRoute = async ({ request, url, locals }) => {
       return json({ error: 'Data modul atau topik materi tidak valid.' }, 400);
     }
 
+    // Identitas siswa selalu berasal dari sesi terverifikasi, bukan dari body request.
     const result = await recordMateriSelesai(
-      locals.activeSiswa.id,
+      auth.siswaId,
       parsed.data.modulId,
       parsed.data.topicId
     );

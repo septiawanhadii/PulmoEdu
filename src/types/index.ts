@@ -113,6 +113,8 @@ export interface UserSession {
   uid: string;
   nama: string;
   role: 'siswa' | 'guru';
+  siswaId?: string;
+  guruId?: string;
   kelasId?: string;
   kelasIds?: string[];
   isLoggedIn: boolean;

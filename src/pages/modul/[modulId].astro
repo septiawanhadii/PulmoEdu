@@ -15,6 +15,9 @@ if (!modul) {
 }
 
 const siswa = Astro.locals.activeSiswa;
+if (!siswa) {
+  return Astro.redirect('/login-siswa');
+}
 const completedTopics = siswa.completedTopics[modul.id] || [];
 
 // Ambil materi untuk modul ini dari Content Collection

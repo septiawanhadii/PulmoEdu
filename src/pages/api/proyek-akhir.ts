@@ -1,10 +1,13 @@
 /**
  * /src/pages/api/proyek-akhir.ts
  * POST /api/proyek-akhir → Simpan perakitan & refleksi proyek STEM Modul 5 (+150 XP sekali)
+ *
+ * Identitas siswa selalu diambil dari sesi terverifikasi (mengabaikan siswaId di body).
  */
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { recordProyekAkhir } from '@/lib/app-store';
+import { requireSiswaApi } from '@/lib/auth-guard';
 import { isValidSameOriginRequest } from '@/lib/session-cookie';
 
 export const prerender = false;
@@ -33,6 +36,9 @@ export const POST: APIRoute = async ({ request, url, locals }) => {
     return json({ error: 'Permintaan tidak diizinkan dari origin ini.' }, 403);
   }
 
+  const auth = requireSiswaApi(locals);
+  if (!auth.ok) return auth.response;
+
   try {
     const raw = await request.json();
     const parsed = proyekAkhirSchema.safeParse(raw);
@@ -43,8 +49,9 @@ export const POST: APIRoute = async ({ request, url, locals }) => {
       );
     }
 
+    // Identitas siswa selalu berasal dari sesi terverifikasi, bukan dari body request.
     const result = await recordProyekAkhir(
-      locals.activeSiswa.id,
+      auth.siswaId,
       parsed.data.komponenTerpasang,
       parsed.data.refleksi
     );

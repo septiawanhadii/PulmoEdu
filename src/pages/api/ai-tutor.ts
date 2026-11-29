@@ -9,6 +9,7 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { askPakAlvi } from '@/lib/ai-tutor-providers';
+import { requireAnyAuthApi } from '@/lib/auth-guard';
 import { isValidSameOriginRequest } from '@/lib/session-cookie';
 
 export const prerender = false;
@@ -41,10 +42,13 @@ function json(data: unknown, status: number): Response {
   });
 }
 
-export const POST: APIRoute = async ({ request, url }) => {
+export const POST: APIRoute = async ({ request, url, locals }) => {
   if (!isValidSameOriginRequest(request, url)) {
     return json({ error: 'Permintaan tidak diizinkan dari origin ini.' }, 403);
   }
+
+  const auth = requireAnyAuthApi(locals);
+  if (!auth.ok) return auth.response;
 
   try {
     const rawBody = await request.json();

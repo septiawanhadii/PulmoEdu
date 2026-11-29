@@ -259,6 +259,7 @@ describe('PulmoEdu app-store (fallback in-memory) & session-cookie', () => {
   it('menandatangani dan memverifikasi cookie sesi serta menolak cookie yang dimodifikasi', () => {
     const session = {
       uid: 'siswa-02',
+      siswaId: 'siswa-02',
       nama: 'Budi Santoso',
       role: 'siswa' as const,
       kelasId: DEFAULT_KELAS_ID,
@@ -301,7 +302,17 @@ describe('PulmoEdu app-store (jalur Firestore dengan mock adminDb)', () => {
   it('melakukan seed awal ke koleksi berprefix pulmoedu_ tanpa menyentuh koleksi drafts/leads', async () => {
     assert.equal(isUsingFirestorePersistence(), true);
 
-    const active = await resolveActiveSiswa(null);
+    assert.equal(await resolveActiveSiswa(null), null);
+
+    const active = await resolveActiveSiswa({
+      uid: 'siswa-01',
+      siswaId: 'siswa-01',
+      nama: 'Adit Pratama',
+      role: 'siswa',
+      kelasId: DEFAULT_KELAS_ID,
+      isLoggedIn: true,
+    });
+    assert.ok(active);
     assert.equal(active.id, 'siswa-01');
     assert.equal(active.nama, 'Adit Pratama');
     assert.equal(active.pengukuranNapas.length, 2);
@@ -516,6 +527,7 @@ describe('Resolusi login siswa & cookie sesi (/api/session + resolveActiveSiswa)
       assert.equal(decodedSession.nama, demo.expectedNama);
 
       const resolvedSiswa = await resolveActiveSiswa(decodedSession);
+      assert.ok(resolvedSiswa, `resolveActiveSiswa wajib menemukan ${demo.expectedUid}`);
       assert.equal(resolvedSiswa.id, demo.expectedUid);
       assert.equal(resolvedSiswa.nama, demo.expectedNama);
     }
@@ -525,6 +537,7 @@ describe('Resolusi login siswa & cookie sesi (/api/session + resolveActiveSiswa)
     const budiCookie = loginBudi.headers.get('set-cookie')!.split(';')[0];
     const budiSession = decodeSessionFromCookieHeader(budiCookie);
     const budiActive = await resolveActiveSiswa(budiSession);
+    assert.ok(budiActive);
     assert.equal(budiActive.id, 'siswa-02');
 
     const measurement = await recordPengukuranNapas(budiActive.id, 'istirahat', 18);

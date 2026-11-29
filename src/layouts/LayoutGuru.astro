@@ -2,7 +2,7 @@
 import '@/styles/global.css';
 import SidebarGuru from '@/components/layout/SidebarGuru.astro';
 import Footer from '@/components/layout/Footer.astro';
-import { getKelasSummary } from '@/lib/app-store';
+import { DEFAULT_KELAS_ID, getKelasSummary } from '@/lib/app-store';
 
 export interface Props {
   title?: string;
@@ -10,11 +10,13 @@ export interface Props {
   kelasNama?: string;
 }
 
-const summary = await getKelasSummary();
+const session = Astro.locals.session;
+const kelasId = session?.kelasId || DEFAULT_KELAS_ID;
+const summary = await getKelasSummary(kelasId);
 
 const {
   title = 'Pulmo Edu — Portal Guru',
-  guruNama = summary.kelas.guruNama,
+  guruNama = session?.nama || summary.kelas.guruNama,
   kelasNama = summary.kelas.namaKelas,
 } = Astro.props;
 

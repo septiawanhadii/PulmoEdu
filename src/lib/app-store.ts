@@ -186,6 +186,11 @@ export const BADGE_CATALOG: Record<string, Badge> = {
 export const DEFAULT_KELAS_ID = 'kls-5a-merdeka';
 export const DEFAULT_SISWA_ID = 'siswa-01';
 export const DEFAULT_GURU_ID = 'guru-demo';
+export const DEFAULT_GURU_ACCOUNT = {
+  id: DEFAULT_GURU_ID,
+  nama: 'Ibu Sari',
+  defaultKelasId: DEFAULT_KELAS_ID,
+} as const;
 
 export const XP_RULES = {
   MATERI_SELESAI: 10,
@@ -1051,36 +1056,49 @@ export async function getSiswaById(siswaId: string): Promise<SiswaRecord | null>
   return getMemoryStore().siswaMap.get(siswaId) ?? null;
 }
 
+export async function getGuruAccountInfo(guruId: string = DEFAULT_GURU_ID): Promise<{
+  guruId: string;
+  nama: string;
+  kelasId: string;
+  kelasIds: string[];
+}> {
+  const kelasList = await getAllKelas(guruId);
+  const kelasIds = kelasList.map((k) => k.id);
+  const primaryKelasId = kelasIds[0] || DEFAULT_GURU_ACCOUNT.defaultKelasId;
+  const primaryKelasRecord = await getKelasById(primaryKelasId);
+
+  return {
+    guruId,
+    nama: primaryKelasRecord?.guruNama || DEFAULT_GURU_ACCOUNT.nama,
+    kelasId: primaryKelasId,
+    kelasIds: kelasIds.length > 0 ? kelasIds : [DEFAULT_GURU_ACCOUNT.defaultKelasId],
+  };
+}
+
+/**
+ * Menyelesaikan profil siswa aktif HANYA dari sesi siswa terverifikasi.
+ * Tidak lagi melakukan fallback diam-diam ke siswa default bila tidak terautentikasi.
+ */
 export async function resolveActiveSiswa(
   session: UserSession | null | undefined
-): Promise<SiswaRecord> {
+): Promise<SiswaRecord | null> {
+  if (!session || session.role !== 'siswa') {
+    return null;
+  }
+
+  const siswaId = (session.siswaId || session.uid || '').trim();
+  if (!siswaId || siswaId !== session.uid) {
+    return null;
+  }
+
   const db = getActiveFirestore();
   if (db) {
     await ensureFirestoreSeeded(db);
-    if (session?.role === 'siswa') {
-      const found = await loadSiswaDocFromFirestore(db, session.uid, true);
-      if (found) return found;
-    }
-    const defaultSiswa = await loadSiswaDocFromFirestore(db, DEFAULT_SISWA_ID, true);
-    if (defaultSiswa) return defaultSiswa;
-
-    const firstSnap = await db.collection(FIRESTORE_COLLECTIONS.SISWA).limit(1).get();
-    if (!firstSnap.empty) {
-      const firstDoc = firstSnap.docs[0];
-      const pengukuran = await loadPengukuranForSiswa(db, firstDoc.id);
-      return deserializeSiswaFromFirestore(firstDoc.id, firstDoc.data(), pengukuran);
-    }
-
-    // Fallback aman bila seluruh siswa pernah dihapus dari DB
-    return createInitialState().siswaMap.get(DEFAULT_SISWA_ID)!;
+    return loadSiswaDocFromFirestore(db, siswaId, true);
   }
 
   const store = getMemoryStore();
-  if (session?.role === 'siswa') {
-    const found = store.siswaMap.get(session.uid);
-    if (found) return found;
-  }
-  return store.siswaMap.get(DEFAULT_SISWA_ID) || [...store.siswaMap.values()][0]!;
+  return store.siswaMap.get(siswaId) ?? null;
 }
 
 export async function getKelasById(kelasId: string): Promise<KelasRecord | null> {

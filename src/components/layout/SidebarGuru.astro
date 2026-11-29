@@ -81,6 +81,26 @@ const {
         <span class="text-[10px] text-plm-text-muted">Guru Pengajar</span>
       </div>
     </div>
-    <a href="/login-guru" class="text-xs text-plm-error font-semibold hover:underline">Keluar</a>
+    <button
+      id="btn-logout-guru"
+      type="button"
+      class="text-xs text-plm-error font-semibold hover:underline cursor-pointer"
+    >
+      Keluar
+    </button>
   </div>
 </aside>
+
+<script>
+  const logoutBtn = document.getElementById('btn-logout-guru');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', async () => {
+      try {
+        await fetch('/api/session', { method: 'DELETE', credentials: 'same-origin' });
+      } catch {
+        // Tetap arahkan ke halaman login guru
+      }
+      window.location.href = '/login-guru';
+    });
+  }
+</script>

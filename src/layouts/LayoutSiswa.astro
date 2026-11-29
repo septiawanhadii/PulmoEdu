@@ -15,8 +15,8 @@ const activeSiswa = Astro.locals.activeSiswa;
 
 const {
   title = 'Pulmo Edu — Belajar Sistem Pernapasan',
-  siswaNama = activeSiswa.nama,
-  xpTotal = activeSiswa.xpTotal,
+  siswaNama = activeSiswa?.nama || 'Siswa',
+  xpTotal = activeSiswa?.xpTotal ?? 0,
   transparentHeader = false,
 } = Astro.props;
 
