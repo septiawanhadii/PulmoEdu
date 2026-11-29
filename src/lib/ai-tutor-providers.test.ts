@@ -20,7 +20,100 @@ function createMemoryLogger(): { logger: TutorLogger; logs: string[] } {
 }
 
 describe('Pak Alvi multi-provider fallback', () => {
-  it('memakai Gemini terlebih dahulu saat GEMINI_API_KEY tersedia dan berhasil', async () => {
+  it('memakai 9Router sebagai provider pertama saat ketiga env NINEROUTER_* lengkap', async () => {
+    const { logger, logs } = createMemoryLogger();
+    const calledUrls: string[] = [];
+    let geminiCalled = false;
+
+    const result = await askPakAlvi(
+      'Apa fungsi alveolus?',
+      [{ role: 'user', content: 'Halo' }],
+      {
+        env: {
+          ninerouterBaseUrl: 'https://router.example.test/v1/',
+          ninerouterApiKey: 'test-ninerouter-key',
+          ninerouterModel: 'custom-tutor-model',
+          geminiApiKey: 'test-gemini-key',
+          openaiApiKey: 'test-openai-key',
+        },
+        logger,
+        geminiCaller: async () => {
+          geminiCalled = true;
+          return 'Tidak boleh dipanggil';
+        },
+        fetchImpl: (async (url, init) => {
+          calledUrls.push(String(url));
+          const headers = init?.headers as Record<string, string>;
+          assert.equal(headers.Authorization, 'Bearer test-ninerouter-key');
+          const body = JSON.parse(String(init?.body)) as { model: string; messages: unknown[] };
+          assert.equal(body.model, 'custom-tutor-model');
+          assert.equal(body.messages.length, 3);
+          return new Response(
+            JSON.stringify({
+              choices: [{ message: { content: 'Jawaban dari 9Router untuk alveolus!' } }],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }) as typeof fetch,
+      }
+    );
+
+    assert.deepEqual(calledUrls, ['https://router.example.test/v1/chat/completions']);
+    assert.equal(geminiCalled, false);
+    assert.equal(result.provider, '9router');
+    assert.equal(result.model, 'custom-tutor-model');
+    assert.equal(result.isDemo, false);
+    assert.equal(result.jawaban, 'Jawaban dari 9Router untuk alveolus!');
+    assert.ok(logs.some((l) => l.includes('Dijawab oleh provider: 9router (custom-tutor-model)')));
+  });
+
+  it('melewati 9Router secara diam-diam jika salah satu env NINEROUTER_* kosong', async () => {
+    const { logger, logs } = createMemoryLogger();
+    let fetchCalled = false;
+
+    const result = await askPakAlvi('Apa fungsi alveolus?', [], {
+      env: {
+        ninerouterApiKey: 'test-ninerouter-key', // baseUrl & model kosong
+        geminiApiKey: 'test-gemini-key',
+      },
+      logger,
+      geminiCaller: async () => 'Jawaban dari Gemini!',
+      fetchImpl: (async () => {
+        fetchCalled = true;
+        throw new Error('Should not call fetch');
+      }) as typeof fetch,
+    });
+
+    assert.equal(fetchCalled, false);
+    assert.equal(result.provider, 'gemini');
+    assert.equal(result.jawaban, 'Jawaban dari Gemini!');
+    assert.equal(logs.some((l) => l.toLowerCase().includes('9router')), false);
+  });
+
+  it('fallback dari 9Router ke Gemini saat 9Router error atau timeout', async () => {
+    const { logger, logs } = createMemoryLogger();
+
+    const result = await askPakAlvi('Apa itu diafragma?', [], {
+      timeoutMs: 40,
+      env: {
+        ninerouterBaseUrl: 'https://router.example.test/v1',
+        ninerouterApiKey: 'test-ninerouter-key',
+        ninerouterModel: 'custom-model',
+        geminiApiKey: 'test-gemini-key',
+      },
+      logger,
+      fetchImpl: (async () => new Promise<Response>(() => {})) as typeof fetch, // timeout
+      geminiCaller: async () => 'Jawaban fallback dari Gemini!',
+    });
+
+    assert.equal(result.provider, 'gemini');
+    assert.equal(result.isDemo, false);
+    assert.equal(result.jawaban, 'Jawaban fallback dari Gemini!');
+    assert.ok(logs.some((l) => l.includes('Provider 9router (custom-model) gagal')));
+    assert.ok(logs.some((l) => l.includes('Timeout setelah 40ms (9router)')));
+  });
+
+  it('memakai Gemini terlebih dahulu saat GEMINI_API_KEY tersedia dan 9Router belum lengkap', async () => {
     const { logger, logs } = createMemoryLogger();
     let fetchCalled = false;
 
@@ -70,7 +163,7 @@ describe('Pak Alvi multi-provider fallback', () => {
           calledUrls.push(String(url));
           const body = JSON.parse(String(init?.body)) as { model: string; messages: unknown[] };
           assert.equal(body.model, 'gpt-4o-mini');
-          assert.equal(body.messages.length, 3); // system + 1 riwayat + 1 pesan
+          assert.equal(body.messages.length, 3);
           return new Response(
             JSON.stringify({
               choices: [{ message: { content: 'Jawaban dari OpenAI tentang diafragma!' } }],
@@ -100,7 +193,7 @@ describe('Pak Alvi multi-provider fallback', () => {
         openaiApiKey: 'test-openai-key',
       },
       logger,
-      geminiCaller: async () => new Promise<string>(() => {}), // tidak pernah selesai
+      geminiCaller: async () => new Promise<string>(() => {}),
       fetchImpl: (async () =>
         new Response(
           JSON.stringify({
@@ -176,11 +269,14 @@ describe('Pak Alvi multi-provider fallback', () => {
     assert.ok(logs.some((l) => l.includes('Dijawab oleh provider: demo')));
   });
 
-  it('mengembalikan respons demo jika ketiga provider gagal', async () => {
+  it('mengembalikan respons demo jika semua provider gagal', async () => {
     const { logger, logs } = createMemoryLogger();
 
     const result = await askPakAlvi('Kenapa paru-paru penting?', [], {
       env: {
+        ninerouterBaseUrl: 'https://router.example.test/v1',
+        ninerouterApiKey: 'k0',
+        ninerouterModel: 'm0',
         geminiApiKey: 'k1',
         openaiApiKey: 'k2',
         deepseekApiKey: 'k3',

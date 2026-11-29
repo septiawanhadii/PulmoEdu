@@ -6,7 +6,7 @@ import ProgressBar from '@/components/ui/ProgressBar.astro';
 import Button from '@/components/ui/Button.astro';
 import { getKelasSummary, type ModulId } from '@/lib/app-store';
 
-const summary = getKelasSummary();
+const summary = await getKelasSummary();
 const guruNama = summary.kelas.guruNama;
 const kelasNama = summary.kelas.namaKelas;
 const kodeKelas = summary.kelas.kodeKelas;

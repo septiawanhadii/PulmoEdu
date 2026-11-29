@@ -66,7 +66,7 @@ export const POST: APIRoute = async ({ request, url, locals }) => {
       return json({ error: 'Data modul atau topik materi tidak valid.' }, 400);
     }
 
-    const result = recordMateriSelesai(
+    const result = await recordMateriSelesai(
       locals.activeSiswa.id,
       parsed.data.modulId,
       parsed.data.topicId

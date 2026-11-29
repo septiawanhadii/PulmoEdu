@@ -45,7 +45,7 @@ export const POST: APIRoute = async ({ request, url, locals }) => {
       );
     }
 
-    const result = recordPengukuranNapas(
+    const result = await recordPengukuranNapas(
       locals.activeSiswa.id,
       parsed.data.kondisi,
       parsed.data.jumlahNapasPerMenit

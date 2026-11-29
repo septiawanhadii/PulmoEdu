@@ -9,7 +9,7 @@ export const prerender = false;
 
 export const GET: APIRoute = async ({ url, locals }) => {
   const kelasId = url.searchParams.get('kelasId')?.trim() || locals.activeSiswa.kelasId;
-  const entries = getLeaderboard(kelasId);
+  const entries = await getLeaderboard(kelasId);
 
   return new Response(
     JSON.stringify({

@@ -4,7 +4,7 @@
  *
  * Menerima POST request dengan pesan siswa, lalu meneruskan melalui
  * rantai fallback multi-provider:
- * Gemini (gemini-2.5-flash) → OpenAI (gpt-4o-mini) → DeepSeek (deepseek-chat) → Demo lokal.
+ * 9Router (OpenAI-compatible) → Gemini (gemini-2.5-flash) → OpenAI (gpt-4o-mini) → DeepSeek (deepseek-chat) → Demo lokal.
  */
 import type { APIRoute } from 'astro';
 import { z } from 'zod';

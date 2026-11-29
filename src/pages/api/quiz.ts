@@ -46,7 +46,7 @@ export const POST: APIRoute = async ({ request, url, locals }) => {
       return json({ error: 'Format jawaban kuis tidak valid.' }, 400);
     }
 
-    const result = recordQuizAttempt(
+    const result = await recordQuizAttempt(
       locals.activeSiswa.id,
       parsed.data.modulId,
       parsed.data.kuisId,

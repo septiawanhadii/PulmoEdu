@@ -9,7 +9,7 @@
  */
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
-import { adminAuth, adminDb } from '@/lib/firebase-admin';
+import { adminAuth } from '@/lib/firebase-admin';
 import { getKelasByKode, findSiswaByKodeAkses } from '@/lib/app-store';
 import {
   buildClearSessionCookieHeader,
@@ -64,22 +64,7 @@ export const GET: APIRoute = async ({ url, locals }) => {
   }
 
   try {
-    // 1. Cek di Firestore jika tersedia
-    if (adminDb) {
-      const snap = await adminDb
-        .collection('kelas')
-        .where('kodeKelas', '==', kodeKelas)
-        .limit(1)
-        .get();
-
-      if (!snap.empty) {
-        const data = snap.docs[0].data();
-        return json({ namaKelas: data.namaKelas, kelasId: snap.docs[0].id }, 200);
-      }
-    }
-
-    // 2. Fallback ke app-store
-    const kelas = getKelasByKode(kodeKelas);
+    const kelas = await getKelasByKode(kodeKelas);
     if (!kelas) return json({ error: 'Kode kelas tidak ditemukan.' }, 404);
 
     return json({ namaKelas: kelas.namaKelas, kelasId: kelas.id }, 200);
@@ -127,70 +112,25 @@ export const POST: APIRoute = async ({ request, url }) => {
     const kodeKelasUp = parsed.data.kodeKelas.toUpperCase();
     const kodeAksesUp = parsed.data.kodeAkses.toUpperCase();
 
-    // 1. Cek di Firestore jika tersedia
-    if (adminDb) {
-      const kelasSnap = await adminDb
-        .collection('kelas')
-        .where('kodeKelas', '==', kodeKelasUp)
-        .limit(1)
-        .get();
-
-      if (!kelasSnap.empty) {
-        const kelasDoc = kelasSnap.docs[0];
-        const siswaSnap = await adminDb
-          .collection('siswa')
-          .where('kelasId', '==', kelasDoc.id)
-          .where('kodeAkses', '==', kodeAksesUp)
-          .limit(1)
-          .get();
-
-        if (siswaSnap.empty) {
-          return json({ error: 'Kode siswa tidak ditemukan di kelas ini.' }, 404);
-        }
-
-        const siswaDoc = siswaSnap.docs[0];
-        const siswaData = siswaDoc.data();
-
-        let customToken = 'demo-token';
-        if (adminAuth) {
-          customToken = await adminAuth.createCustomToken(`siswa_${siswaDoc.id}`, {
-            role: 'siswa',
-            kelasId: kelasDoc.id,
-            nama: siswaData.nama,
-          });
-        }
-
-        const sessionPayload: UserSession = {
-          uid: siswaDoc.id,
-          nama: String(siswaData.nama || 'Siswa'),
-          role: 'siswa',
-          kelasId: kelasDoc.id,
-          isLoggedIn: true,
-        };
-
-        return json(
-          {
-            success: true,
-            customToken,
-            siswa: {
-              uid: siswaDoc.id,
-              nama: sessionPayload.nama,
-              kelasId: kelasDoc.id,
-            },
-          },
-          200,
-          { 'Set-Cookie': buildSessionSetCookieHeader(sessionPayload, request, url) }
-        );
-      }
-    }
-
-    // 2. Fallback ke app-store terpadu
-    const result = findSiswaByKodeAkses(kodeKelasUp, kodeAksesUp);
+    const result = await findSiswaByKodeAkses(kodeKelasUp, kodeAksesUp);
     if (!result) {
       return json({ error: 'Kode kelas atau kode siswa salah.' }, 404);
     }
 
     const { siswa, kelas } = result;
+    let customToken = `demo-token-${siswa.id}`;
+    if (adminAuth) {
+      try {
+        customToken = await adminAuth.createCustomToken(`siswa_${siswa.id}`, {
+          role: 'siswa',
+          kelasId: kelas.id,
+          nama: siswa.nama,
+        });
+      } catch (tokenErr) {
+        console.warn('[POST /api/session customToken warning]:', tokenErr);
+      }
+    }
+
     const sessionPayload: UserSession = {
       uid: siswa.id,
       nama: siswa.nama,
@@ -202,7 +142,7 @@ export const POST: APIRoute = async ({ request, url }) => {
     return json(
       {
         success: true,
-        customToken: `demo-token-${siswa.id}`,
+        customToken,
         siswa: {
           uid: siswa.id,
           nama: siswa.nama,

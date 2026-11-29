@@ -13,7 +13,7 @@ import {
 } from '@/lib/app-store';
 
 const siswa = Astro.locals.activeSiswa;
-const kelas = getKelasById(siswa.kelasId);
+const kelas = await getKelasById(siswa.kelasId);
 const siswaNama = siswa.nama;
 const xpTotal = siswa.xpTotal;
 const streakCount = siswa.streakCount;

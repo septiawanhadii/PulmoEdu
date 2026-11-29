@@ -10,9 +10,30 @@ const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 hari
 
 const globalForSecret = globalThis as unknown as { __pulmoSessionSecret?: string };
 
+interface SignedSessionPayload extends UserSession {
+  iat?: number;
+}
+
+function readConfiguredSessionSecret(): string | undefined {
+  const fromProcess =
+    typeof process !== 'undefined' ? process.env?.SESSION_SECRET : undefined;
+  if (fromProcess && fromProcess.trim().length >= 16) {
+    return fromProcess.trim();
+  }
+
+  const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  const fromMeta = metaEnv?.SESSION_SECRET;
+  if (fromMeta && fromMeta.trim().length >= 16) {
+    return fromMeta.trim();
+  }
+
+  return undefined;
+}
+
 function getSigningSecret(): string {
-  if (process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16) {
-    return process.env.SESSION_SECRET;
+  const configured = readConfiguredSessionSecret();
+  if (configured) {
+    return configured;
   }
   if (!globalForSecret.__pulmoSessionSecret) {
     globalForSecret.__pulmoSessionSecret = crypto.randomBytes(32).toString('hex');
@@ -27,13 +48,19 @@ function signPayload(encoded: string): string {
     .digest('base64url');
 }
 
-export function encodeSessionCookieValue(session: UserSession): string {
-  const payload = Buffer.from(JSON.stringify(session), 'utf-8').toString('base64url');
+export function encodeSessionCookieValue(session: UserSession, issuedAtMs?: number): string {
+  const payloadObj: SignedSessionPayload = {
+    ...session,
+    iat: typeof issuedAtMs === 'number' ? issuedAtMs : Date.now(),
+  };
+  const payload = Buffer.from(JSON.stringify(payloadObj), 'utf-8').toString('base64url');
   const sig = signPayload(payload);
   return `${payload}.${sig}`;
 }
 
-export function decodeSessionCookieValue(rawValue: string | undefined): UserSession | null {
+function decodeSignedSessionInternal(
+  rawValue: string | undefined
+): { session: UserSession; iat: number } | null {
   if (!rawValue) return null;
   const dotIndex = rawValue.lastIndexOf('.');
   if (dotIndex <= 0) return null;
@@ -49,9 +76,12 @@ export function decodeSessionCookieValue(rawValue: string | undefined): UserSess
   }
 
   try {
-    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf-8')) as Partial<UserSession>;
+    const parsed = JSON.parse(
+      Buffer.from(payload, 'base64url').toString('utf-8')
+    ) as Partial<SignedSessionPayload>;
     if (
       typeof parsed.uid !== 'string' ||
+      !parsed.uid.trim() ||
       typeof parsed.nama !== 'string' ||
       (parsed.role !== 'siswa' && parsed.role !== 'guru')
     ) {
@@ -69,42 +99,128 @@ export function decodeSessionCookieValue(rawValue: string | undefined): UserSess
     if (Array.isArray(parsed.kelasIds)) {
       decoded.kelasIds = parsed.kelasIds;
     }
-    return decoded;
+    const iat = typeof parsed.iat === 'number' && Number.isFinite(parsed.iat) ? parsed.iat : 0;
+    return { session: decoded, iat };
   } catch {
     return null;
   }
 }
 
-export function parseCookieHeader(cookieHeader: string | null, name: string): string | undefined {
-  if (!cookieHeader) return undefined;
+export function decodeSessionCookieValue(rawValue: string | undefined): UserSession | null {
+  return decodeSignedSessionInternal(rawValue)?.session ?? null;
+}
+
+function safeDecodeURIComponent(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+export function parseAllCookieValues(cookieHeader: string | null, name: string): string[] {
+  if (!cookieHeader) return [];
+  const results: string[] = [];
   const parts = cookieHeader.split(';');
   for (const part of parts) {
     const idx = part.indexOf('=');
     if (idx === -1) continue;
     const key = part.slice(0, idx).trim();
     if (key === name) {
-      return decodeURIComponent(part.slice(idx + 1).trim());
+      results.push(safeDecodeURIComponent(part.slice(idx + 1).trim()));
     }
   }
-  return undefined;
+  return results;
 }
 
-export function buildSessionSetCookieHeader(session: UserSession, request: Request, url: URL): string {
-  const value = encodeURIComponent(encodeSessionCookieValue(session));
-  const isHttps =
-    request.headers.get('x-forwarded-proto') === 'https' || url.protocol === 'https:';
+export function parseCookieHeader(cookieHeader: string | null, name: string): string | undefined {
+  return parseAllCookieValues(cookieHeader, name)[0];
+}
 
-  if (isHttps) {
+/**
+ * Mem-parse seluruh cookie `pulmo_session` pada header Cookie (termasuk bila ada
+ * duplikat antara cookie lama unpartitioned dan cookie baru Partitioned) lalu
+ * memilih sesi bertanda tangan valid yang paling baru diterbitkan.
+ */
+export function decodeSessionFromCookieHeader(cookieHeader: string | null): UserSession | null {
+  const candidates = parseAllCookieValues(cookieHeader, SESSION_COOKIE_NAME);
+  let best: { session: UserSession; iat: number } | null = null;
+
+  for (const raw of candidates) {
+    const parsed = decodeSignedSessionInternal(raw);
+    if (!parsed) continue;
+    if (!best || parsed.iat >= best.iat) {
+      best = parsed;
+    }
+  }
+
+  return best?.session ?? null;
+}
+
+/**
+ * Mendeteksi apakah request berasal dari konteks HTTPS, reverse proxy produksi/preview,
+ * atau cross-site iframe (mis. preview AI Studio / Cloud Run / Firebase App Hosting)
+ * yang wajib memakai `Secure; SameSite=None; Partitioned` agar cookie tidak diblokir browser.
+ */
+export function isSecureCookieContext(request: Request, url: URL): boolean {
+  const forwardedProto = request.headers.get('x-forwarded-proto') || '';
+  if (forwardedProto.split(',').some((p) => p.trim().toLowerCase() === 'https')) {
+    return true;
+  }
+
+  const forwarded = request.headers.get('forwarded') || '';
+  if (/proto=https/i.test(forwarded)) {
+    return true;
+  }
+
+  const origin = request.headers.get('origin') || '';
+  if (origin.toLowerCase().startsWith('https://')) {
+    return true;
+  }
+
+  const referer = request.headers.get('referer') || '';
+  if (referer.toLowerCase().startsWith('https://')) {
+    return true;
+  }
+
+  if (url.protocol === 'https:') {
+    return true;
+  }
+
+  const forwardedHost = request.headers.get('x-forwarded-host') || '';
+  const effectiveHost = (
+    forwardedHost.split(',')[0]?.trim() ||
+    request.headers.get('host') ||
+    url.host
+  ).toLowerCase();
+  const hostname = effectiveHost.replace(/^\[|\]$/g, '').split(':')[0];
+  if (hostname && hostname !== 'localhost' && hostname !== '127.0.0.1' && hostname !== '::1') {
+    return true;
+  }
+
+  const secFetchDest = (request.headers.get('sec-fetch-dest') || '').toLowerCase();
+  const secFetchSite = (request.headers.get('sec-fetch-site') || '').toLowerCase();
+  if (secFetchDest === 'iframe' || secFetchSite === 'cross-site') {
+    return true;
+  }
+
+  return false;
+}
+
+export function buildSessionSetCookieHeader(
+  session: UserSession,
+  request: Request,
+  url: URL
+): string {
+  const value = encodeURIComponent(encodeSessionCookieValue(session));
+  if (isSecureCookieContext(request, url)) {
     return `${SESSION_COOKIE_NAME}=${value}; Path=/; Max-Age=${SESSION_MAX_AGE_SECONDS}; HttpOnly; Secure; SameSite=None; Partitioned`;
   }
   return `${SESSION_COOKIE_NAME}=${value}; Path=/; Max-Age=${SESSION_MAX_AGE_SECONDS}; HttpOnly; SameSite=Lax`;
 }
 
 export function buildClearSessionCookieHeader(request: Request, url: URL): string {
-  const isHttps =
-    request.headers.get('x-forwarded-proto') === 'https' || url.protocol === 'https:';
-
-  if (isHttps) {
+  if (isSecureCookieContext(request, url)) {
     return `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned`;
   }
   return `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`;

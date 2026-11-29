@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { fadeUp } from '@/lib/animations';
 import { submitPengukuranNapas } from '@/lib/api';
 import { $xpLokal } from '@/lib/stores';
+import StopwatchNapas, { type StopwatchResult } from './StopwatchNapas';
 
 type KondisiNapas = 'istirahat' | 'setelah-aktivitas' | 'tarik-napas-dalam';
 type AppState = 'manual-input' | 'result';
@@ -26,21 +27,41 @@ export default function PengukuranNapasIsland() {
   const [kondisi, setKondisi] = useState<KondisiNapas>('istirahat');
   const [hasilNapas, setHasilNapas] = useState<number | null>(null);
   const [manualInput, setManualInput] = useState<string>('');
+  const [prefilledFromStopwatch, setPrefilledFromStopwatch] = useState<boolean>(false);
+  const [stopwatchKey, setStopwatchKey] = useState<number>(0);
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [submitted, setSubmitted] = useState<boolean>(false);
   const [xpGained, setXpGained] = useState<number>(0);
 
-  const handleManualSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const n = parseInt(manualInput, 10);
-    if (isNaN(n) || n < 1 || n > 100) {
+  const lanjutKeHasil = (nilai: number) => {
+    if (isNaN(nilai) || nilai < 1 || nilai > 100) {
       setErrorMsg('Masukkan angka napas yang valid (1–100).');
       return;
     }
     setErrorMsg('');
-    setHasilNapas(n);
+    setHasilNapas(nilai);
     setAppState('result');
+  };
+
+  const handleManualSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const n = parseInt(manualInput, 10);
+    lanjutKeHasil(n);
+  };
+
+  const handleStopwatchFinish = (result: StopwatchResult) => {
+    if (result.lajuPerMenit !== null) {
+      setManualInput(String(result.lajuPerMenit));
+      setPrefilledFromStopwatch(true);
+      setErrorMsg('');
+    }
+  };
+
+  const handleConfirmStopwatchRate = (rate: number) => {
+    setManualInput(String(rate));
+    setPrefilledFromStopwatch(true);
+    lanjutKeHasil(rate);
   };
 
   const handleSave = async (napas: number) => {
@@ -67,6 +88,8 @@ export default function PengukuranNapasIsland() {
     setAppState('manual-input');
     setHasilNapas(null);
     setManualInput('');
+    setPrefilledFromStopwatch(false);
+    setStopwatchKey((k) => k + 1);
     setErrorMsg('');
     setSubmitted(false);
     setSubmitting(false);
@@ -165,20 +188,21 @@ export default function PengukuranNapasIsland() {
   }
 
   return (
-    <motion.form
-      onSubmit={handleManualSubmit}
+    <motion.div
       variants={fadeUp}
       initial="hidden"
       animate="visible"
-      className="max-w-xl mx-auto bg-plm-surface p-6 sm:p-8 rounded-2xl shadow-md border border-plm-accent-muted/20 space-y-5"
+      className="max-w-xl mx-auto bg-plm-surface p-6 sm:p-8 rounded-2xl shadow-md border border-plm-accent-muted/20 space-y-6"
     >
       <div className="space-y-1">
         <h2 className="text-xl font-bold font-display text-plm-text">✏️ Input Laju Napas Manual</h2>
         <p className="text-sm text-plm-text-muted leading-relaxed">
-          Hitung berapa kali kamu bernapas dalam 1 menit menggunakan jam atau stopwatch, lalu masukkan hasilnya di bawah ini.
+          Gunakan stopwatch di bawah untuk membantu menghitung napasmu, atau langsung ketik hasil
+          hitungan manualmu dalam 1 menit.
         </p>
       </div>
 
+      {/* Pilihan Kondisi Napas */}
       <div className="space-y-2">
         <span className="text-xs font-bold text-plm-text-muted uppercase block">Pilih Kondisi Napas</span>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -202,32 +226,51 @@ export default function PengukuranNapasIsland() {
         </div>
       </div>
 
-      <div className="space-y-2">
-        <label htmlFor="jumlah-napas" className="text-xs font-bold text-plm-text-muted uppercase block">
-          Jumlah Napas / Menit
-        </label>
-        <input
-          id="jumlah-napas"
-          type="number"
-          min={1}
-          max={100}
-          value={manualInput}
-          onChange={(e) => {
-            setManualInput(e.target.value);
-            setErrorMsg('');
-          }}
-          placeholder="Contoh: 16"
-          className="w-full border border-plm-accent-muted/30 rounded-xl px-4 py-3 text-sm text-plm-text bg-plm-bg focus:outline-none focus:border-plm-accent"
-        />
-        {errorMsg && <p className="text-xs text-plm-error">{errorMsg}</p>}
-      </div>
+      {/* Stopwatch Bantu Hitung (Tambahan Opsional) */}
+      <StopwatchNapas
+        key={stopwatchKey}
+        onFinish={handleStopwatchFinish}
+        onConfirmRate={handleConfirmStopwatchRate}
+        onResetStopwatch={() => setPrefilledFromStopwatch(false)}
+      />
 
-      <button
-        type="submit"
-        className="w-full bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold py-3.5 rounded-xl transition shadow-md min-h-[44px]"
-      >
-        Lihat Hasil &amp; Piktogram ➔
-      </button>
-    </motion.form>
+      {/* Form Input Manual (Tetap Berfungsi Penuh) */}
+      <form onSubmit={handleManualSubmit} className="space-y-4 pt-2 border-t border-plm-accent-muted/20">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <label htmlFor="jumlah-napas" className="text-xs font-bold text-plm-text-muted uppercase block">
+              Jumlah Napas / Menit
+            </label>
+            {prefilledFromStopwatch && (
+              <span className="text-[11px] font-semibold text-plm-accent bg-plm-accent/10 px-2 py-0.5 rounded-full">
+                ✨ Terisi dari stopwatch (bisa diubah)
+              </span>
+            )}
+          </div>
+          <input
+            id="jumlah-napas"
+            type="number"
+            min={1}
+            max={100}
+            value={manualInput}
+            onChange={(e) => {
+              setManualInput(e.target.value);
+              setPrefilledFromStopwatch(false);
+              setErrorMsg('');
+            }}
+            placeholder="Contoh: 16"
+            className="w-full border border-plm-accent-muted/30 rounded-xl px-4 py-3 text-sm text-plm-text bg-plm-bg focus:outline-none focus:border-plm-accent"
+          />
+          {errorMsg && <p className="text-xs text-plm-error">{errorMsg}</p>}
+        </div>
+
+        <button
+          type="submit"
+          className="w-full bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold py-3.5 rounded-xl transition shadow-md min-h-[44px]"
+        >
+          Lihat Hasil &amp; Piktogram ➔
+        </button>
+      </form>
+    </motion.div>
   );
 }

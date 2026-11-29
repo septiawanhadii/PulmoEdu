@@ -23,7 +23,9 @@ export default function LoginSiswaFormIsland() {
 
     setLoading(true);
     try {
-      const res = await fetch(`/api/session?kodeKelas=${formattedCode}`);
+      const res = await fetch(`/api/session?kodeKelas=${encodeURIComponent(formattedCode)}`, {
+        credentials: 'same-origin',
+      });
       const text = await res.text();
 
       let data: { namaKelas?: string; error?: string } = {};
@@ -61,6 +63,7 @@ export default function LoginSiswaFormIsland() {
     try {
       const res = await fetch('/api/session', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           kodeKelas: kodeKelas.trim().toUpperCase(),
@@ -84,10 +87,12 @@ export default function LoginSiswaFormIsland() {
         }
       }
 
-      if (!res.ok) throw new Error(data.error || `Kode siswa salah (${res.status}).`);
+      if (!res.ok || !data.success || !data.siswa?.uid) {
+        throw new Error(data.error || `Kode siswa salah (${res.status}).`);
+      }
 
-      // Login ke Firebase Auth & simpan sesi
-      if (data.customToken && data.siswa) {
+      // Login ke Firebase Auth & simpan sesi lokal
+      if (data.customToken) {
         try {
           await loginSiswaWithCustomToken(data.customToken, data.siswa);
         } catch {

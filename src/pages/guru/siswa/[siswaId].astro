@@ -13,13 +13,13 @@ import {
 } from '@/lib/app-store';
 
 const { siswaId } = Astro.params;
-const siswa = siswaId ? getSiswaById(siswaId) : null;
+const siswa = siswaId ? await getSiswaById(siswaId) : null;
 
 if (!siswa) {
   return Astro.redirect('/guru/dashboard');
 }
 
-const kelas = getKelasById(siswa.kelasId);
+const kelas = await getKelasById(siswa.kelasId);
 const progressList = computeModulProgress(siswa);
 const modulSelesaiCount = progressList.filter((p) => p.status === 'selesai').length;
 const pengukuranTerakhir = siswa.pengukuranNapas[0]?.jumlahNapasPerMenit ?? null;

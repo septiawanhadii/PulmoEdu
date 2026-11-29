@@ -4,7 +4,7 @@ import LeaderboardIsland from '@/components/islands/LeaderboardIsland';
 import { getLeaderboard } from '@/lib/app-store';
 
 const siswa = Astro.locals.activeSiswa;
-const entries = getLeaderboard(siswa.kelasId);
+const entries = await getLeaderboard(siswa.kelasId);
 ---
 
 <LayoutSiswa title="Leaderboard Kelas — Pulmo Edu">

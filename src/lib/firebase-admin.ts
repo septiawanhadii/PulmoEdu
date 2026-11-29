@@ -16,7 +16,23 @@ let _app: App | null = null;
 let _auth: Auth | null = null;
 let _db: Firestore | null = null;
 
-const serviceAccountKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+function readServiceAccountKey(): string | undefined {
+  const fromProcess =
+    typeof process !== 'undefined' ? process.env?.FIREBASE_SERVICE_ACCOUNT_KEY : undefined;
+  if (fromProcess && fromProcess.trim()) {
+    return fromProcess;
+  }
+
+  const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  const fromMeta = metaEnv?.FIREBASE_SERVICE_ACCOUNT_KEY;
+  if (fromMeta && fromMeta.trim()) {
+    return fromMeta;
+  }
+
+  return undefined;
+}
+
+const serviceAccountKey = readServiceAccountKey();
 
 if (serviceAccountKey) {
   try {
@@ -31,7 +47,11 @@ if (serviceAccountKey) {
         }
       }
 
-      const serviceAccount = JSON.parse(rawKey) as Record<string, string>;
+      const parsed = JSON.parse(rawKey) as unknown;
+      const serviceAccount = (
+        typeof parsed === 'string' ? JSON.parse(parsed) : parsed
+      ) as Record<string, string>;
+
       if (serviceAccount.private_key) {
         serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n');
       }
@@ -43,7 +63,8 @@ if (serviceAccountKey) {
     _auth = getAuth(_app);
     _db = getFirestore(_app);
   } catch (err) {
-    console.error('[Firebase Admin SDK Initialization Error]:', err);
+    const message = err instanceof Error ? err.message : String(err);
+    console.error('[Firebase Admin SDK Initialization Error]:', message);
   }
 }
 

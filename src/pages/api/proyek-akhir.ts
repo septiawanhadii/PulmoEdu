@@ -43,7 +43,7 @@ export const POST: APIRoute = async ({ request, url, locals }) => {
       );
     }
 
-    const result = recordProyekAkhir(
+    const result = await recordProyekAkhir(
       locals.activeSiswa.id,
       parsed.data.komponenTerpasang,
       parsed.data.refleksi

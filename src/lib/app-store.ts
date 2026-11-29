@@ -5,10 +5,15 @@
  * Menyatukan seluruh data kelas, siswa, progres materi, kuis, pengukuran napas,
  * proyek akhir STEM, lencana, dan leaderboard dalam satu store terpadu.
  *
- * Menggunakan globalThis agar tetap konsisten lintas API Route & halaman Astro SSR
- * dalam satu proses server, dan siap diganti/diduplikasi ke Firestore (adminDb).
+ * Persistensi:
+ * - Otomatis menyimpan & membaca dari Firestore melalui Firebase Admin SDK (adminDb)
+ *   menggunakan koleksi berprefix `pulmoedu_` (`pulmoedu_kelas`, `pulmoedu_siswa`,
+ *   `pulmoedu_pengukuran`) setiap kali `isAdminReady === true`.
+ * - Otomatis fallback ke store in-memory (globalThis) saat Admin SDK belum siap,
+ *   sehingga seluruh fitur tetap berjalan tanpa Firestore.
  */
 import { QUIZ_DATA } from '@/content/quizData';
+import { adminDb, isAdminReady } from '@/lib/firebase-admin';
 import type {
   Badge,
   ModulProgress,
@@ -18,6 +23,12 @@ import type {
 } from '@/types';
 
 export type ModulId = '1' | '2' | '3' | '4' | '5';
+
+export const FIRESTORE_COLLECTIONS = {
+  KELAS: 'pulmoedu_kelas',
+  SISWA: 'pulmoedu_siswa',
+  PENGUKURAN: 'pulmoedu_pengukuran',
+} as const;
 
 export interface ProyekAkhirRecord {
   komponenTerpasang: string[];
@@ -95,6 +106,48 @@ export interface KelasSummary {
   modulCompletionCounts: Record<ModulId, number>;
 }
 
+/**
+ * Subset struktural dari Firebase Admin Firestore yang dipakai app-store.
+ * Memungkinkan injeksi mock Firestore pada unit test tanpa mengubah kode produksi.
+ */
+export interface FirestoreDocSnapshotLike {
+  id: string;
+  exists: boolean;
+  data(): Record<string, unknown> | undefined;
+}
+
+export interface FirestoreQueryDocSnapshotLike {
+  id: string;
+  data(): Record<string, unknown>;
+  ref: { delete(): Promise<unknown> };
+}
+
+export interface FirestoreQuerySnapshotLike {
+  empty: boolean;
+  docs: FirestoreQueryDocSnapshotLike[];
+}
+
+export interface FirestoreQueryLike {
+  where(fieldPath: string, opStr: '==', value: unknown): FirestoreQueryLike;
+  limit(limit: number): FirestoreQueryLike;
+  get(): Promise<FirestoreQuerySnapshotLike>;
+}
+
+export interface FirestoreDocRefLike {
+  id: string;
+  get(): Promise<FirestoreDocSnapshotLike>;
+  set(data: Record<string, unknown>): Promise<unknown>;
+  delete(): Promise<unknown>;
+}
+
+export interface FirestoreCollectionRefLike extends FirestoreQueryLike {
+  doc(documentPath: string): FirestoreDocRefLike;
+}
+
+export interface FirestoreLike {
+  collection(collectionPath: string): FirestoreCollectionRefLike;
+}
+
 export const BADGE_CATALOG: Record<string, Badge> = {
   'ahli-alveolus': {
     id: 'b1',
@@ -147,9 +200,26 @@ interface AppStoreState {
   siswaMap: Map<string, SiswaRecord>;
 }
 
+interface FirestoreRuntimeOverride {
+  enabled: boolean;
+  db: FirestoreLike | null;
+}
+
+const globalForStore = globalThis as unknown as {
+  __pulmoEduAppStore?: AppStoreState;
+  __pulmoEduFirestoreSeeded?: boolean;
+  __pulmoEduFirestoreSeedPromise?: Promise<void> | null;
+  __pulmoEduFirestoreOverride?: FirestoreRuntimeOverride | null;
+};
+
 function genCode(length: number): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   return Array.from({ length }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+}
+
+function isValidDocId(id: string): boolean {
+  const trimmed = id.trim();
+  return Boolean(trimmed) && !trimmed.includes('/') && trimmed !== '.' && trimmed !== '..';
 }
 
 function createInitialState(): AppStoreState {
@@ -335,22 +405,301 @@ function createInitialState(): AppStoreState {
   return { kelasMap, siswaMap };
 }
 
-const globalForStore = globalThis as unknown as { __pulmoEduAppStore?: AppStoreState };
-
-function getStore(): AppStoreState {
+function getMemoryStore(): AppStoreState {
   if (!globalForStore.__pulmoEduAppStore) {
     globalForStore.__pulmoEduAppStore = createInitialState();
   }
   return globalForStore.__pulmoEduAppStore;
 }
 
-/** Hanya untuk unit test — me-reset store ke kondisi seed awal. */
+function getActiveFirestore(): FirestoreLike | null {
+  if (globalForStore.__pulmoEduFirestoreOverride) {
+    return globalForStore.__pulmoEduFirestoreOverride.enabled
+      ? globalForStore.__pulmoEduFirestoreOverride.db
+      : null;
+  }
+  if (isAdminReady && adminDb) {
+    return adminDb as unknown as FirestoreLike;
+  }
+  return null;
+}
+
+export function isUsingFirestorePersistence(): boolean {
+  return getActiveFirestore() !== null;
+}
+
+/**
+ * Khusus untuk unit test — menyuntikkan mock Firestore atau memaksa mode in-memory.
+ * Passing `undefined` menghapus override dan kembali ke kondisi `firebase-admin.ts`.
+ */
+export function setFirestoreAdminForTests(db: FirestoreLike | null | undefined): void {
+  globalForStore.__pulmoEduFirestoreSeeded = false;
+  globalForStore.__pulmoEduFirestoreSeedPromise = null;
+  if (db === undefined) {
+    globalForStore.__pulmoEduFirestoreOverride = null;
+  } else {
+    globalForStore.__pulmoEduFirestoreOverride = {
+      enabled: db !== null,
+      db,
+    };
+  }
+}
+
+/** Khusus untuk unit test — me-reset store in-memory & state seeding Firestore. */
 export function resetAppStoreForTests(): void {
   globalForStore.__pulmoEduAppStore = createInitialState();
+  globalForStore.__pulmoEduFirestoreSeeded = false;
+  globalForStore.__pulmoEduFirestoreSeedPromise = null;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// HELPER KALKULASI PROGRES & BADGES
+// SERIALISASI & DESERIALISASI FIRESTORE (KOLEKSI BERPREFIX pulmoedu_)
+// ─────────────────────────────────────────────────────────────────────────────
+
+function serializeKelasForFirestore(kelas: KelasRecord): Record<string, unknown> {
+  return {
+    id: kelas.id,
+    namaKelas: kelas.namaKelas,
+    kodeKelas: kelas.kodeKelas,
+    guruId: kelas.guruId,
+    guruNama: kelas.guruNama,
+    siswaIds: [...kelas.siswaIds],
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+function deserializeKelasFromFirestore(id: string, data: Record<string, unknown>): KelasRecord {
+  return {
+    id: typeof data.id === 'string' && data.id ? data.id : id,
+    namaKelas: typeof data.namaKelas === 'string' ? data.namaKelas : 'Kelas',
+    kodeKelas: typeof data.kodeKelas === 'string' ? data.kodeKelas : '',
+    guruId: typeof data.guruId === 'string' ? data.guruId : DEFAULT_GURU_ID,
+    guruNama: typeof data.guruNama === 'string' ? data.guruNama : 'Ibu Sari',
+    siswaIds: Array.isArray(data.siswaIds)
+      ? data.siswaIds.filter((v): v is string => typeof v === 'string')
+      : [],
+  };
+}
+
+function serializeSiswaForFirestore(siswa: SiswaRecord): Record<string, unknown> {
+  return {
+    id: siswa.id,
+    nama: siswa.nama,
+    kodeAkses: siswa.kodeAkses,
+    kelasId: siswa.kelasId,
+    xpTotal: siswa.xpTotal,
+    streakCount: siswa.streakCount,
+    lastActiveAt: siswa.lastActiveAt ?? null,
+    status: siswa.status,
+    completedTopics: siswa.completedTopics,
+    quizAttempts: siswa.quizAttempts,
+    quizBestXpByModul: siswa.quizBestXpByModul,
+    pengukuranRewardedKondisi: [...siswa.pengukuranRewardedKondisi],
+    proyekAkhir: siswa.proyekAkhir
+      ? {
+          komponenTerpasang: [...siswa.proyekAkhir.komponenTerpasang],
+          refleksi: siswa.proyekAkhir.refleksi,
+          submittedAt: siswa.proyekAkhir.submittedAt,
+        }
+      : null,
+    proyekAkhirRewarded: Boolean(siswa.proyekAkhirRewarded),
+    badgeIds: [...siswa.badgeIds],
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+function deserializeSiswaFromFirestore(
+  id: string,
+  data: Record<string, unknown>,
+  pengukuranNapas: PengukuranNapas[] = []
+): SiswaRecord {
+  const completedTopics: Record<string, string[]> = {};
+  if (data.completedTopics && typeof data.completedTopics === 'object') {
+    for (const [key, val] of Object.entries(data.completedTopics as Record<string, unknown>)) {
+      if (Array.isArray(val)) {
+        completedTopics[key] = val.filter((t): t is string => typeof t === 'string');
+      }
+    }
+  }
+
+  const quizBestXpByModul: Record<string, number> = {};
+  if (data.quizBestXpByModul && typeof data.quizBestXpByModul === 'object') {
+    for (const [key, val] of Object.entries(data.quizBestXpByModul as Record<string, unknown>)) {
+      if (typeof val === 'number' && Number.isFinite(val)) {
+        quizBestXpByModul[key] = val;
+      }
+    }
+  }
+
+  const rawProyek = data.proyekAkhir as Record<string, unknown> | null | undefined;
+  const proyekAkhir: ProyekAkhirRecord | null =
+    rawProyek && typeof rawProyek === 'object'
+      ? {
+          komponenTerpasang: Array.isArray(rawProyek.komponenTerpasang)
+            ? rawProyek.komponenTerpasang.filter((k): k is string => typeof k === 'string')
+            : [],
+          refleksi: typeof rawProyek.refleksi === 'string' ? rawProyek.refleksi : '',
+          submittedAt:
+            typeof rawProyek.submittedAt === 'string'
+              ? rawProyek.submittedAt
+              : new Date().toISOString(),
+        }
+      : null;
+
+  return {
+    id: typeof data.id === 'string' && data.id ? data.id : id,
+    nama: typeof data.nama === 'string' ? data.nama : 'Siswa',
+    kodeAkses: typeof data.kodeAkses === 'string' ? data.kodeAkses : '',
+    kelasId: typeof data.kelasId === 'string' ? data.kelasId : DEFAULT_KELAS_ID,
+    xpTotal: typeof data.xpTotal === 'number' && Number.isFinite(data.xpTotal) ? data.xpTotal : 0,
+    streakCount:
+      typeof data.streakCount === 'number' && Number.isFinite(data.streakCount)
+        ? data.streakCount
+        : 0,
+    lastActiveAt: typeof data.lastActiveAt === 'string' ? data.lastActiveAt : null,
+    status: data.status === 'aktif' ? 'aktif' : 'belum-login',
+    completedTopics,
+    quizAttempts: Array.isArray(data.quizAttempts) ? (data.quizAttempts as QuizAttempt[]) : [],
+    quizBestXpByModul,
+    pengukuranNapas,
+    pengukuranRewardedKondisi: Array.isArray(data.pengukuranRewardedKondisi)
+      ? data.pengukuranRewardedKondisi.filter((k): k is string => typeof k === 'string')
+      : [],
+    proyekAkhir,
+    proyekAkhirRewarded: Boolean(data.proyekAkhirRewarded),
+    badgeIds: Array.isArray(data.badgeIds)
+      ? data.badgeIds.filter((b): b is string => typeof b === 'string')
+      : [],
+  };
+}
+
+function serializePengukuranForFirestore(entry: PengukuranNapas): Record<string, unknown> {
+  return {
+    id: entry.id,
+    createdAt: entry.createdAt,
+    siswaId: entry.siswaId,
+    kelasId: entry.kelasId,
+    kondisi: entry.kondisi,
+    jumlahNapasPerMenit: entry.jumlahNapasPerMenit,
+    metodeInput: entry.metodeInput,
+  };
+}
+
+function deserializePengukuranFromFirestore(
+  id: string,
+  data: Record<string, unknown>
+): PengukuranNapas {
+  const kondisiRaw = data.kondisi;
+  const kondisi: PengukuranNapas['kondisi'] =
+    kondisiRaw === 'setelah-aktivitas' || kondisiRaw === 'tarik-napas-dalam'
+      ? kondisiRaw
+      : 'istirahat';
+
+  return {
+    id: typeof data.id === 'string' && data.id ? data.id : id,
+    createdAt:
+      typeof data.createdAt === 'string' ? data.createdAt : new Date(0).toISOString(),
+    siswaId: typeof data.siswaId === 'string' ? data.siswaId : '',
+    kelasId: typeof data.kelasId === 'string' ? data.kelasId : DEFAULT_KELAS_ID,
+    kondisi,
+    jumlahNapasPerMenit:
+      typeof data.jumlahNapasPerMenit === 'number' && Number.isFinite(data.jumlahNapasPerMenit)
+        ? data.jumlahNapasPerMenit
+        : 0,
+    metodeInput: 'manual',
+  };
+}
+
+function sortPengukuranNewestFirst(entries: PengukuranNapas[]): PengukuranNapas[] {
+  return [...entries].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+async function ensureFirestoreSeeded(db: FirestoreLike): Promise<void> {
+  if (globalForStore.__pulmoEduFirestoreSeeded) return;
+  if (globalForStore.__pulmoEduFirestoreSeedPromise) {
+    return globalForStore.__pulmoEduFirestoreSeedPromise;
+  }
+
+  const run = (async () => {
+    const [kelasSnap, siswaSnap] = await Promise.all([
+      db.collection(FIRESTORE_COLLECTIONS.KELAS).limit(1).get(),
+      db.collection(FIRESTORE_COLLECTIONS.SISWA).limit(1).get(),
+    ]);
+
+    if (kelasSnap.empty && siswaSnap.empty) {
+      const seed = createInitialState();
+      const writes: Promise<unknown>[] = [];
+
+      for (const kelas of seed.kelasMap.values()) {
+        writes.push(
+          db
+            .collection(FIRESTORE_COLLECTIONS.KELAS)
+            .doc(kelas.id)
+            .set(serializeKelasForFirestore(kelas))
+        );
+      }
+
+      for (const siswa of seed.siswaMap.values()) {
+        writes.push(
+          db
+            .collection(FIRESTORE_COLLECTIONS.SISWA)
+            .doc(siswa.id)
+            .set(serializeSiswaForFirestore(siswa))
+        );
+        for (const entry of siswa.pengukuranNapas) {
+          writes.push(
+            db
+              .collection(FIRESTORE_COLLECTIONS.PENGUKURAN)
+              .doc(entry.id)
+              .set(serializePengukuranForFirestore(entry))
+          );
+        }
+      }
+
+      await Promise.all(writes);
+    }
+
+    globalForStore.__pulmoEduFirestoreSeeded = true;
+  })();
+
+  globalForStore.__pulmoEduFirestoreSeedPromise = run;
+  try {
+    await run;
+  } finally {
+    globalForStore.__pulmoEduFirestoreSeedPromise = null;
+  }
+}
+
+async function loadPengukuranForSiswa(
+  db: FirestoreLike,
+  siswaId: string
+): Promise<PengukuranNapas[]> {
+  const snap = await db
+    .collection(FIRESTORE_COLLECTIONS.PENGUKURAN)
+    .where('siswaId', '==', siswaId)
+    .get();
+  return sortPengukuranNewestFirst(
+    snap.docs.map((doc) => deserializePengukuranFromFirestore(doc.id, doc.data()))
+  );
+}
+
+async function loadSiswaDocFromFirestore(
+  db: FirestoreLike,
+  siswaId: string,
+  includePengukuran: boolean
+): Promise<SiswaRecord | null> {
+  if (!isValidDocId(siswaId)) return null;
+  const docSnap = await db.collection(FIRESTORE_COLLECTIONS.SISWA).doc(siswaId).get();
+  if (!docSnap.exists) return null;
+  const data = docSnap.data();
+  if (!data) return null;
+
+  const pengukuran = includePengukuran ? await loadPengukuranForSiswa(db, siswaId) : [];
+  return deserializeSiswaFromFirestore(docSnap.id, data, pengukuran);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HELPER KALKULASI PROGRES, BADGES & LOGIKA DOMAIN BERSAMA
 // ─────────────────────────────────────────────────────────────────────────────
 
 const ALL_MODUL_IDS: ModulId[] = ['1', '2', '3', '4', '5'];
@@ -415,256 +764,11 @@ function touchActivity(siswa: SiswaRecord): void {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// QUERIES (KELAS, SISWA, LEADERBOARD, GURU SUMMARY)
-// ─────────────────────────────────────────────────────────────────────────────
-
-export function getSiswaById(siswaId: string): SiswaRecord | null {
-  return getStore().siswaMap.get(siswaId) ?? null;
-}
-
-export function resolveActiveSiswa(session: UserSession | null | undefined): SiswaRecord {
-  const store = getStore();
-  if (session?.role === 'siswa') {
-    const found = store.siswaMap.get(session.uid);
-    if (found) return found;
-  }
-  return store.siswaMap.get(DEFAULT_SISWA_ID) || [...store.siswaMap.values()][0]!;
-}
-
-export function getKelasById(kelasId: string): KelasRecord | null {
-  return getStore().kelasMap.get(kelasId) ?? null;
-}
-
-export function getKelasByKode(kodeKelas: string): KelasDemo | undefined {
-  const store = getStore();
-  const kelas = [...store.kelasMap.values()].find(
-    (k) => k.kodeKelas === kodeKelas.toUpperCase().trim()
-  );
-  if (!kelas) return undefined;
-  return toKelasDemo(kelas);
-}
-
-function toKelasDemo(kelas: KelasRecord): KelasDemo {
-  const store = getStore();
-  const siswaList: SiswaDemo[] = kelas.siswaIds
-    .map((id) => store.siswaMap.get(id))
-    .filter((s): s is SiswaRecord => Boolean(s))
-    .map((s) => ({ id: s.id, nama: s.nama, kodeAkses: s.kodeAkses }));
-
-  return {
-    id: kelas.id,
-    namaKelas: kelas.namaKelas,
-    kodeKelas: kelas.kodeKelas,
-    guruId: kelas.guruId,
-    siswaList,
-  };
-}
-
-export function getAllKelas(guruId: string): KelasDemo[] {
-  const store = getStore();
-  return [...store.kelasMap.values()]
-    .filter((k) => k.guruId === guruId)
-    .map(toKelasDemo);
-}
-
-export function createKelas(guruId: string, namaKelas: string): KelasDemo {
-  const store = getStore();
-  let kodeKelas: string;
-  do {
-    kodeKelas = genCode(6);
-  } while (getKelasByKode(kodeKelas));
-
-  const kelas: KelasRecord = {
-    id: `kls-${Date.now()}`,
-    namaKelas: namaKelas.trim(),
-    kodeKelas,
-    guruId,
-    guruNama: 'Ibu Sari',
-    siswaIds: [],
-  };
-  store.kelasMap.set(kelas.id, kelas);
-  return toKelasDemo(kelas);
-}
-
-export function deleteKelas(kelasId: string, guruId: string): boolean {
-  const store = getStore();
-  const kelas = store.kelasMap.get(kelasId);
-  if (!kelas || kelas.guruId !== guruId) return false;
-  for (const siswaId of kelas.siswaIds) {
-    store.siswaMap.delete(siswaId);
-  }
-  store.kelasMap.delete(kelasId);
-  return true;
-}
-
-export function addSiswa(kelasId: string, nama: string): SiswaDemo | null {
-  const store = getStore();
-  const kelas = store.kelasMap.get(kelasId);
-  if (!kelas) return null;
-
-  const usedCodes = new Set(
-    kelas.siswaIds
-      .map((id) => store.siswaMap.get(id)?.kodeAkses)
-      .filter((c): c is string => Boolean(c))
-  );
-  let kodeAkses: string;
-  do {
-    kodeAkses = genCode(4);
-  } while (usedCodes.has(kodeAkses));
-
-  const id = `siswa-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-  const siswa: SiswaRecord = {
-    id,
-    nama: nama.trim(),
-    kodeAkses,
-    kelasId,
-    xpTotal: 0,
-    streakCount: 0,
-    lastActiveAt: null,
-    status: 'belum-login',
-    completedTopics: {},
-    quizAttempts: [],
-    quizBestXpByModul: {},
-    pengukuranNapas: [],
-    pengukuranRewardedKondisi: [],
-    proyekAkhir: null,
-    proyekAkhirRewarded: false,
-    badgeIds: [],
-  };
-  store.siswaMap.set(id, siswa);
-  kelas.siswaIds.push(id);
-  return { id: siswa.id, nama: siswa.nama, kodeAkses: siswa.kodeAkses };
-}
-
-export function deleteSiswa(kelasId: string, siswaId: string): boolean {
-  const store = getStore();
-  const kelas = store.kelasMap.get(kelasId);
-  if (!kelas) return false;
-  const before = kelas.siswaIds.length;
-  kelas.siswaIds = kelas.siswaIds.filter((id) => id !== siswaId);
-  store.siswaMap.delete(siswaId);
-  return kelas.siswaIds.length < before;
-}
-
-export function findSiswaByKodeAkses(
-  kodeKelas: string,
-  kodeAkses: string
-): { siswa: SiswaRecord; kelas: KelasRecord } | null {
-  const store = getStore();
-  const kelas = [...store.kelasMap.values()].find(
-    (k) => k.kodeKelas === kodeKelas.toUpperCase().trim()
-  );
-  if (!kelas) return null;
-
-  const targetCode = kodeAkses.toUpperCase().trim();
-  for (const siswaId of kelas.siswaIds) {
-    const siswa = store.siswaMap.get(siswaId);
-    if (siswa && siswa.kodeAkses === targetCode) {
-      touchActivity(siswa);
-      return { siswa, kelas };
-    }
-  }
-  return null;
-}
-
-export function getLeaderboard(kelasId?: string): LeaderboardItem[] {
-  const store = getStore();
-  const targetKelasId = kelasId || DEFAULT_KELAS_ID;
-  const kelas = store.kelasMap.get(targetKelasId) || [...store.kelasMap.values()][0];
-  if (!kelas) return [];
-
-  return kelas.siswaIds
-    .map((id) => store.siswaMap.get(id))
-    .filter((s): s is SiswaRecord => Boolean(s))
-    .map((s) => ({
-      siswaId: s.id,
-      nama: s.nama,
-      kelasId: s.kelasId,
-      xpTotal: s.xpTotal,
-      streakCount: s.streakCount,
-      modulSelesai: countModulSelesai(s),
-    }))
-    .sort((a, b) => b.xpTotal - a.xpTotal || b.modulSelesai - a.modulSelesai);
-}
-
-export function getKelasSummary(kelasId?: string): KelasSummary {
-  const store = getStore();
-  const kelas =
-    (kelasId ? store.kelasMap.get(kelasId) : undefined) ||
-    store.kelasMap.get(DEFAULT_KELAS_ID) ||
-    [...store.kelasMap.values()][0]!;
-
-  const siswaList = kelas.siswaIds
-    .map((id) => store.siswaMap.get(id))
-    .filter((s): s is SiswaRecord => Boolean(s));
-
-  const modulCompletionCounts: Record<ModulId, number> = {
-    '1': 0,
-    '2': 0,
-    '3': 0,
-    '4': 0,
-    '5': 0,
-  };
-
-  const siswaRows = siswaList.map((s) => {
-    const progress = computeModulProgress(s);
-    for (const p of progress) {
-      if (p.status === 'selesai') {
-        modulCompletionCounts[p.modulId] += 1;
-      }
-    }
-    const modulSelesai = progress.filter((p) => p.status === 'selesai').length;
-    const latestMeasurement = s.pengukuranNapas[0]?.jumlahNapasPerMenit ?? null;
-
-    return {
-      id: s.id,
-      nama: s.nama,
-      kodeAkses: s.kodeAkses,
-      xpTotal: s.xpTotal,
-      modulSelesai,
-      streak: s.streakCount,
-      status: s.status,
-      pengukuranTerakhir: latestMeasurement,
-    };
-  });
-
-  const totalSiswa = siswaRows.length;
-  const siswaAktif = siswaRows.filter((r) => r.status === 'aktif').length;
-  const rataModulSelesai =
-    totalSiswa > 0
-      ? (siswaRows.reduce((sum, r) => sum + r.modulSelesai, 0) / totalSiswa).toFixed(1)
-      : '0.0';
-  const rataXP =
-    totalSiswa > 0
-      ? Math.round(siswaRows.reduce((sum, r) => sum + r.xpTotal, 0) / totalSiswa)
-      : 0;
-
-  return {
-    kelas,
-    totalSiswa,
-    siswaAktif,
-    rataModulSelesai,
-    rataXP,
-    siswaRows,
-    modulCompletionCounts,
-  };
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// MUTATIONS DENGAN PROTEKSI IDEMPOTENSI XP
-// ─────────────────────────────────────────────────────────────────────────────
-
-export function recordMateriSelesai(
-  siswaId: string,
+function applyMateriSelesai(
+  siswa: SiswaRecord,
   modulId: string,
   topicId: string
-): { success: boolean; xpGained: number; xpTotal: number; alreadyCompleted: boolean } {
-  const siswa = getSiswaById(siswaId);
-  if (!siswa) {
-    return { success: false, xpGained: 0, xpTotal: 0, alreadyCompleted: false };
-  }
-
+): { success: true; xpGained: number; xpTotal: number; alreadyCompleted: boolean } {
   touchActivity(siswa);
   const list = siswa.completedTopics[modulId] || [];
   if (list.includes(topicId)) {
@@ -687,8 +791,8 @@ export function recordMateriSelesai(
   };
 }
 
-export function recordQuizAttempt(
-  siswaId: string,
+function applyQuizAttempt(
+  siswa: SiswaRecord,
   modulId: string,
   kuisId: string,
   jawaban: Array<{ soalId: string; jawabanDipilih: string }>,
@@ -702,16 +806,15 @@ export function recordQuizAttempt(
   xpTotal: number;
   badgeUnlocked?: string;
 } {
-  const siswa = getSiswaById(siswaId);
   const kuis = QUIZ_DATA[modulId];
-  if (!siswa || !kuis) {
+  if (!kuis) {
     return {
       success: false,
       skor: 0,
       totalBenar: 0,
       totalSoal: 0,
       xpGained: 0,
-      xpTotal: siswa?.xpTotal ?? 0,
+      xpTotal: siswa.xpTotal,
     };
   }
 
@@ -772,23 +875,18 @@ export function recordQuizAttempt(
   };
 }
 
-export function recordPengukuranNapas(
-  siswaId: string,
+function applyPengukuranNapas(
+  siswa: SiswaRecord,
   kondisi: 'istirahat' | 'setelah-aktivitas' | 'tarik-napas-dalam',
   jumlahNapasPerMenit: number
 ): {
-  success: boolean;
+  success: true;
   docId: string;
-  entry: PengukuranNapas | null;
+  entry: PengukuranNapas;
   xpGained: number;
   xpTotal: number;
   badgeUnlocked?: string;
 } {
-  const siswa = getSiswaById(siswaId);
-  if (!siswa) {
-    return { success: false, docId: '', entry: null, xpGained: 0, xpTotal: 0 };
-  }
-
   touchActivity(siswa);
 
   const entry: PengukuranNapas = {
@@ -823,21 +921,16 @@ export function recordPengukuranNapas(
   };
 }
 
-export function recordProyekAkhir(
-  siswaId: string,
+function applyProyekAkhir(
+  siswa: SiswaRecord,
   komponenTerpasang: string[],
   refleksi: string
 ): {
-  success: boolean;
+  success: true;
   xpGained: number;
   xpTotal: number;
   badgeUnlocked?: string;
 } {
-  const siswa = getSiswaById(siswaId);
-  if (!siswa) {
-    return { success: false, xpGained: 0, xpTotal: 0 };
-  }
-
   touchActivity(siswa);
   siswa.proyekAkhir = {
     komponenTerpasang,
@@ -860,4 +953,756 @@ export function recordProyekAkhir(
     xpTotal: siswa.xpTotal,
     badgeUnlocked,
   };
+}
+
+function buildLeaderboardFromSiswaList(siswaList: SiswaRecord[]): LeaderboardItem[] {
+  return siswaList
+    .map((s) => ({
+      siswaId: s.id,
+      nama: s.nama,
+      kelasId: s.kelasId,
+      xpTotal: s.xpTotal,
+      streakCount: s.streakCount,
+      modulSelesai: countModulSelesai(s),
+    }))
+    .sort((a, b) => b.xpTotal - a.xpTotal || b.modulSelesai - a.modulSelesai);
+}
+
+function buildKelasSummary(kelas: KelasRecord, siswaList: SiswaRecord[]): KelasSummary {
+  const modulCompletionCounts: Record<ModulId, number> = {
+    '1': 0,
+    '2': 0,
+    '3': 0,
+    '4': 0,
+    '5': 0,
+  };
+
+  const siswaRows = siswaList.map((s) => {
+    const progress = computeModulProgress(s);
+    for (const p of progress) {
+      if (p.status === 'selesai') {
+        modulCompletionCounts[p.modulId] += 1;
+      }
+    }
+    const modulSelesai = progress.filter((p) => p.status === 'selesai').length;
+    const latestMeasurement = s.pengukuranNapas[0]?.jumlahNapasPerMenit ?? null;
+
+    return {
+      id: s.id,
+      nama: s.nama,
+      kodeAkses: s.kodeAkses,
+      xpTotal: s.xpTotal,
+      modulSelesai,
+      streak: s.streakCount,
+      status: s.status,
+      pengukuranTerakhir: latestMeasurement,
+    };
+  });
+
+  const totalSiswa = siswaRows.length;
+  const siswaAktif = siswaRows.filter((r) => r.status === 'aktif').length;
+  const rataModulSelesai =
+    totalSiswa > 0
+      ? (siswaRows.reduce((sum, r) => sum + r.modulSelesai, 0) / totalSiswa).toFixed(1)
+      : '0.0';
+  const rataXP =
+    totalSiswa > 0
+      ? Math.round(siswaRows.reduce((sum, r) => sum + r.xpTotal, 0) / totalSiswa)
+      : 0;
+
+  return {
+    kelas,
+    totalSiswa,
+    siswaAktif,
+    rataModulSelesai,
+    rataXP,
+    siswaRows,
+    modulCompletionCounts,
+  };
+}
+
+function orderSiswaByKelasIds(kelas: KelasRecord, siswaList: SiswaRecord[]): SiswaRecord[] {
+  if (kelas.siswaIds.length === 0) return siswaList;
+  const byId = new Map(siswaList.map((s) => [s.id, s]));
+  const ordered: SiswaRecord[] = [];
+  for (const id of kelas.siswaIds) {
+    const found = byId.get(id);
+    if (found) {
+      ordered.push(found);
+      byId.delete(id);
+    }
+  }
+  for (const leftover of byId.values()) {
+    ordered.push(leftover);
+  }
+  return ordered;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// QUERIES (KELAS, SISWA, LEADERBOARD, GURU SUMMARY)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function getSiswaById(siswaId: string): Promise<SiswaRecord | null> {
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    return loadSiswaDocFromFirestore(db, siswaId, true);
+  }
+  return getMemoryStore().siswaMap.get(siswaId) ?? null;
+}
+
+export async function resolveActiveSiswa(
+  session: UserSession | null | undefined
+): Promise<SiswaRecord> {
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    if (session?.role === 'siswa') {
+      const found = await loadSiswaDocFromFirestore(db, session.uid, true);
+      if (found) return found;
+    }
+    const defaultSiswa = await loadSiswaDocFromFirestore(db, DEFAULT_SISWA_ID, true);
+    if (defaultSiswa) return defaultSiswa;
+
+    const firstSnap = await db.collection(FIRESTORE_COLLECTIONS.SISWA).limit(1).get();
+    if (!firstSnap.empty) {
+      const firstDoc = firstSnap.docs[0];
+      const pengukuran = await loadPengukuranForSiswa(db, firstDoc.id);
+      return deserializeSiswaFromFirestore(firstDoc.id, firstDoc.data(), pengukuran);
+    }
+
+    // Fallback aman bila seluruh siswa pernah dihapus dari DB
+    return createInitialState().siswaMap.get(DEFAULT_SISWA_ID)!;
+  }
+
+  const store = getMemoryStore();
+  if (session?.role === 'siswa') {
+    const found = store.siswaMap.get(session.uid);
+    if (found) return found;
+  }
+  return store.siswaMap.get(DEFAULT_SISWA_ID) || [...store.siswaMap.values()][0]!;
+}
+
+export async function getKelasById(kelasId: string): Promise<KelasRecord | null> {
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    if (!isValidDocId(kelasId)) return null;
+    const snap = await db.collection(FIRESTORE_COLLECTIONS.KELAS).doc(kelasId).get();
+    if (!snap.exists) return null;
+    const data = snap.data();
+    return data ? deserializeKelasFromFirestore(snap.id, data) : null;
+  }
+  return getMemoryStore().kelasMap.get(kelasId) ?? null;
+}
+
+function toKelasDemoFromMemory(kelas: KelasRecord): KelasDemo {
+  const store = getMemoryStore();
+  const siswaList: SiswaDemo[] = kelas.siswaIds
+    .map((id) => store.siswaMap.get(id))
+    .filter((s): s is SiswaRecord => Boolean(s))
+    .map((s) => ({ id: s.id, nama: s.nama, kodeAkses: s.kodeAkses }));
+
+  return {
+    id: kelas.id,
+    namaKelas: kelas.namaKelas,
+    kodeKelas: kelas.kodeKelas,
+    guruId: kelas.guruId,
+    siswaList,
+  };
+}
+
+async function toKelasDemoFromFirestore(db: FirestoreLike, kelas: KelasRecord): Promise<KelasDemo> {
+  const siswaSnap = await db
+    .collection(FIRESTORE_COLLECTIONS.SISWA)
+    .where('kelasId', '==', kelas.id)
+    .get();
+
+  const siswaRecords = siswaSnap.docs.map((doc) =>
+    deserializeSiswaFromFirestore(doc.id, doc.data())
+  );
+  const ordered = orderSiswaByKelasIds(kelas, siswaRecords);
+
+  return {
+    id: kelas.id,
+    namaKelas: kelas.namaKelas,
+    kodeKelas: kelas.kodeKelas,
+    guruId: kelas.guruId,
+    siswaList: ordered.map((s) => ({
+      id: s.id,
+      nama: s.nama,
+      kodeAkses: s.kodeAkses,
+    })),
+  };
+}
+
+export async function getKelasByKode(kodeKelas: string): Promise<KelasDemo | undefined> {
+  const normalized = kodeKelas.toUpperCase().trim();
+  if (!normalized) return undefined;
+
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    const snap = await db
+      .collection(FIRESTORE_COLLECTIONS.KELAS)
+      .where('kodeKelas', '==', normalized)
+      .limit(1)
+      .get();
+    if (snap.empty) return undefined;
+    const doc = snap.docs[0];
+    const kelas = deserializeKelasFromFirestore(doc.id, doc.data());
+    return toKelasDemoFromFirestore(db, kelas);
+  }
+
+  const store = getMemoryStore();
+  const kelas = [...store.kelasMap.values()].find((k) => k.kodeKelas === normalized);
+  if (!kelas) return undefined;
+  return toKelasDemoFromMemory(kelas);
+}
+
+export async function getAllKelas(guruId: string): Promise<KelasDemo[]> {
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    const snap = await db
+      .collection(FIRESTORE_COLLECTIONS.KELAS)
+      .where('guruId', '==', guruId)
+      .get();
+
+    const kelasRecords = snap.docs.map((doc) => deserializeKelasFromFirestore(doc.id, doc.data()));
+    return Promise.all(kelasRecords.map((kelas) => toKelasDemoFromFirestore(db, kelas)));
+  }
+
+  const store = getMemoryStore();
+  return [...store.kelasMap.values()]
+    .filter((k) => k.guruId === guruId)
+    .map(toKelasDemoFromMemory);
+}
+
+export async function createKelas(guruId: string, namaKelas: string): Promise<KelasDemo> {
+  let kodeKelas: string;
+  do {
+    kodeKelas = genCode(6);
+  } while (await getKelasByKode(kodeKelas));
+
+  const kelas: KelasRecord = {
+    id: `kls-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    namaKelas: namaKelas.trim(),
+    kodeKelas,
+    guruId,
+    guruNama: 'Ibu Sari',
+    siswaIds: [],
+  };
+
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    await db
+      .collection(FIRESTORE_COLLECTIONS.KELAS)
+      .doc(kelas.id)
+      .set(serializeKelasForFirestore(kelas));
+    return {
+      id: kelas.id,
+      namaKelas: kelas.namaKelas,
+      kodeKelas: kelas.kodeKelas,
+      guruId: kelas.guruId,
+      siswaList: [],
+    };
+  }
+
+  const store = getMemoryStore();
+  store.kelasMap.set(kelas.id, kelas);
+  return toKelasDemoFromMemory(kelas);
+}
+
+export async function deleteKelas(kelasId: string, guruId: string): Promise<boolean> {
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    if (!isValidDocId(kelasId)) return false;
+
+    const kelasRef = db.collection(FIRESTORE_COLLECTIONS.KELAS).doc(kelasId);
+    const kelasSnap = await kelasRef.get();
+    if (!kelasSnap.exists) return false;
+    const kelas = deserializeKelasFromFirestore(kelasSnap.id, kelasSnap.data() ?? {});
+    if (kelas.guruId !== guruId) return false;
+
+    const [siswaSnap, pengukuranSnap] = await Promise.all([
+      db.collection(FIRESTORE_COLLECTIONS.SISWA).where('kelasId', '==', kelasId).get(),
+      db.collection(FIRESTORE_COLLECTIONS.PENGUKURAN).where('kelasId', '==', kelasId).get(),
+    ]);
+
+    await Promise.all([
+      ...siswaSnap.docs.map((d) => d.ref.delete()),
+      ...pengukuranSnap.docs.map((d) => d.ref.delete()),
+      kelasRef.delete(),
+    ]);
+    return true;
+  }
+
+  const store = getMemoryStore();
+  const kelas = store.kelasMap.get(kelasId);
+  if (!kelas || kelas.guruId !== guruId) return false;
+  for (const siswaId of kelas.siswaIds) {
+    store.siswaMap.delete(siswaId);
+  }
+  store.kelasMap.delete(kelasId);
+  return true;
+}
+
+export async function addSiswa(kelasId: string, nama: string): Promise<SiswaDemo | null> {
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    if (!isValidDocId(kelasId)) return null;
+
+    const kelasRef = db.collection(FIRESTORE_COLLECTIONS.KELAS).doc(kelasId);
+    const kelasSnap = await kelasRef.get();
+    if (!kelasSnap.exists) return null;
+    const kelas = deserializeKelasFromFirestore(kelasSnap.id, kelasSnap.data() ?? {});
+
+    const existingSiswaSnap = await db
+      .collection(FIRESTORE_COLLECTIONS.SISWA)
+      .where('kelasId', '==', kelasId)
+      .get();
+    const usedCodes = new Set(
+      existingSiswaSnap.docs
+        .map((d) => d.data().kodeAkses)
+        .filter((c): c is string => typeof c === 'string')
+    );
+
+    let kodeAkses: string;
+    do {
+      kodeAkses = genCode(4);
+    } while (usedCodes.has(kodeAkses));
+
+    const id = `siswa-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    const siswa: SiswaRecord = {
+      id,
+      nama: nama.trim(),
+      kodeAkses,
+      kelasId,
+      xpTotal: 0,
+      streakCount: 0,
+      lastActiveAt: null,
+      status: 'belum-login',
+      completedTopics: {},
+      quizAttempts: [],
+      quizBestXpByModul: {},
+      pengukuranNapas: [],
+      pengukuranRewardedKondisi: [],
+      proyekAkhir: null,
+      proyekAkhirRewarded: false,
+      badgeIds: [],
+    };
+
+    kelas.siswaIds.push(id);
+    await Promise.all([
+      db
+        .collection(FIRESTORE_COLLECTIONS.SISWA)
+        .doc(id)
+        .set(serializeSiswaForFirestore(siswa)),
+      kelasRef.set(serializeKelasForFirestore(kelas)),
+    ]);
+
+    return { id: siswa.id, nama: siswa.nama, kodeAkses: siswa.kodeAkses };
+  }
+
+  const store = getMemoryStore();
+  const kelas = store.kelasMap.get(kelasId);
+  if (!kelas) return null;
+
+  const usedCodes = new Set(
+    kelas.siswaIds
+      .map((id) => store.siswaMap.get(id)?.kodeAkses)
+      .filter((c): c is string => Boolean(c))
+  );
+  let kodeAkses: string;
+  do {
+    kodeAkses = genCode(4);
+  } while (usedCodes.has(kodeAkses));
+
+  const id = `siswa-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  const siswa: SiswaRecord = {
+    id,
+    nama: nama.trim(),
+    kodeAkses,
+    kelasId,
+    xpTotal: 0,
+    streakCount: 0,
+    lastActiveAt: null,
+    status: 'belum-login',
+    completedTopics: {},
+    quizAttempts: [],
+    quizBestXpByModul: {},
+    pengukuranNapas: [],
+    pengukuranRewardedKondisi: [],
+    proyekAkhir: null,
+    proyekAkhirRewarded: false,
+    badgeIds: [],
+  };
+  store.siswaMap.set(id, siswa);
+  kelas.siswaIds.push(id);
+  return { id: siswa.id, nama: siswa.nama, kodeAkses: siswa.kodeAkses };
+}
+
+export async function deleteSiswa(kelasId: string, siswaId: string): Promise<boolean> {
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    if (!isValidDocId(siswaId)) return false;
+
+    const siswaRef = db.collection(FIRESTORE_COLLECTIONS.SISWA).doc(siswaId);
+    const siswaSnap = await siswaRef.get();
+    if (!siswaSnap.exists) return false;
+    const siswaData = siswaSnap.data() ?? {};
+    const resolvedKelasId =
+      kelasId && isValidDocId(kelasId)
+        ? kelasId
+        : typeof siswaData.kelasId === 'string'
+          ? siswaData.kelasId
+          : '';
+
+    const ops: Promise<unknown>[] = [siswaRef.delete()];
+
+    if (resolvedKelasId && isValidDocId(resolvedKelasId)) {
+      const kelasRef = db.collection(FIRESTORE_COLLECTIONS.KELAS).doc(resolvedKelasId);
+      const kelasSnap = await kelasRef.get();
+      if (kelasSnap.exists) {
+        const kelas = deserializeKelasFromFirestore(kelasSnap.id, kelasSnap.data() ?? {});
+        kelas.siswaIds = kelas.siswaIds.filter((id) => id !== siswaId);
+        ops.push(kelasRef.set(serializeKelasForFirestore(kelas)));
+      }
+    }
+
+    const pengukuranSnap = await db
+      .collection(FIRESTORE_COLLECTIONS.PENGUKURAN)
+      .where('siswaId', '==', siswaId)
+      .get();
+    for (const doc of pengukuranSnap.docs) {
+      ops.push(doc.ref.delete());
+    }
+
+    await Promise.all(ops);
+    return true;
+  }
+
+  const store = getMemoryStore();
+  const kelas = store.kelasMap.get(kelasId);
+  if (!kelas) return false;
+  const before = kelas.siswaIds.length;
+  kelas.siswaIds = kelas.siswaIds.filter((id) => id !== siswaId);
+  store.siswaMap.delete(siswaId);
+  return kelas.siswaIds.length < before;
+}
+
+export async function findSiswaByKodeAkses(
+  kodeKelas: string,
+  kodeAkses: string
+): Promise<{ siswa: SiswaRecord; kelas: KelasRecord } | null> {
+  const normalizedKelas = kodeKelas.toUpperCase().trim();
+  const targetCode = kodeAkses.toUpperCase().trim();
+  if (!normalizedKelas || !targetCode) return null;
+
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    const kelasSnap = await db
+      .collection(FIRESTORE_COLLECTIONS.KELAS)
+      .where('kodeKelas', '==', normalizedKelas)
+      .limit(1)
+      .get();
+    if (kelasSnap.empty) return null;
+
+    const kelas = deserializeKelasFromFirestore(kelasSnap.docs[0].id, kelasSnap.docs[0].data());
+    const siswaSnap = await db
+      .collection(FIRESTORE_COLLECTIONS.SISWA)
+      .where('kelasId', '==', kelas.id)
+      .get();
+
+    const matchedDoc = siswaSnap.docs.find(
+      (d) => String(d.data().kodeAkses || '').toUpperCase().trim() === targetCode
+    );
+    if (!matchedDoc) return null;
+
+    const pengukuran = await loadPengukuranForSiswa(db, matchedDoc.id);
+    const siswa = deserializeSiswaFromFirestore(matchedDoc.id, matchedDoc.data(), pengukuran);
+    touchActivity(siswa);
+
+    await db
+      .collection(FIRESTORE_COLLECTIONS.SISWA)
+      .doc(siswa.id)
+      .set(serializeSiswaForFirestore(siswa));
+
+    return { siswa, kelas };
+  }
+
+  const store = getMemoryStore();
+  const kelas = [...store.kelasMap.values()].find((k) => k.kodeKelas === normalizedKelas);
+  if (!kelas) return null;
+
+  for (const siswaId of kelas.siswaIds) {
+    const siswa = store.siswaMap.get(siswaId);
+    if (siswa && siswa.kodeAkses === targetCode) {
+      touchActivity(siswa);
+      return { siswa, kelas };
+    }
+  }
+  return null;
+}
+
+async function resolveTargetKelasFromFirestore(
+  db: FirestoreLike,
+  kelasId?: string
+): Promise<KelasRecord | null> {
+  if (kelasId && isValidDocId(kelasId)) {
+    const snap = await db.collection(FIRESTORE_COLLECTIONS.KELAS).doc(kelasId).get();
+    if (snap.exists && snap.data()) {
+      return deserializeKelasFromFirestore(snap.id, snap.data()!);
+    }
+  }
+
+  const defaultSnap = await db
+    .collection(FIRESTORE_COLLECTIONS.KELAS)
+    .doc(DEFAULT_KELAS_ID)
+    .get();
+  if (defaultSnap.exists && defaultSnap.data()) {
+    return deserializeKelasFromFirestore(defaultSnap.id, defaultSnap.data()!);
+  }
+
+  const anySnap = await db.collection(FIRESTORE_COLLECTIONS.KELAS).limit(1).get();
+  if (!anySnap.empty) {
+    return deserializeKelasFromFirestore(anySnap.docs[0].id, anySnap.docs[0].data());
+  }
+
+  return null;
+}
+
+export async function getLeaderboard(kelasId?: string): Promise<LeaderboardItem[]> {
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    const kelas = await resolveTargetKelasFromFirestore(db, kelasId || DEFAULT_KELAS_ID);
+    if (!kelas) return [];
+
+    const siswaSnap = await db
+      .collection(FIRESTORE_COLLECTIONS.SISWA)
+      .where('kelasId', '==', kelas.id)
+      .get();
+
+    const siswaList = siswaSnap.docs.map((d) => deserializeSiswaFromFirestore(d.id, d.data()));
+    return buildLeaderboardFromSiswaList(siswaList);
+  }
+
+  const store = getMemoryStore();
+  const targetKelasId = kelasId || DEFAULT_KELAS_ID;
+  const kelas = store.kelasMap.get(targetKelasId) || [...store.kelasMap.values()][0];
+  if (!kelas) return [];
+
+  const siswaList = kelas.siswaIds
+    .map((id) => store.siswaMap.get(id))
+    .filter((s): s is SiswaRecord => Boolean(s));
+  return buildLeaderboardFromSiswaList(siswaList);
+}
+
+export async function getKelasSummary(kelasId?: string): Promise<KelasSummary> {
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    const kelas =
+      (await resolveTargetKelasFromFirestore(db, kelasId)) ||
+      createInitialState().kelasMap.get(DEFAULT_KELAS_ID)!;
+
+    const [siswaSnap, pengukuranSnap] = await Promise.all([
+      db.collection(FIRESTORE_COLLECTIONS.SISWA).where('kelasId', '==', kelas.id).get(),
+      db.collection(FIRESTORE_COLLECTIONS.PENGUKURAN).where('kelasId', '==', kelas.id).get(),
+    ]);
+
+    const pengukuranBySiswa = new Map<string, PengukuranNapas[]>();
+    for (const doc of pengukuranSnap.docs) {
+      const entry = deserializePengukuranFromFirestore(doc.id, doc.data());
+      const list = pengukuranBySiswa.get(entry.siswaId) ?? [];
+      list.push(entry);
+      pengukuranBySiswa.set(entry.siswaId, list);
+    }
+
+    const siswaList = siswaSnap.docs.map((doc) => {
+      const entries = sortPengukuranNewestFirst(pengukuranBySiswa.get(doc.id) ?? []);
+      return deserializeSiswaFromFirestore(doc.id, doc.data(), entries);
+    });
+
+    return buildKelasSummary(kelas, orderSiswaByKelasIds(kelas, siswaList));
+  }
+
+  const store = getMemoryStore();
+  const kelas =
+    (kelasId ? store.kelasMap.get(kelasId) : undefined) ||
+    store.kelasMap.get(DEFAULT_KELAS_ID) ||
+    [...store.kelasMap.values()][0]!;
+
+  const siswaList = kelas.siswaIds
+    .map((id) => store.siswaMap.get(id))
+    .filter((s): s is SiswaRecord => Boolean(s));
+
+  return buildKelasSummary(kelas, siswaList);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MUTATIONS DENGAN PROTEKSI IDEMPOTENSI XP
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function recordMateriSelesai(
+  siswaId: string,
+  modulId: string,
+  topicId: string
+): Promise<{ success: boolean; xpGained: number; xpTotal: number; alreadyCompleted: boolean }> {
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    const siswa = await loadSiswaDocFromFirestore(db, siswaId, false);
+    if (!siswa) {
+      return { success: false, xpGained: 0, xpTotal: 0, alreadyCompleted: false };
+    }
+
+    const result = applyMateriSelesai(siswa, modulId, topicId);
+    await db
+      .collection(FIRESTORE_COLLECTIONS.SISWA)
+      .doc(siswa.id)
+      .set(serializeSiswaForFirestore(siswa));
+    return result;
+  }
+
+  const siswa = getMemoryStore().siswaMap.get(siswaId);
+  if (!siswa) {
+    return { success: false, xpGained: 0, xpTotal: 0, alreadyCompleted: false };
+  }
+  return applyMateriSelesai(siswa, modulId, topicId);
+}
+
+export async function recordQuizAttempt(
+  siswaId: string,
+  modulId: string,
+  kuisId: string,
+  jawaban: Array<{ soalId: string; jawabanDipilih: string }>,
+  durasiDetik: number
+): Promise<{
+  success: boolean;
+  skor: number;
+  totalBenar: number;
+  totalSoal: number;
+  xpGained: number;
+  xpTotal: number;
+  badgeUnlocked?: string;
+}> {
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    const siswa = await loadSiswaDocFromFirestore(db, siswaId, false);
+    if (!siswa || !QUIZ_DATA[modulId]) {
+      return {
+        success: false,
+        skor: 0,
+        totalBenar: 0,
+        totalSoal: 0,
+        xpGained: 0,
+        xpTotal: siswa?.xpTotal ?? 0,
+      };
+    }
+
+    const result = applyQuizAttempt(siswa, modulId, kuisId, jawaban, durasiDetik);
+    if (result.success) {
+      await db
+        .collection(FIRESTORE_COLLECTIONS.SISWA)
+        .doc(siswa.id)
+        .set(serializeSiswaForFirestore(siswa));
+    }
+    return result;
+  }
+
+  const siswa = getMemoryStore().siswaMap.get(siswaId);
+  if (!siswa || !QUIZ_DATA[modulId]) {
+    return {
+      success: false,
+      skor: 0,
+      totalBenar: 0,
+      totalSoal: 0,
+      xpGained: 0,
+      xpTotal: siswa?.xpTotal ?? 0,
+    };
+  }
+  return applyQuizAttempt(siswa, modulId, kuisId, jawaban, durasiDetik);
+}
+
+export async function recordPengukuranNapas(
+  siswaId: string,
+  kondisi: 'istirahat' | 'setelah-aktivitas' | 'tarik-napas-dalam',
+  jumlahNapasPerMenit: number
+): Promise<{
+  success: boolean;
+  docId: string;
+  entry: PengukuranNapas | null;
+  xpGained: number;
+  xpTotal: number;
+  badgeUnlocked?: string;
+}> {
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    const siswa = await loadSiswaDocFromFirestore(db, siswaId, false);
+    if (!siswa) {
+      return { success: false, docId: '', entry: null, xpGained: 0, xpTotal: 0 };
+    }
+
+    const result = applyPengukuranNapas(siswa, kondisi, jumlahNapasPerMenit);
+    await Promise.all([
+      db
+        .collection(FIRESTORE_COLLECTIONS.PENGUKURAN)
+        .doc(result.entry.id)
+        .set(serializePengukuranForFirestore(result.entry)),
+      db
+        .collection(FIRESTORE_COLLECTIONS.SISWA)
+        .doc(siswa.id)
+        .set(serializeSiswaForFirestore(siswa)),
+    ]);
+    return result;
+  }
+
+  const siswa = getMemoryStore().siswaMap.get(siswaId);
+  if (!siswa) {
+    return { success: false, docId: '', entry: null, xpGained: 0, xpTotal: 0 };
+  }
+  return applyPengukuranNapas(siswa, kondisi, jumlahNapasPerMenit);
+}
+
+export async function recordProyekAkhir(
+  siswaId: string,
+  komponenTerpasang: string[],
+  refleksi: string
+): Promise<{
+  success: boolean;
+  xpGained: number;
+  xpTotal: number;
+  badgeUnlocked?: string;
+}> {
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    const siswa = await loadSiswaDocFromFirestore(db, siswaId, false);
+    if (!siswa) {
+      return { success: false, xpGained: 0, xpTotal: 0 };
+    }
+
+    const result = applyProyekAkhir(siswa, komponenTerpasang, refleksi);
+    await db
+      .collection(FIRESTORE_COLLECTIONS.SISWA)
+      .doc(siswa.id)
+      .set(serializeSiswaForFirestore(siswa));
+    return result;
+  }
+
+  const siswa = getMemoryStore().siswaMap.get(siswaId);
+  if (!siswa) {
+    return { success: false, xpGained: 0, xpTotal: 0 };
+  }
+  return applyProyekAkhir(siswa, komponenTerpasang, refleksi);
 }

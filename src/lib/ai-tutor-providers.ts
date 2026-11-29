@@ -3,14 +3,15 @@
  * Orkestrasi Multi-Provider Fallback untuk AI Tutor "Pak Alvi"
  *
  * Urutan prioritas:
- * 1. Gemini   (GEMINI_API_KEY, model: gemini-2.5-flash)
- * 2. OpenAI   (OPENAI_API_KEY, model: gpt-4o-mini)
- * 3. DeepSeek (DEEPSEEK_API_KEY, model: deepseek-chat @ https://api.deepseek.com)
- * 4. Demo     (respons fallback lokal bila semua gagal atau key belum diisi)
+ * 1. 9Router  (NINEROUTER_BASE_URL + NINEROUTER_API_KEY + NINEROUTER_MODEL, OpenAI-compatible)
+ * 2. Gemini   (GEMINI_API_KEY, model: gemini-2.5-flash)
+ * 3. OpenAI   (OPENAI_API_KEY, model: gpt-4o-mini)
+ * 4. DeepSeek (DEEPSEEK_API_KEY, model: deepseek-chat @ https://api.deepseek.com)
+ * 5. Demo     (respons fallback lokal bila semua gagal atau key belum diisi)
  */
 import { GoogleGenAI } from '@google/genai';
 
-export type AiTutorProviderName = 'gemini' | 'openai' | 'deepseek' | 'demo';
+export type AiTutorProviderName = '9router' | 'gemini' | 'openai' | 'deepseek' | 'demo';
 
 export interface ChatHistoryItem {
   role: 'user' | 'assistant';
@@ -25,6 +26,9 @@ export interface AiTutorResult {
 }
 
 export interface ProviderEnv {
+  ninerouterBaseUrl?: string;
+  ninerouterApiKey?: string;
+  ninerouterModel?: string;
   geminiApiKey?: string;
   openaiApiKey?: string;
   deepseekApiKey?: string;
@@ -107,7 +111,15 @@ export function getFallbackResponse(pesan: string): string {
   return fallbackResponses.default;
 }
 
-function readEnvKey(name: 'GEMINI_API_KEY' | 'OPENAI_API_KEY' | 'DEEPSEEK_API_KEY'): string | undefined {
+type TutorEnvKey =
+  | 'NINEROUTER_BASE_URL'
+  | 'NINEROUTER_API_KEY'
+  | 'NINEROUTER_MODEL'
+  | 'GEMINI_API_KEY'
+  | 'OPENAI_API_KEY'
+  | 'DEEPSEEK_API_KEY';
+
+function readEnvKey(name: TutorEnvKey): string | undefined {
   const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
   const val = process.env[name] ?? metaEnv?.[name];
   const trimmed = val?.trim();
@@ -117,16 +129,30 @@ function readEnvKey(name: 'GEMINI_API_KEY' | 'OPENAI_API_KEY' | 'DEEPSEEK_API_KE
 export function resolveProviderEnv(override?: ProviderEnv): ProviderEnv {
   if (override) {
     return {
+      ninerouterBaseUrl: override.ninerouterBaseUrl?.trim() || undefined,
+      ninerouterApiKey: override.ninerouterApiKey?.trim() || undefined,
+      ninerouterModel: override.ninerouterModel?.trim() || undefined,
       geminiApiKey: override.geminiApiKey?.trim() || undefined,
       openaiApiKey: override.openaiApiKey?.trim() || undefined,
       deepseekApiKey: override.deepseekApiKey?.trim() || undefined,
     };
   }
   return {
+    ninerouterBaseUrl: readEnvKey('NINEROUTER_BASE_URL'),
+    ninerouterApiKey: readEnvKey('NINEROUTER_API_KEY'),
+    ninerouterModel: readEnvKey('NINEROUTER_MODEL'),
     geminiApiKey: readEnvKey('GEMINI_API_KEY'),
     openaiApiKey: readEnvKey('OPENAI_API_KEY'),
     deepseekApiKey: readEnvKey('DEEPSEEK_API_KEY'),
   };
+}
+
+export function buildNineRouterChatCompletionsUrl(baseUrl: string): string | null {
+  const trimmed = baseUrl.trim().replace(/\/+$/, '');
+  if (!/^https?:\/\/.+/i.test(trimmed)) {
+    return null;
+  }
+  return `${trimmed}/chat/completions`;
 }
 
 async function runWithTimeout<T>(
@@ -249,8 +275,49 @@ export async function askPakAlvi(
   };
   const geminiCaller = options.geminiCaller ?? callGeminiProvider;
 
+  // Provider 1: 9Router (OpenAI-compatible). Lewati diam-diam jika salah satu dari 3 env hilang/kosong.
+  const nineRouterEndpoint = env.ninerouterBaseUrl
+    ? buildNineRouterChatCompletionsUrl(env.ninerouterBaseUrl)
+    : null;
+  if (nineRouterEndpoint && env.ninerouterApiKey && env.ninerouterModel) {
+    const startedAt = Date.now();
+    try {
+      const jawaban = await runWithTimeout(
+        (signal) =>
+          callOpenAICompatibleProvider(nineRouterEndpoint, '9Router', {
+            apiKey: env.ninerouterApiKey!,
+            model: env.ninerouterModel!,
+            pesan,
+            riwayat,
+            signal,
+            timeoutMs,
+            fetchImpl,
+          }),
+        timeoutMs,
+        '9router'
+      );
+
+      const elapsedMs = Date.now() - startedAt;
+      logger.info(
+        `[AI Tutor] Dijawab oleh provider: 9router (${env.ninerouterModel}) dalam ${elapsedMs}ms.`
+      );
+      return {
+        jawaban,
+        provider: '9router',
+        model: env.ninerouterModel,
+        isDemo: false,
+      };
+    } catch (err: unknown) {
+      const elapsedMs = Date.now() - startedAt;
+      logger.warn(
+        `[AI Tutor] Provider 9router (${env.ninerouterModel}) gagal setelah ${elapsedMs}ms (${summarizeError(err)}). Lanjut ke provider berikutnya.`
+      );
+    }
+  }
+
+  // Rantai fallback berikutnya: Gemini -> OpenAI -> DeepSeek
   const providers: Array<{
-    name: Exclude<AiTutorProviderName, 'demo'>;
+    name: Exclude<AiTutorProviderName, '9router' | 'demo'>;
     envVarName: string;
     apiKey?: string;
     model: string;
