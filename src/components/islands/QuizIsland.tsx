@@ -1,8 +1,13 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { scaleIn, fadeUp } from '@/lib/animations';
 import { submitQuizAttempt } from '@/lib/api';
 import { $xpLokal } from '@/lib/stores';
+import {
+  formatQuizQuestionForSpeech,
+  speechController,
+  type TtsState,
+} from '@/lib/tts';
 import type { QuizQuestion } from '@/content/quizData';
 
 interface Props {
@@ -30,10 +35,54 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
   } | null>(null);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [submitError, setSubmitError] = useState<string>('');
+  const [ttsState, setTtsState] = useState<TtsState>(() => speechController.getState());
+
+  useEffect(() => {
+    const unsubscribe = speechController.subscribe(setTtsState);
+    return () => {
+      unsubscribe();
+      const current = speechController.getState();
+      if (current.activeId?.startsWith(`quiz-${modulId}-`)) {
+        speechController.stop();
+      }
+    };
+  }, [modulId]);
 
   const currentQuestion = soalList[currentIndex];
   const totalQuestions = soalList.length;
   const isLastQuestion = currentIndex === totalQuestions - 1;
+
+  const questionSpeechId = `quiz-${modulId}-soal-${currentQuestion?.id ?? currentIndex}`;
+  const explanationSpeechId = `quiz-${modulId}-exp-${currentQuestion?.id ?? currentIndex}`;
+  const isTtsUnsupported = ttsState.status === 'unsupported';
+  const isReadingQuestion =
+    ttsState.activeId === questionSpeechId &&
+    (ttsState.status === 'playing' || ttsState.status === 'paused');
+  const isReadingExplanation =
+    ttsState.activeId === explanationSpeechId &&
+    (ttsState.status === 'playing' || ttsState.status === 'paused');
+
+  const handleToggleReadQuestion = () => {
+    if (isReadingQuestion) {
+      speechController.stop();
+      return;
+    }
+    const speechText = formatQuizQuestionForSpeech(
+      currentQuestion.pertanyaan,
+      currentQuestion.pilihan,
+      currentIndex + 1
+    );
+    speechController.speak(questionSpeechId, speechText, { alreadySanitized: true });
+  };
+
+  const handleToggleReadExplanation = (correct: boolean) => {
+    if (isReadingExplanation) {
+      speechController.stop();
+      return;
+    }
+    const prefix = correct ? 'Jawaban benar.' : 'Jawaban kurang tepat.';
+    speechController.speak(explanationSpeechId, `${prefix} ${currentQuestion.penjelasan}`);
+  };
 
   const handleSelectOption = (optionId: string) => {
     if (isAnswerSubmitted) return;
@@ -52,6 +101,9 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
   };
 
   const handleNextQuestion = async () => {
+    // Hentikan pembacaan soal saat berpindah ke soal berikutnya atau menyelesaikan kuis
+    speechController.stop();
+
     if (isLastQuestion) {
       setSubmitting(true);
       setSubmitError('');
@@ -176,8 +228,8 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       {/* Progress Bar Soal */}
-      <div className="bg-plm-surface p-4 rounded-xl border border-plm-accent-muted/20 shadow-sm flex items-center justify-between">
-        <span className="text-xs font-bold text-plm-text-muted">
+      <div className="bg-plm-surface p-4 rounded-xl border border-plm-accent-muted/20 shadow-sm flex items-center justify-between gap-3">
+        <span className="text-xs font-bold text-plm-text-muted shrink-0">
           Soal <strong className="text-plm-accent font-mono text-sm">{currentIndex + 1}</strong> dari{' '}
           {totalQuestions}
         </span>
@@ -197,9 +249,43 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
         animate="visible"
         className="bg-plm-surface p-6 sm:p-8 rounded-2xl shadow-md border border-plm-accent-muted/20 space-y-6"
       >
-        <h3 className="text-lg sm:text-xl font-bold font-display text-plm-text leading-snug">
-          {currentQuestion.pertanyaan}
-        </h3>
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <h3 className="text-lg sm:text-xl font-bold font-display text-plm-text leading-snug flex-1">
+            {currentQuestion.pertanyaan}
+          </h3>
+
+          <button
+            type="button"
+            disabled={isTtsUnsupported}
+            onClick={handleToggleReadQuestion}
+            aria-label={
+              isReadingQuestion
+                ? 'Hentikan pembacaan soal'
+                : `Bacakan soal nomor ${currentIndex + 1} dan pilihan jawabannya`
+            }
+            title={
+              isTtsUnsupported
+                ? 'Browser belum mendukung fitur baca suara'
+                : isReadingQuestion
+                ? 'Hentikan pembacaan'
+                : 'Bacakan soal dan pilihan jawaban'
+            }
+            className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-bold transition shrink-0 min-h-[40px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+              isReadingQuestion
+                ? 'bg-plm-error/10 border-plm-error text-plm-error'
+                : 'bg-plm-accent/10 hover:bg-plm-accent/20 border-plm-accent/30 text-plm-accent'
+            }`}
+          >
+            <span aria-hidden="true">{isReadingQuestion ? '⏹' : '🔊'}</span>
+            <span>{isReadingQuestion ? 'Berhenti' : 'Bacakan Soal'}</span>
+          </button>
+        </div>
+
+        {isReadingQuestion && (
+          <p className="text-xs font-semibold text-plm-accent -mt-3" aria-live="polite">
+            🔊 Sedang membacakan soal dan pilihan jawaban...
+          </p>
+        )}
 
         {/* 4 Radio Cards Pilihan Jawaban */}
         <div className="space-y-3">
@@ -257,8 +343,24 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
                   : 'bg-plm-error/15 border-plm-error text-plm-text'
               }`}
             >
-              <div className="flex items-center gap-2 font-bold text-sm mb-1">
-                <span>{isCorrect ? '✅ Jawaban Benar!' : '❌ Jawaban Kurang Tepat'}</span>
+              <div className="flex items-center justify-between gap-2 mb-1 flex-wrap">
+                <div className="flex items-center gap-2 font-bold text-sm">
+                  <span>{isCorrect ? '✅ Jawaban Benar!' : '❌ Jawaban Kurang Tepat'}</span>
+                </div>
+                <button
+                  type="button"
+                  disabled={isTtsUnsupported}
+                  onClick={() => handleToggleReadExplanation(isCorrect)}
+                  aria-label={isReadingExplanation ? 'Hentikan pembacaan penjelasan' : 'Bacakan penjelasan jawaban'}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold transition cursor-pointer disabled:opacity-50 ${
+                    isReadingExplanation
+                      ? 'bg-plm-surface border-plm-error text-plm-error'
+                      : 'bg-plm-surface/80 hover:bg-plm-surface border-plm-accent-muted/40 text-plm-text'
+                  }`}
+                >
+                  <span aria-hidden="true">{isReadingExplanation ? '⏹' : '🔊'}</span>
+                  <span>{isReadingExplanation ? 'Berhenti' : 'Bacakan Penjelasan'}</span>
+                </button>
               </div>
               <p className="text-xs font-sans text-plm-text-muted leading-relaxed">
                 {currentQuestion.penjelasan}

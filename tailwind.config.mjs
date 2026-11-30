@@ -4,18 +4,18 @@ export default {
   theme: {
     extend: {
       colors: {
-        'plm-bg': '#f3f6eb',
-        'plm-surface': '#FFFFFF',
-        'plm-accent': '#568366',
-        'plm-accent-muted': '#92c3a5',
-        'plm-text': '#19455E',
-        'plm-text-muted': '#416377',
+        'plm-bg': 'rgb(var(--plm-bg) / <alpha-value>)',
+        'plm-surface': 'rgb(var(--plm-surface) / <alpha-value>)',
+        'plm-accent': 'rgb(var(--plm-accent) / <alpha-value>)',
+        'plm-accent-muted': 'rgb(var(--plm-accent-muted) / <alpha-value>)',
+        'plm-text': 'rgb(var(--plm-text) / <alpha-value>)',
+        'plm-text-muted': 'rgb(var(--plm-text-muted) / <alpha-value>)',
 
         // Semantic shortcuts
-        'plm-success': '#568366',
-        'plm-warning': '#ffce55',
-        'plm-error': '#FB6E52',
-        'plm-info': '#19455E',
+        'plm-success': 'rgb(var(--plm-success) / <alpha-value>)',
+        'plm-warning': 'rgb(var(--plm-warning) / <alpha-value>)',
+        'plm-error': 'rgb(var(--plm-error) / <alpha-value>)',
+        'plm-info': 'rgb(var(--plm-info) / <alpha-value>)',
       },
       fontFamily: {
         sans: ['Inter', 'sans-serif'],

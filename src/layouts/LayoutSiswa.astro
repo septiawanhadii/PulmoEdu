@@ -12,6 +12,7 @@ export interface Props {
 }
 
 const activeSiswa = Astro.locals.activeSiswa;
+const siswaId = activeSiswa?.id || '';
 
 const {
   title = 'Pulmo Edu — Belajar Sistem Pernapasan',
@@ -23,15 +24,50 @@ const {
 const currentPath = Astro.url.pathname;
 ---
 
-<html lang="id">
+<html lang="id" data-font-size="normal" data-contrast="normal">
   <head>
     <meta charset="utf-8" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
+    <script is:inline define:vars={{ siswaId }}>
+      (function () {
+        try {
+          var cleanId = String(siswaId || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+          var key = 'pulmoedu_a11y_prefs_' + (cleanId || 'default');
+          var raw = window.localStorage.getItem(key);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            var fontSize = parsed && parsed.fontSize === 'besar' ? 'besar' : 'normal';
+            var contrast = parsed && parsed.highContrast === true ? 'tinggi' : 'normal';
+            document.documentElement.setAttribute('data-font-size', fontSize);
+            document.documentElement.setAttribute('data-contrast', contrast);
+          }
+        } catch (_) {
+          // Abaikan bila localStorage tidak tersedia
+        }
+
+        function stopSpeechOnLeave() {
+          try {
+            if (window.speechSynthesis) {
+              window.speechSynthesis.cancel();
+            }
+          } catch (_) {
+            // Abaikan
+          }
+        }
+        window.addEventListener('pagehide', stopSpeechOnLeave);
+        window.addEventListener('beforeunload', stopSpeechOnLeave);
+      })();
+    </script>
   </head>
   <body class="bg-plm-bg text-plm-text min-h-screen flex flex-col antialiased">
-    <Header siswaNama={siswaNama} xpTotal={xpTotal} transparent={transparentHeader} />
+    <Header
+      siswaId={siswaId}
+      siswaNama={siswaNama}
+      xpTotal={xpTotal}
+      transparent={transparentHeader}
+    />
     <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 pb-24 sm:pb-12">
       <slot />
     </main>

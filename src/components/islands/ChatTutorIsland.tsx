@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { fadeUp } from '@/lib/animations';
+import { speechController, type TtsState } from '@/lib/tts';
 
 interface Message {
   id: string;
@@ -40,13 +41,38 @@ export default function ChatTutorIsland() {
   const [input, setInput] = useState<string>('');
   const [isTyping, setIsTyping] = useState<boolean>(false);
   const [isDemo, setIsDemo] = useState<boolean>(false);
+  const [ttsState, setTtsState] = useState<TtsState>(() => speechController.getState());
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const unsubscribe = speechController.subscribe(setTtsState);
+    return () => {
+      unsubscribe();
+      const current = speechController.getState();
+      if (current.activeId?.startsWith('tutor-')) {
+        speechController.stop();
+      }
+    };
+  }, []);
 
   // Auto-scroll ke pesan terbaru
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isTyping]);
+
+  const handleToggleReadMessage = (msg: Message) => {
+    const speechId = `tutor-${msg.id}`;
+    const isReadingThis =
+      ttsState.activeId === speechId &&
+      (ttsState.status === 'playing' || ttsState.status === 'paused');
+
+    if (isReadingThis) {
+      speechController.stop();
+    } else {
+      speechController.speak(speechId, msg.content);
+    }
+  };
 
   const sendMessage = async (text: string) => {
     const trimmed = text.trim();
@@ -110,6 +136,8 @@ export default function ChatTutorIsland() {
     }
   };
 
+  const isTtsUnsupported = ttsState.status === 'unsupported';
+
   return (
     <div className="flex flex-col h-[600px] max-h-[80vh] bg-plm-surface rounded-2xl shadow-xl border border-plm-accent-muted/20 overflow-hidden">
       {/* Header Chat */}
@@ -135,41 +163,78 @@ export default function ChatTutorIsland() {
 
       {/* Area Pesan */}
       <div className="flex-1 overflow-y-auto p-4 space-y-3 scroll-smooth">
-        {messages.map((msg) => (
-          <motion.div
-            key={msg.id}
-            variants={fadeUp}
-            initial="hidden"
-            animate="visible"
-            className={`flex gap-2 ${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}
-          >
-            {/* Avatar */}
-            <div className={`w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-sm font-bold ${
-              msg.role === 'assistant'
-                ? 'bg-plm-accent/20 text-plm-accent'
-                : 'bg-plm-warning/20 text-plm-text'
-            }`}>
-              {msg.role === 'assistant' ? '🧑‍🏫' : '🧒'}
-            </div>
+        {messages.map((msg) => {
+          const speechId = `tutor-${msg.id}`;
+          const isReadingThis =
+            ttsState.activeId === speechId &&
+            (ttsState.status === 'playing' || ttsState.status === 'paused');
 
-            {/* Bubble Pesan */}
-            <div className={`max-w-[78%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-              msg.role === 'assistant'
-                ? 'bg-plm-bg border border-plm-accent-muted/20 text-plm-text rounded-tl-none'
-                : 'bg-plm-accent text-white rounded-tr-none'
-            }`}>
-              <p
-                dangerouslySetInnerHTML={{ __html: parseMarkdownBold(msg.content) }}
-                className="font-sans"
-              />
-              <span suppressHydrationWarning className={`text-[10px] block mt-1.5 ${
-                msg.role === 'assistant' ? 'text-plm-text-muted' : 'text-white/60'
+          return (
+            <motion.div
+              key={msg.id}
+              variants={fadeUp}
+              initial="hidden"
+              animate="visible"
+              className={`flex gap-2 ${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}
+            >
+              {/* Avatar */}
+              <div className={`w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-sm font-bold ${
+                msg.role === 'assistant'
+                  ? 'bg-plm-accent/20 text-plm-accent'
+                  : 'bg-plm-warning/20 text-plm-text'
               }`}>
-                {msg.timestamp.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
-              </span>
-            </div>
-          </motion.div>
-        ))}
+                {msg.role === 'assistant' ? '🧑‍🏫' : '🧒'}
+              </div>
+
+              {/* Bubble Pesan */}
+              <div className={`max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                msg.role === 'assistant'
+                  ? 'bg-plm-bg border border-plm-accent-muted/20 text-plm-text rounded-tl-none'
+                  : 'bg-plm-accent text-white rounded-tr-none'
+              }`}>
+                <p
+                  dangerouslySetInnerHTML={{ __html: parseMarkdownBold(msg.content) }}
+                  className="font-sans"
+                />
+                <div className="flex items-center justify-between gap-2 mt-2">
+                  <span suppressHydrationWarning className={`text-[10px] ${
+                    msg.role === 'assistant' ? 'text-plm-text-muted' : 'text-white/60'
+                  }`}>
+                    {msg.timestamp.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
+                  </span>
+
+                  {msg.role === 'assistant' && (
+                    <button
+                      type="button"
+                      disabled={isTtsUnsupported}
+                      onClick={() => handleToggleReadMessage(msg)}
+                      aria-label={
+                        isReadingThis
+                          ? 'Hentikan pembacaan jawaban Pak Alvi'
+                          : 'Dengarkan jawaban Pak Alvi'
+                      }
+                      title={
+                        isTtsUnsupported
+                          ? 'Browser belum mendukung fitur baca suara'
+                          : isReadingThis
+                          ? 'Hentikan pembacaan'
+                          : 'Dengarkan jawaban ini'
+                      }
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                        isReadingThis
+                          ? 'bg-plm-error/10 border-plm-error text-plm-error'
+                          : 'bg-plm-surface hover:bg-plm-accent/10 border-plm-accent-muted/35 text-plm-accent'
+                      }`}
+                    >
+                      <span aria-hidden="true">{isReadingThis ? '⏹' : '🔊'}</span>
+                      <span>{isReadingThis ? 'Berhenti' : 'Dengarkan'}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          );
+        })}
 
         {/* Typing Indicator */}
         {isTyping && (

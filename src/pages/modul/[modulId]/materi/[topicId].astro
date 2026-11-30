@@ -1,6 +1,7 @@
 ---
 import LayoutSiswa from '@/layouts/LayoutSiswa.astro';
 import Card from '@/components/ui/Card.astro';
+import BacakanMateriIsland from '@/components/islands/BacakanMateriIsland';
 import TombolTandaiSelesaiIsland from '@/components/islands/TombolTandaiSelesaiIsland';
 import { getCollection } from 'astro:content';
 import { OFFICIAL_MODULES } from '@/lib/api';
@@ -61,6 +62,14 @@ const nextUrl = nextMateri
       <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text leading-tight pb-4 border-b border-plm-accent-muted/20">
         {materi.data.title}
       </h1>
+
+      <!-- Kontrol Bacakan Materi (Web Speech API Bahasa Indonesia) -->
+      <BacakanMateriIsland
+        client:load
+        materiId={`${modulId}-${topicId}`}
+        judul={materi.data.title}
+        kontenTeks={materi.body}
+      />
 
       <div class="prose prose-slate max-w-none font-sans text-plm-text leading-relaxed space-y-4">
         <Content />

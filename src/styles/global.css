@@ -10,18 +10,77 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --plm-bg: 243 246 235;
+    --plm-surface: 255 255 255;
+    --plm-accent: 86 131 102;
+    --plm-accent-muted: 146 195 165;
+    --plm-text: 25 69 94;
+    --plm-text-muted: 65 99 119;
+    --plm-success: 86 131 102;
+    --plm-warning: 255 206 85;
+    --plm-error: 251 110 82;
+    --plm-info: 25 69 94;
+  }
+
   html {
     font-family: 'Inter', sans-serif;
-    background-color: #f3f6eb;
-    color: #19455E;
+    font-size: 16px;
+    background-color: rgb(var(--plm-bg));
+    color: rgb(var(--plm-text));
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
   }
 
+  /* Mode Teks Besar ramah anak */
+  html[data-font-size='besar'] {
+    font-size: 19px;
+  }
+
+  html[data-font-size='besar'] body {
+    line-height: 1.7;
+  }
+
+  /* Mode Kontras Tinggi (WCAG AAA ramah anak) */
+  html[data-contrast='tinggi'] {
+    --plm-bg: 255 255 255;
+    --plm-surface: 255 255 255;
+    --plm-accent: 10 82 58;
+    --plm-accent-muted: 15 23 42;
+    --plm-text: 0 0 0;
+    --plm-text-muted: 23 23 23;
+    --plm-success: 10 82 58;
+    --plm-warning: 245 158 11;
+    --plm-error: 185 28 28;
+    --plm-info: 0 0 0;
+  }
+
+  html[data-contrast='tinggi'] a,
+  html[data-contrast='tinggi'] button,
+  html[data-contrast='tinggi'] input,
+  html[data-contrast='tinggi'] textarea,
+  html[data-contrast='tinggi'] select {
+    outline-offset: 2px;
+  }
+
+  html[data-contrast='tinggi'] a:focus-visible,
+  html[data-contrast='tinggi'] button:focus-visible,
+  html[data-contrast='tinggi'] input:focus-visible,
+  html[data-contrast='tinggi'] textarea:focus-visible,
+  html[data-contrast='tinggi'] select:focus-visible {
+    outline: 3px solid #000000;
+  }
+
+  html[data-contrast='tinggi'] header,
+  html[data-contrast='tinggi'] nav,
+  html[data-contrast='tinggi'] [class*='border'] {
+    border-color: #0f172a;
+  }
+
   body {
     min-height: 100vh;
-    background-color: #f3f6eb;
-    color: #19455E;
+    background-color: rgb(var(--plm-bg));
+    color: rgb(var(--plm-text));
   }
 
   h1, h2, h3, h4, h5, h6 {

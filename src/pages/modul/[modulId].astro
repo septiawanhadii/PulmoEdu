@@ -4,6 +4,7 @@ import Card from '@/components/ui/Card.astro';
 import Button from '@/components/ui/Button.astro';
 import Badge from '@/components/ui/Badge.astro';
 import Model3DViewer from '@/components/ui/Model3DViewer.astro';
+import BacakanMateriIsland from '@/components/islands/BacakanMateriIsland';
 import { getCollection } from 'astro:content';
 import { OFFICIAL_MODULES } from '@/lib/api';
 
@@ -25,6 +26,11 @@ const allMateri = await getCollection('materi');
 const materiModul = allMateri
   .filter((m) => m.data.modulId === modul.id)
   .sort((a, b) => a.data.order - b.data.order);
+
+const teksBacaModul = [
+  modul.deskripsi,
+  ...materiModul.map((item) => `${item.data.title}. ${item.body}`),
+].join('\n\n');
 ---
 
 <LayoutSiswa title={`Modul ${modul.id}: ${modul.judul} — Pulmo Edu`}>
@@ -48,10 +54,20 @@ const materiModul = allMateri
       </div>
     </div>
 
-    <!-- Description Card -->
-    <Card variant="surface" class="space-y-3">
-      <h2 class="text-sm font-bold uppercase text-plm-text-muted tracking-wide">Ringkasan Modul</h2>
-      <p class="text-sm text-plm-text leading-relaxed font-sans">{modul.deskripsi}</p>
+    <!-- Description Card + Kontrol Dengarkan -->
+    <Card variant="surface" class="space-y-4">
+      <div class="space-y-2">
+        <h2 class="text-sm font-bold uppercase text-plm-text-muted tracking-wide">Ringkasan Modul</h2>
+        <p class="text-sm text-plm-text leading-relaxed font-sans">{modul.deskripsi}</p>
+      </div>
+      <BacakanMateriIsland
+        client:load
+        compact={true}
+        label="Dengarkan Materi Modul"
+        materiId={`modul-${modul.id}`}
+        judul={`Modul ${modul.id}: ${modul.judul}`}
+        kontenTeks={teksBacaModul}
+      />
     </Card>
 
     <!-- Model 3D Interaktif — Hanya Modul 1: Organ Pernapasan -->
