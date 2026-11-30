@@ -162,6 +162,24 @@ const teksBacaModul = [
           </a>
         </Card>
 
+        {/* Modul 2: Aktivitas Khusus Simulasi Napas Interaktif */}
+        {modul.id === '2' && (
+          <Card variant="surface" class="space-y-3 border-plm-accent">
+            <div class="flex items-center gap-2">
+              <span class="text-2xl">🫁</span>
+              <h3 class="text-base font-bold font-display text-plm-text">Simulasi Napas Interaktif</h3>
+            </div>
+            <p class="text-xs text-plm-text-muted leading-relaxed">
+              Amati animasi paru-paru, tulang rusuk, dan diafragma saat inspirasi &amp; ekspirasi serta coba mode Bernapas Bersama.
+            </p>
+            <a href="/simulasi-napas" class="block pt-1">
+              <Button variant="ghost" size="md" class="w-full">
+                Buka Simulasi Napas 🫁
+              </Button>
+            </a>
+          </Card>
+        )}
+
         {/* Modul 3: Aktivitas Khusus Pengukuran Laju Napas */}
         {modul.id === '3' && (
           <Card variant="surface" class="space-y-3 border-plm-warning">
@@ -180,22 +198,39 @@ const teksBacaModul = [
           </Card>
         )}
 
-        {/* Modul 5: Aktivitas Khusus Proyek STEM Paru-Paru */}
+        {/* Modul 5: Aktivitas Khusus Simulasi Napas & Proyek STEM Paru-Paru */}
         {modul.id === '5' && (
-          <Card variant="surface" class="space-y-3 border-plm-accent">
-            <div class="flex items-center gap-2">
-              <span class="text-2xl">🔬</span>
-              <h3 class="text-base font-bold font-display text-plm-text">Simulasi Paru-Paru</h3>
-            </div>
-            <p class="text-xs text-plm-text-muted leading-relaxed">
-              Rakit virtual model paru-paru buatan dari botol dan balon.
-            </p>
-            <a href="/proyek-akhir" class="block pt-1">
-              <Button variant="ghost" size="md" class="w-full">
-                Buka Simulasi STEM 🧪
-              </Button>
-            </a>
-          </Card>
+          <>
+            <Card variant="surface" class="space-y-3 border-plm-accent">
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">🔬</span>
+                <h3 class="text-base font-bold font-display text-plm-text">Proyek Model Paru-Paru</h3>
+              </div>
+              <p class="text-xs text-plm-text-muted leading-relaxed">
+                Rakit virtual model paru-paru buatan dari botol dan balon.
+              </p>
+              <a href="/proyek-akhir" class="block pt-1">
+                <Button variant="ghost" size="md" class="w-full">
+                  Buka Simulasi STEM 🧪
+                </Button>
+              </a>
+            </Card>
+
+            <Card variant="surface" class="space-y-3 border-plm-accent/50">
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">🫁</span>
+                <h3 class="text-base font-bold font-display text-plm-text">Simulasi Napas Interaktif</h3>
+              </div>
+              <p class="text-xs text-plm-text-muted leading-relaxed">
+                Bandingkan model botolmu dengan animasi organ paru-paru, tulang rusuk, dan diafragma sungguhan.
+              </p>
+              <a href="/simulasi-napas" class="block pt-1">
+                <Button variant="ghost" size="md" class="w-full">
+                  Buka Simulasi Napas 🫁
+                </Button>
+              </a>
+            </Card>
+          </>
         )}
       </div>
     </div>

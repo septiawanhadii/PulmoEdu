@@ -15,6 +15,7 @@ const STUDENT_ONLY_PAGE_PREFIXES = [
   '/dashboard',
   '/modul',
   '/pengukuran-napas',
+  '/simulasi-napas',
   '/buku-piktogram',
   '/proyek-akhir',
   '/profil',
