@@ -2,22 +2,43 @@
  * /src/pages/api/kelas.ts
  * API Route — Manajemen Kelas Guru (Khusus role 'guru')
  *
- * Persistensi otomatis melalui app-store: Firestore (koleksi `pulmoedu_*` bila
- * Admin SDK siap) atau in-memory store (fallback otomatis).
+ * GET  /api/kelas                                      → Daftar kelas & siswa milik guru
+ * POST /api/kelas                                      → Buat kelas baru
+ * POST /api/kelas?action=add-siswa                     → Tambah siswa baru (kode login 4 karakter unik)
+ * POST /api/kelas?action=deactivate-siswa              → Nonaktifkan siswa (data tetap tersimpan)
+ * POST /api/kelas?action=reset-siswa                   → Reset progres satu siswa saja
+ * DELETE /api/kelas?id=...                             → Hapus kelas milik guru
  */
 
 import type { APIRoute } from 'astro';
+import { z } from 'zod';
 import {
   addSiswa,
   createKelas,
+  deactivateSiswa,
   deleteKelas,
-  deleteSiswa,
   getAllKelas,
+  getKelasById,
+  resetSiswaProgress,
 } from '@/lib/app-store';
 import { requireGuruApi } from '@/lib/auth-guard';
 import { isValidSameOriginRequest } from '@/lib/session-cookie';
 
 export const prerender = false;
+
+const addSiswaSchema = z.object({
+  kelasId: z.string().trim().min(1, 'ID kelas wajib diisi.').max(100),
+  nama: z.string().trim().min(2, 'Nama siswa minimal 2 karakter.').max(80, 'Nama siswa maksimal 80 karakter.'),
+});
+
+const manageSiswaSchema = z.object({
+  kelasId: z.string().trim().min(1, 'ID kelas wajib diisi.').max(100),
+  siswaId: z.string().trim().min(1, 'ID siswa wajib diisi.').max(100),
+});
+
+const createKelasSchema = z.object({
+  namaKelas: z.string().trim().min(2, 'Nama kelas minimal 2 karakter.').max(80, 'Nama kelas maksimal 80 karakter.'),
+});
 
 function json(data: unknown, status: number): Response {
   return new Response(JSON.stringify(data), {
@@ -43,7 +64,7 @@ export const GET: APIRoute = async ({ locals }) => {
   }
 };
 
-// ── POST: Buat Kelas Baru ATAU Tambah Siswa (Khusus Guru) ──
+// ── POST: Buat Kelas Baru / Tambah Siswa / Nonaktifkan Siswa / Reset Progres Siswa ──
 export const POST: APIRoute = async ({ request, url, locals }) => {
   if (!isValidSameOriginRequest(request, url)) {
     return json({ error: 'Permintaan tidak diizinkan dari origin ini.' }, 403);
@@ -53,42 +74,135 @@ export const POST: APIRoute = async ({ request, url, locals }) => {
   if (!auth.ok) return auth.response;
 
   try {
-    const action = url.searchParams.get('action');
-
-    let namaKelasParam = url.searchParams.get('namaKelas');
-    let kelasIdParam = url.searchParams.get('kelasId');
-    let namaParam = url.searchParams.get('nama');
-
-    if (!namaKelasParam && !namaParam) {
-      try {
-        const body = (await request.json()) as Record<string, unknown>;
-        if (body && typeof body === 'object') {
-          if (typeof body.namaKelas === 'string') namaKelasParam = body.namaKelas;
-          if (typeof body.kelasId === 'string') kelasIdParam = body.kelasId;
-          if (typeof body.nama === 'string') namaParam = body.nama;
+    let body: Record<string, unknown> = {};
+    try {
+      const text = await request.text();
+      if (text) {
+        const parsed = JSON.parse(text);
+        if (parsed && typeof parsed === 'object') {
+          body = parsed as Record<string, unknown>;
         }
-      } catch {
-        // ignore JSON parse error
       }
+    } catch {
+      // Abaikan parse error jika payload dikirim via query params
     }
 
-    // 1. Tambah Siswa ke Kelas
+    const action =
+      url.searchParams.get('action') ||
+      (typeof body.action === 'string' ? body.action : null);
+
+    const namaKelasParam =
+      url.searchParams.get('namaKelas') ??
+      (typeof body.namaKelas === 'string' ? body.namaKelas : '');
+    const kelasIdParam =
+      url.searchParams.get('kelasId') ??
+      (typeof body.kelasId === 'string' ? body.kelasId : '');
+    const namaParam =
+      url.searchParams.get('nama') ??
+      (typeof body.nama === 'string' ? body.nama : '');
+    const siswaIdParam =
+      url.searchParams.get('siswaId') ??
+      url.searchParams.get('id') ??
+      (typeof body.siswaId === 'string' ? body.siswaId : '');
+
+    // 1. Tambah Siswa Baru ke Kelas (menghasilkan kode login 4 karakter unik)
     if (action === 'add-siswa') {
-      if (!kelasIdParam?.trim() || !namaParam?.trim()) {
-        return json({ error: 'kelasId dan nama wajib diisi.' }, 400);
+      const parsed = addSiswaSchema.safeParse({
+        kelasId: kelasIdParam,
+        nama: namaParam,
+      });
+      if (!parsed.success) {
+        return json(
+          { error: parsed.error.issues[0]?.message || 'kelasId dan nama siswa wajib diisi.' },
+          400
+        );
       }
 
-      const siswa = await addSiswa(kelasIdParam.trim(), namaParam.trim());
-      if (!siswa) return json({ error: 'Kelas tidak ditemukan.' }, 404);
-      return json({ siswa }, 201);
+      const kelas = await getKelasById(parsed.data.kelasId);
+      if (!kelas) {
+        return json({ error: 'Kelas tidak ditemukan.' }, 404);
+      }
+      if (kelas.guruId !== auth.guruId) {
+        return json({ error: 'Anda tidak memiliki izin mengelola kelas ini.' }, 403);
+      }
+
+      const siswa = await addSiswa(kelas.id, parsed.data.nama);
+      if (!siswa) {
+        return json({ error: 'Gagal menambahkan siswa ke kelas.' }, 500);
+      }
+      return json(
+        {
+          success: true,
+          siswa,
+          kodeKelas: kelas.kodeKelas,
+          namaKelas: kelas.namaKelas,
+        },
+        201
+      );
     }
 
-    // 2. Buat Kelas Baru
-    if (!namaKelasParam?.trim()) {
-      return json({ error: 'Nama kelas wajib diisi.' }, 400);
+    // 2. Nonaktifkan Siswa (tidak bisa login lagi, data historis tetap tersimpan)
+    if (action === 'deactivate-siswa') {
+      const parsed = manageSiswaSchema.safeParse({
+        kelasId: kelasIdParam,
+        siswaId: siswaIdParam,
+      });
+      if (!parsed.success) {
+        return json(
+          { error: parsed.error.issues[0]?.message || 'kelasId dan siswaId wajib diisi.' },
+          400
+        );
+      }
+
+      const result = await deactivateSiswa(
+        parsed.data.kelasId,
+        parsed.data.siswaId,
+        auth.guruId
+      );
+      if (!result.success) {
+        const status = result.error?.includes('izin') ? 403 : 404;
+        return json({ error: result.error || 'Gagal menonaktifkan siswa.' }, status);
+      }
+
+      return json({ success: true, siswa: result.siswa }, 200);
     }
 
-    const kelas = await createKelas(auth.guruId, namaKelasParam.trim());
+    // 3. Reset Progres Satu Siswa (bersihkan XP, modul, kuis, pengukuran & lencana siswa itu saja)
+    if (action === 'reset-siswa') {
+      const parsed = manageSiswaSchema.safeParse({
+        kelasId: kelasIdParam,
+        siswaId: siswaIdParam,
+      });
+      if (!parsed.success) {
+        return json(
+          { error: parsed.error.issues[0]?.message || 'kelasId dan siswaId wajib diisi.' },
+          400
+        );
+      }
+
+      const result = await resetSiswaProgress(
+        parsed.data.kelasId,
+        parsed.data.siswaId,
+        auth.guruId
+      );
+      if (!result.success) {
+        const status = result.error?.includes('izin') ? 403 : 404;
+        return json({ error: result.error || 'Gagal mereset progres siswa.' }, status);
+      }
+
+      return json({ success: true, siswa: result.siswa }, 200);
+    }
+
+    // 4. Buat Kelas Baru
+    const parsedKelas = createKelasSchema.safeParse({ namaKelas: namaKelasParam });
+    if (!parsedKelas.success) {
+      return json(
+        { error: parsedKelas.error.issues[0]?.message || 'Nama kelas wajib diisi.' },
+        400
+      );
+    }
+
+    const kelas = await createKelas(auth.guruId, parsedKelas.data.namaKelas);
     return json({ kelas }, 201);
   } catch (err: unknown) {
     console.error('[POST /api/kelas error]:', err);
@@ -96,7 +210,7 @@ export const POST: APIRoute = async ({ request, url, locals }) => {
   }
 };
 
-// ── DELETE: Hapus Kelas ATAU Hapus Siswa (Khusus Guru) ──
+// ── DELETE: Hapus Kelas Milik Guru ──
 export const DELETE: APIRoute = async ({ request, url, locals }) => {
   if (!isValidSameOriginRequest(request, url)) {
     return json({ error: 'Permintaan tidak diizinkan dari origin ini.' }, 403);
@@ -107,18 +221,16 @@ export const DELETE: APIRoute = async ({ request, url, locals }) => {
 
   try {
     const action = url.searchParams.get('action');
-    const id = url.searchParams.get('id')?.trim();
-
-    if (!id) return json({ error: 'ID wajib diisi.' }, 400);
-
-    // 1. Hapus Siswa
     if (action === 'del-siswa') {
-      const kelasId = url.searchParams.get('kelasId')?.trim() || '';
-      const ok = await deleteSiswa(kelasId, id);
-      return json({ success: ok }, ok ? 200 : 404);
+      return json(
+        { error: 'Penghapusan siswa permanen tidak diaktifkan. Gunakan fitur nonaktifkan siswa.' },
+        405
+      );
     }
 
-    // 2. Hapus Kelas
+    const id = url.searchParams.get('id')?.trim();
+    if (!id) return json({ error: 'ID kelas wajib diisi.' }, 400);
+
     const ok = await deleteKelas(id, auth.guruId);
     return json({ success: ok }, ok ? 200 : 404);
   } catch (err) {

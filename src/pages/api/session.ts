@@ -15,6 +15,7 @@ import {
   findSiswaByKodeAkses,
   getGuruAccountInfo,
   getKelasByKode,
+  isSiswaDeactivatedForLogin,
 } from '@/lib/app-store';
 import {
   buildClearSessionCookieHeader,
@@ -224,6 +225,13 @@ export const POST: APIRoute = async ({ request, url }) => {
 
     const result = await findSiswaByKodeAkses(kodeKelasUp, kodeAksesUp);
     if (!result) {
+      const deactivated = await isSiswaDeactivatedForLogin(kodeKelasUp, kodeAksesUp);
+      if (deactivated) {
+        return json(
+          { error: 'Akun siswa ini telah dinonaktifkan oleh guru. Hubungi gurumu untuk bantuan.' },
+          403
+        );
+      }
       return json({ error: 'Kode kelas atau kode siswa salah.' }, 404);
     }
 

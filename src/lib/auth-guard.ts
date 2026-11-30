@@ -23,7 +23,7 @@ const STUDENT_ONLY_PAGE_PREFIXES = [
 
 const SHARED_AUTH_PAGE_PREFIXES = ['/leaderboard'] as const;
 
-const TEACHER_API_PREFIXES = ['/api/kelas'] as const;
+const TEACHER_API_PREFIXES = ['/api/kelas', '/api/guru'] as const;
 
 const STUDENT_ONLY_API_PREFIXES = [
   '/api/progress',

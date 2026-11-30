@@ -4,13 +4,20 @@ import Card from '@/components/ui/Card.astro';
 import Badge from '@/components/ui/Badge.astro';
 import ProgressBar from '@/components/ui/ProgressBar.astro';
 import Button from '@/components/ui/Button.astro';
+import PiktogramCard from '@/components/ui/PiktogramCard.astro';
 import { OFFICIAL_MODULES } from '@/lib/api';
 import {
   computeModulProgress,
+  countMateriDibaca,
   getBadgesForSiswa,
   getKelasById,
   getSiswaById,
 } from '@/lib/app-store';
+
+const session = Astro.locals.session;
+if (!session || session.role !== 'guru') {
+  return Astro.redirect('/login-guru');
+}
 
 const { siswaId } = Astro.params;
 const siswa = siswaId ? await getSiswaById(siswaId) : null;
@@ -22,14 +29,54 @@ if (!siswa) {
 const kelas = await getKelasById(siswa.kelasId);
 const progressList = computeModulProgress(siswa);
 const modulSelesaiCount = progressList.filter((p) => p.status === 'selesai').length;
-const pengukuranTerakhir = siswa.pengukuranNapas[0]?.jumlahNapasPerMenit ?? null;
+const materiDibacaCount = countMateriDibaca(siswa);
+const riwayatPengukuran = siswa.pengukuranNapas;
+const pengukuranTerakhir = riwayatPengukuran[0]?.jumlahNapasPerMenit ?? null;
+const rataNapas =
+  riwayatPengukuran.length > 0
+    ? Math.round(
+        riwayatPengukuran.reduce((sum, item) => sum + item.jumlahNapasPerMenit, 0) /
+          riwayatPengukuran.length
+      )
+    : null;
 const badges = getBadgesForSiswa(siswa);
 const modulList = OFFICIAL_MODULES;
+
+// Ringkasan nilai kuis per modul (Modul 1–5)
+const kuisPerModul = modulList.map((modul) => {
+  const attempts = siswa.quizAttempts
+    .filter((a) => a.modulId === modul.id)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const bestScore =
+    attempts.length > 0 ? Math.max(...attempts.map((a) => a.skor)) : null;
+  const latestAttempt = attempts[0] ?? null;
+  return {
+    modul,
+    attemptsCount: attempts.length,
+    bestScore,
+    latestAttempt,
+  };
+});
+
+const bestQuizScores = kuisPerModul
+  .map((item) => item.bestScore)
+  .filter((score): score is number => score !== null);
+const rataRataKuis =
+  bestQuizScores.length > 0
+    ? Math.round(bestQuizScores.reduce((sum, s) => sum + s, 0) / bestQuizScores.length)
+    : null;
+
+const lastActiveText = siswa.lastActiveAt
+  ? new Date(siswa.lastActiveAt).toLocaleString('id-ID', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    })
+  : 'Belum pernah login';
 ---
 
 <LayoutGuru
   title={`Detail Siswa: ${siswa.nama} — Pulmo Edu`}
-  guruNama={kelas?.guruNama}
+  guruNama={session.nama || kelas?.guruNama}
   kelasNama={kelas?.namaKelas}
 >
   <div class="space-y-8 max-w-4xl">
@@ -46,16 +93,24 @@ const modulList = OFFICIAL_MODULES;
           {siswa.nama.charAt(0)}
         </div>
         <div>
-          <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text">{siswa.nama}</h1>
-          <div class="flex items-center gap-3 mt-1 flex-wrap">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text">{siswa.nama}</h1>
+            {siswa.status === 'aktif' && <Badge variant="success">Aktif</Badge>}
+            {siswa.status === 'belum-login' && <Badge variant="info">Belum Login</Badge>}
+            {siswa.status === 'nonaktif' && <Badge variant="error">Nonaktif</Badge>}
+          </div>
+          <div class="flex items-center gap-2.5 mt-1.5 flex-wrap">
             <span class="text-xs font-bold text-plm-warning bg-plm-warning/15 px-2.5 py-1 rounded-full">
               ⚡ {siswa.xpTotal} XP
             </span>
             <span class="text-xs font-bold text-plm-text-muted bg-plm-bg px-2.5 py-1 rounded-full border border-plm-accent-muted/20">
-              {siswa.streakCount > 0 ? `🔥 ${siswa.streakCount} Hari Streak` : '💤 Tidak ada streak'}
+              {siswa.streakCount > 0 ? `🔥 ${siswa.streakCount} Hari Streak` : '💤 Belum ada streak'}
             </span>
             <span class="text-xs font-mono text-plm-text-muted bg-plm-bg px-2.5 py-1 rounded-full border border-plm-accent-muted/20">
               Kode: {siswa.kodeAkses}
+            </span>
+            <span class="text-xs text-plm-text-muted">
+              Terakhir aktif: <strong class="text-plm-text">{lastActiveText}</strong>
             </span>
           </div>
         </div>
@@ -66,49 +121,130 @@ const modulList = OFFICIAL_MODULES;
     </div>
 
     <!-- Statistik Cepat -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
-      <Card variant="surface" class="text-center p-5 space-y-1">
-        <span class="text-3xl block">📚</span>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <Card variant="surface" class="text-center p-4 space-y-1">
+        <span class="text-2xl block">📚</span>
         <span class="text-2xl font-bold font-mono text-plm-accent block">{modulSelesaiCount}/5</span>
-        <span class="text-[11px] text-plm-text-muted block">Modul Selesai</span>
+        <span class="text-[11px] text-plm-text-muted block">Modul Selesai ({materiDibacaCount} topik)</span>
       </Card>
-      <Card variant="surface" class="text-center p-5 space-y-1">
-        <span class="text-3xl block">🔥</span>
-        <span class="text-2xl font-bold font-mono text-plm-warning block">{siswa.streakCount}</span>
-        <span class="text-[11px] text-plm-text-muted block">Hari Streak</span>
-      </Card>
-      <Card variant="surface" class="text-center p-5 space-y-1 col-span-2 sm:col-span-1">
-        <span class="text-3xl block">💨</span>
+      <Card variant="surface" class="text-center p-4 space-y-1">
+        <span class="text-2xl block">📝</span>
         <span class="text-2xl font-bold font-mono text-plm-text block">
-          {pengukuranTerakhir ?? '—'}
+          {rataRataKuis !== null ? rataRataKuis : '—'}
         </span>
-        <span class="text-[11px] text-plm-text-muted block">Napas/Menit Terakhir</span>
+        <span class="text-[11px] text-plm-text-muted block">Rata-rata Nilai Kuis</span>
+      </Card>
+      <Card variant="surface" class="text-center p-4 space-y-1">
+        <span class="text-2xl block">🫁</span>
+        <span class="text-2xl font-bold font-mono text-plm-success block">
+          {riwayatPengukuran.length}x
+        </span>
+        <span class="text-[11px] text-plm-text-muted block">
+          Pengukuran Napas {pengukuranTerakhir !== null ? `(terakhir ${pengukuranTerakhir})` : ''}
+        </span>
+      </Card>
+      <Card variant="surface" class="text-center p-4 space-y-1">
+        <span class="text-2xl block">🏅</span>
+        <span class="text-2xl font-bold font-mono text-plm-warning block">{badges.length}</span>
+        <span class="text-[11px] text-plm-text-muted block">Lencana Diperoleh</span>
+      </Card>
+    </div>
+
+    <!-- Nilai Kuis per Modul -->
+    <div class="space-y-4">
+      <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
+        <span>📝</span> Nilai Kuis per Modul
+      </h2>
+      <Card variant="surface" class="overflow-hidden p-0">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-plm-accent-muted/20 bg-plm-bg">
+                <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">Modul</th>
+                <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">Skor Terbaik</th>
+                <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">Percobaan</th>
+                <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">Terakhir Dikerjakan</th>
+                <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {kuisPerModul.map((item) => (
+                <tr class="border-b border-plm-accent-muted/10 last:border-b-0">
+                  <td class="py-3 px-4">
+                    <div class="flex items-center gap-2">
+                      <span class="text-lg">{item.modul.icon}</span>
+                      <div>
+                        <span class="font-semibold text-plm-text block">Modul {item.modul.id}: {item.modul.judul}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-3 px-4 font-mono font-bold text-base">
+                    {item.bestScore !== null ? (
+                      <span class={item.bestScore >= 80 ? 'text-plm-success' : 'text-plm-warning'}>
+                        {item.bestScore}/100
+                      </span>
+                    ) : (
+                      <span class="text-plm-text-muted">—</span>
+                    )}
+                  </td>
+                  <td class="py-3 px-4 font-mono text-xs text-plm-text-muted">
+                    {item.attemptsCount > 0 ? `${item.attemptsCount}x` : '0x'}
+                  </td>
+                  <td class="py-3 px-4 text-xs text-plm-text-muted">
+                    {item.latestAttempt ? (
+                      <span>
+                        {new Date(item.latestAttempt.createdAt).toLocaleString('id-ID', {
+                          dateStyle: 'medium',
+                          timeStyle: 'short',
+                        })}
+                        {' '}· {item.latestAttempt.durasiDetik} dtk
+                      </span>
+                    ) : (
+                      'Belum dikerjakan'
+                    )}
+                  </td>
+                  <td class="py-3 px-4">
+                    {item.bestScore !== null ? (
+                      item.bestScore >= 80 ? (
+                        <Badge variant="success">Tuntas ✓</Badge>
+                      ) : (
+                        <Badge variant="warning">Perlu Latihan</Badge>
+                      )
+                    ) : (
+                      <Badge variant="info">Belum</Badge>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Card>
     </div>
 
     <!-- Progres Per Modul -->
     <div class="space-y-4">
       <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
-        <span>📋</span> Progres Per Modul
+        <span>📋</span> Progres Modul &amp; Topik
       </h2>
       <div class="space-y-3">
         {modulList.map((modul) => {
           const prog = progressList.find((p) => p.modulId === modul.id);
           const status = prog?.status || 'belum';
+          const topicsDone = siswa.completedTopics[modul.id]?.length ?? 0;
           return (
             <Card variant="surface" class="flex items-center gap-4">
               <span class="text-2xl shrink-0">{modul.icon}</span>
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2 mb-1 flex-wrap">
-                  <span class="text-sm font-bold text-plm-text">{modul.judul}</span>
+                  <span class="text-sm font-bold text-plm-text">Modul {modul.id}: {modul.judul}</span>
                   {status === 'selesai' && <Badge variant="success">Selesai ✓</Badge>}
                   {status === 'berlangsung' && <Badge variant="accent">Berlangsung</Badge>}
                   {status === 'belum' && <Badge variant="info">Belum</Badge>}
-                  {typeof prog?.skorRataRata === 'number' && (
-                    <span class="text-[11px] font-mono text-plm-accent ml-auto">
-                      Skor Kuis Terbaik: {prog.skorRataRata}
-                    </span>
-                  )}
+                  <span class="text-[11px] font-mono text-plm-text-muted ml-auto">
+                    Topik dibaca: {topicsDone}/{modul.jumlahMateri}
+                    {typeof prog?.skorRataRata === 'number' && ` · Kuis: ${prog.skorRataRata}`}
+                  </span>
                 </div>
                 <ProgressBar
                   value={status === 'selesai' ? 100 : status === 'berlangsung' ? 50 : 0}
@@ -121,22 +257,71 @@ const modulList = OFFICIAL_MODULES;
       </div>
     </div>
 
-    <!-- Lencana Siswa -->
-    {badges.length > 0 && (
-      <div class="space-y-3">
-        <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
-          <span>🏅</span> Lencana Diperoleh ({badges.length})
-        </h2>
-        <div class="flex flex-wrap gap-2">
-          {badges.map((badge) => (
-            <span class="inline-flex items-center gap-2 bg-plm-surface border border-plm-warning/40 px-3 py-2 rounded-xl text-xs font-bold text-plm-text">
-              <span>{badge.iconUrl}</span>
-              <span>{badge.nama}</span>
-            </span>
+    <!-- Riwayat Pengukuran Napas (dari pulmoedu_pengukuran) -->
+    <div class="space-y-4">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
+            <span>🫁</span> Riwayat Pengukuran Napas
+          </h2>
+          <p class="text-xs text-plm-text-muted mt-0.5">
+            Catatan pengukuran laju napas siswa dari Buku Piktogram.
+            {rataNapas !== null && ` Rata-rata: ${rataNapas} napas/menit.`}
+          </p>
+        </div>
+        <a href="/guru/pengukuran" class="text-xs font-bold text-plm-accent hover:underline">
+          Lihat Rekap Seluruh Kelas ➔
+        </a>
+      </div>
+
+      {riwayatPengukuran.length > 0 ? (
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {riwayatPengukuran.map((item) => (
+            <PiktogramCard
+              jumlahNapasPerMenit={item.jumlahNapasPerMenit}
+              kondisi={item.kondisi}
+              metodeInput={item.metodeInput}
+              createdAt={item.createdAt}
+            />
           ))}
         </div>
-      </div>
-    )}
+      ) : (
+        <Card variant="surface" class="text-center py-8 space-y-1.5">
+          <span class="text-4xl block">🫁</span>
+          <p class="text-sm font-semibold text-plm-text">Belum ada catatan pengukuran napas</p>
+          <p class="text-xs text-plm-text-muted">
+            Hasil pengukuran laju napas siswa akan otomatis tampil di sini setelah siswa melakukan pengukuran di Modul 3.
+          </p>
+        </Card>
+      )}
+    </div>
+
+    <!-- Lencana Siswa -->
+    <div class="space-y-3">
+      <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
+        <span>🏅</span> Lencana yang Diperoleh ({badges.length})
+      </h2>
+      {badges.length > 0 ? (
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {badges.map((badge) => (
+            <Card variant="surface" class="flex items-start gap-3 border border-plm-warning/30 p-4">
+              <div class="w-12 h-12 rounded-xl bg-plm-warning/15 border border-plm-warning/30 flex items-center justify-center text-2xl shrink-0">
+                {badge.iconUrl}
+              </div>
+              <div class="min-w-0">
+                <h3 class="text-sm font-bold font-display text-plm-text">{badge.nama}</h3>
+                <p class="text-xs text-plm-text-muted mt-0.5 leading-relaxed">{badge.deskripsi}</p>
+                <span class="text-[11px] font-semibold text-plm-accent mt-1 block">{badge.kriteria}</span>
+              </div>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <Card variant="surface" class="text-center py-6 text-sm text-plm-text-muted">
+          Siswa ini belum membuka lencana apa pun.
+        </Card>
+      )}
+    </div>
 
     <!-- Refleksi Proyek STEM (jika sudah dikumpulkan) -->
     {siswa.proyekAkhir && (

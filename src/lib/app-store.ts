@@ -44,7 +44,8 @@ export interface SiswaRecord {
   xpTotal: number;
   streakCount: number;
   lastActiveAt: string | null;
-  status: 'aktif' | 'belum-login';
+  status: 'aktif' | 'belum-login' | 'nonaktif';
+  isActive: boolean;
   completedTopics: Record<string, string[]>; // modulId -> list of topicId
   quizAttempts: QuizAttempt[];
   quizBestXpByModul: Record<string, number>; // idempotensi XP kuis per modul
@@ -68,6 +69,11 @@ export interface SiswaDemo {
   id: string;
   nama: string;
   kodeAkses: string;
+  status?: 'aktif' | 'belum-login' | 'nonaktif';
+  isActive?: boolean;
+  xpTotal?: number;
+  modulSelesai?: number;
+  jumlahPengukuran?: number;
 }
 
 export interface KelasDemo {
@@ -87,23 +93,83 @@ export interface LeaderboardItem {
   modulSelesai: number;
 }
 
+export interface KelasSummaryRow {
+  id: string;
+  nama: string;
+  kodeAkses: string;
+  xpTotal: number;
+  modulSelesai: number;
+  streak: number;
+  status: 'aktif' | 'belum-login' | 'nonaktif';
+  isActive: boolean;
+  lastActiveAt: string | null;
+  rataKuis: number | null;
+  jumlahKuis: number;
+  jumlahPengukuran: number;
+  pengukuranTerakhir: number | null;
+  rataNapas: number | null;
+}
+
+export interface PerluPerhatianItem {
+  id: string;
+  nama: string;
+  kodeAkses: string;
+  status: 'aktif' | 'belum-login';
+  lastActiveAt: string | null;
+  xpTotal: number;
+  modulSelesai: number;
+  alasan: string;
+  prioritas: 'tinggi' | 'sedang';
+}
+
 export interface KelasSummary {
   kelas: KelasRecord;
   totalSiswa: number;
   siswaAktif: number;
+  siswaNonaktif: number;
   rataModulSelesai: string;
   rataXP: number;
-  siswaRows: Array<{
-    id: string;
-    nama: string;
-    kodeAkses: string;
-    xpTotal: number;
-    modulSelesai: number;
-    streak: number;
-    status: 'aktif' | 'belum-login';
-    pengukuranTerakhir: number | null;
-  }>;
+  siswaRows: KelasSummaryRow[];
+  perluPerhatian: PerluPerhatianItem[];
   modulCompletionCounts: Record<ModulId, number>;
+}
+
+export interface PengukuranKelasItem {
+  id: string;
+  siswaId: string;
+  siswaNama: string;
+  kelasId: string;
+  kondisi: PengukuranNapas['kondisi'];
+  jumlahNapasPerMenit: number;
+  metodeInput: 'manual';
+  createdAt: string;
+}
+
+export interface PengukuranPerSiswaSummary {
+  siswaId: string;
+  nama: string;
+  status: 'aktif' | 'belum-login' | 'nonaktif';
+  jumlahPengukuran: number;
+  lajuTerakhir: number | null;
+  kondisiTerakhir: PengukuranNapas['kondisi'] | null;
+  tanggalTerakhir: string | null;
+  rataRataNapas: number | null;
+}
+
+export interface KelasPengukuranRecap {
+  kelas: KelasRecord;
+  totalSiswa: number;
+  siswaSudahMengukur: number;
+  totalPengukuran: number;
+  rataKelasNapasPerMenit: number | null;
+  distribusiKategori: {
+    lambat: number;
+    normal: number;
+    cepat: number;
+  };
+  rataPerKondisi: Record<PengukuranNapas['kondisi'], { jumlah: number; rataRata: number | null }>;
+  perSiswa: PengukuranPerSiswaSummary[];
+  semuaPengukuran: PengukuranKelasItem[];
 }
 
 /**
@@ -253,6 +319,7 @@ function createInitialState(): AppStoreState {
       streakCount: 4,
       lastActiveAt: new Date(now - 1000 * 60 * 30).toISOString(),
       status: 'aktif',
+      isActive: true,
       completedTopics: {
         '1': ['organ-pernapasan'],
       },
@@ -303,6 +370,7 @@ function createInitialState(): AppStoreState {
       streakCount: 2,
       lastActiveAt: new Date(now - 1000 * 60 * 60 * 3).toISOString(),
       status: 'aktif',
+      isActive: true,
       completedTopics: {},
       quizAttempts: [],
       quizBestXpByModul: {},
@@ -321,6 +389,7 @@ function createInitialState(): AppStoreState {
       streakCount: 7,
       lastActiveAt: new Date(now - 1000 * 60 * 45).toISOString(),
       status: 'aktif',
+      isActive: true,
       completedTopics: {
         '1': ['organ-pernapasan'],
         '2': ['proses-inspirasi-ekspirasi'],
@@ -357,6 +426,7 @@ function createInitialState(): AppStoreState {
       streakCount: 0,
       lastActiveAt: null,
       status: 'belum-login',
+      isActive: true,
       completedTopics: {},
       quizAttempts: [],
       quizBestXpByModul: {},
@@ -375,6 +445,7 @@ function createInitialState(): AppStoreState {
       streakCount: 9,
       lastActiveAt: new Date(now - 1000 * 60 * 15).toISOString(),
       status: 'aktif',
+      isActive: true,
       completedTopics: {
         '1': ['organ-pernapasan'],
         '2': ['proses-inspirasi-ekspirasi'],
@@ -496,6 +567,7 @@ function serializeSiswaForFirestore(siswa: SiswaRecord): Record<string, unknown>
     streakCount: siswa.streakCount,
     lastActiveAt: siswa.lastActiveAt ?? null,
     status: siswa.status,
+    isActive: siswa.isActive !== false && siswa.status !== 'nonaktif',
     completedTopics: siswa.completedTopics,
     quizAttempts: siswa.quizAttempts,
     quizBestXpByModul: siswa.quizBestXpByModul,
@@ -562,7 +634,13 @@ function deserializeSiswaFromFirestore(
         ? data.streakCount
         : 0,
     lastActiveAt: typeof data.lastActiveAt === 'string' ? data.lastActiveAt : null,
-    status: data.status === 'aktif' ? 'aktif' : 'belum-login',
+    status:
+      data.isActive === false || data.status === 'nonaktif'
+        ? 'nonaktif'
+        : data.status === 'aktif'
+          ? 'aktif'
+          : 'belum-login',
+    isActive: data.isActive !== false && data.status !== 'nonaktif',
     completedTopics,
     quizAttempts: Array.isArray(data.quizAttempts) ? (data.quizAttempts as QuizAttempt[]) : [],
     quizBestXpByModul,
@@ -973,6 +1051,88 @@ function buildLeaderboardFromSiswaList(siswaList: SiswaRecord[]): LeaderboardIte
     .sort((a, b) => b.xpTotal - a.xpTotal || b.modulSelesai - a.modulSelesai);
 }
 
+function computeRataKuisSiswa(siswa: SiswaRecord): number | null {
+  if (siswa.quizAttempts.length === 0) return null;
+  // Rata-rata skor terbaik per modul yang pernah dikerjakan
+  const bestByModul = new Map<string, number>();
+  for (const attempt of siswa.quizAttempts) {
+    const prev = bestByModul.get(attempt.modulId);
+    if (prev === undefined || attempt.skor > prev) {
+      bestByModul.set(attempt.modulId, attempt.skor);
+    }
+  }
+  const scores = [...bestByModul.values()];
+  if (scores.length === 0) return null;
+  return Math.round(scores.reduce((sum, s) => sum + s, 0) / scores.length);
+}
+
+function computeRataNapasSiswa(siswa: SiswaRecord): number | null {
+  if (siswa.pengukuranNapas.length === 0) return null;
+  const total = siswa.pengukuranNapas.reduce((sum, p) => sum + p.jumlahNapasPerMenit, 0);
+  return Math.round(total / siswa.pengukuranNapas.length);
+}
+
+function formatInactivityReason(lastActiveAt: string | null, status: 'aktif' | 'belum-login'): string {
+  if (status === 'belum-login' || !lastActiveAt) {
+    return 'Belum pernah login';
+  }
+  const diffMs = Math.max(0, Date.now() - new Date(lastActiveAt).getTime());
+  const diffMinutes = Math.floor(diffMs / (1000 * 60));
+  if (diffMinutes < 60) {
+    return diffMinutes <= 1 ? 'Aktif baru saja' : `Tidak aktif ${diffMinutes} menit lalu`;
+  }
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) {
+    return `Tidak aktif ${diffHours} jam lalu`;
+  }
+  const diffDays = Math.floor(diffHours / 24);
+  return `Tidak aktif ${diffDays} hari lalu`;
+}
+
+function buildPerluPerhatian(rows: KelasSummaryRow[]): PerluPerhatianItem[] {
+  const activeCandidates = rows.filter(
+    (r): r is KelasSummaryRow & { status: 'aktif' | 'belum-login' } =>
+      r.isActive && r.status !== 'nonaktif'
+  );
+
+  // Prioritaskan siswa yang belum pernah login, lalu urutkan dari yang paling lama tidak aktif
+  const sorted = [...activeCandidates].sort((a, b) => {
+    const aNever = a.status === 'belum-login' || !a.lastActiveAt;
+    const bNever = b.status === 'belum-login' || !b.lastActiveAt;
+    if (aNever && !bNever) return -1;
+    if (!aNever && bNever) return 1;
+    if (aNever && bNever) return a.nama.localeCompare(b.nama, 'id');
+
+    const aTime = new Date(a.lastActiveAt!).getTime();
+    const bTime = new Date(b.lastActiveAt!).getTime();
+    return aTime - bTime;
+  });
+
+  // Tampilkan semua siswa belum login + minimal 2 siswa paling lama tidak aktif (maksimal 5)
+  const neverLoggedIn = sorted.filter((r) => r.status === 'belum-login' || !r.lastActiveAt);
+  const longestInactive = sorted.filter((r) => r.status === 'aktif' && Boolean(r.lastActiveAt));
+
+  const selected: Array<KelasSummaryRow & { status: 'aktif' | 'belum-login' }> = [
+    ...neverLoggedIn,
+    ...longestInactive.slice(0, Math.max(2, 4 - neverLoggedIn.length)),
+  ].slice(0, 5);
+
+  return selected.map((r) => {
+    const never = r.status === 'belum-login' || !r.lastActiveAt;
+    return {
+      id: r.id,
+      nama: r.nama,
+      kodeAkses: r.kodeAkses,
+      status: r.status,
+      lastActiveAt: r.lastActiveAt,
+      xpTotal: r.xpTotal,
+      modulSelesai: r.modulSelesai,
+      alasan: formatInactivityReason(r.lastActiveAt, r.status),
+      prioritas: never ? 'tinggi' : 'sedang',
+    };
+  });
+}
+
 function buildKelasSummary(kelas: KelasRecord, siswaList: SiswaRecord[]): KelasSummary {
   const modulCompletionCounts: Record<ModulId, number> = {
     '1': 0,
@@ -982,7 +1142,7 @@ function buildKelasSummary(kelas: KelasRecord, siswaList: SiswaRecord[]): KelasS
     '5': 0,
   };
 
-  const siswaRows = siswaList.map((s) => {
+  const siswaRows: KelasSummaryRow[] = siswaList.map((s) => {
     const progress = computeModulProgress(s);
     for (const p of progress) {
       if (p.status === 'selesai') {
@@ -1000,12 +1160,19 @@ function buildKelasSummary(kelas: KelasRecord, siswaList: SiswaRecord[]): KelasS
       modulSelesai,
       streak: s.streakCount,
       status: s.status,
+      isActive: s.isActive !== false && s.status !== 'nonaktif',
+      lastActiveAt: s.lastActiveAt,
+      rataKuis: computeRataKuisSiswa(s),
+      jumlahKuis: s.quizAttempts.length,
+      jumlahPengukuran: s.pengukuranNapas.length,
       pengukuranTerakhir: latestMeasurement,
+      rataNapas: computeRataNapasSiswa(s),
     };
   });
 
   const totalSiswa = siswaRows.length;
   const siswaAktif = siswaRows.filter((r) => r.status === 'aktif').length;
+  const siswaNonaktif = siswaRows.filter((r) => !r.isActive || r.status === 'nonaktif').length;
   const rataModulSelesai =
     totalSiswa > 0
       ? (siswaRows.reduce((sum, r) => sum + r.modulSelesai, 0) / totalSiswa).toFixed(1)
@@ -1019,10 +1186,124 @@ function buildKelasSummary(kelas: KelasRecord, siswaList: SiswaRecord[]): KelasS
     kelas,
     totalSiswa,
     siswaAktif,
+    siswaNonaktif,
     rataModulSelesai,
     rataXP,
     siswaRows,
+    perluPerhatian: buildPerluPerhatian(siswaRows),
     modulCompletionCounts,
+  };
+}
+
+function buildKelasPengukuranRecap(
+  kelas: KelasRecord,
+  siswaList: SiswaRecord[]
+): KelasPengukuranRecap {
+  const semuaPengukuran: PengukuranKelasItem[] = [];
+  const perSiswa: PengukuranPerSiswaSummary[] = siswaList.map((s) => {
+    const entries = sortPengukuranNewestFirst(s.pengukuranNapas);
+    for (const e of entries) {
+      semuaPengukuran.push({
+        id: e.id,
+        siswaId: s.id,
+        siswaNama: s.nama,
+        kelasId: e.kelasId || kelas.id,
+        kondisi: e.kondisi,
+        jumlahNapasPerMenit: e.jumlahNapasPerMenit,
+        metodeInput: e.metodeInput,
+        createdAt: e.createdAt,
+      });
+    }
+
+    const latest = entries[0] ?? null;
+    const avg =
+      entries.length > 0
+        ? Math.round(
+            entries.reduce((sum, item) => sum + item.jumlahNapasPerMenit, 0) / entries.length
+          )
+        : null;
+
+    return {
+      siswaId: s.id,
+      nama: s.nama,
+      status: s.status,
+      jumlahPengukuran: entries.length,
+      lajuTerakhir: latest ? latest.jumlahNapasPerMenit : null,
+      kondisiTerakhir: latest ? latest.kondisi : null,
+      tanggalTerakhir: latest ? latest.createdAt : null,
+      rataRataNapas: avg,
+    };
+  });
+
+  semuaPengukuran.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  const totalPengukuran = semuaPengukuran.length;
+  const siswaSudahMengukur = perSiswa.filter((p) => p.jumlahPengukuran > 0).length;
+  const rataKelasNapasPerMenit =
+    totalPengukuran > 0
+      ? Math.round(
+          semuaPengukuran.reduce((sum, item) => sum + item.jumlahNapasPerMenit, 0) /
+            totalPengukuran
+        )
+      : null;
+
+  const distribusiKategori = { lambat: 0, normal: 0, cepat: 0 };
+  const kondisiBuckets: Record<PengukuranNapas['kondisi'], number[]> = {
+    istirahat: [],
+    'setelah-aktivitas': [],
+    'tarik-napas-dalam': [],
+  };
+
+  for (const item of semuaPengukuran) {
+    if (item.jumlahNapasPerMenit < 12) distribusiKategori.lambat += 1;
+    else if (item.jumlahNapasPerMenit <= 20) distribusiKategori.normal += 1;
+    else distribusiKategori.cepat += 1;
+
+    kondisiBuckets[item.kondisi].push(item.jumlahNapasPerMenit);
+  }
+
+  const rataPerKondisi = {
+    istirahat: {
+      jumlah: kondisiBuckets.istirahat.length,
+      rataRata:
+        kondisiBuckets.istirahat.length > 0
+          ? Math.round(
+              kondisiBuckets.istirahat.reduce((s, n) => s + n, 0) / kondisiBuckets.istirahat.length
+            )
+          : null,
+    },
+    'setelah-aktivitas': {
+      jumlah: kondisiBuckets['setelah-aktivitas'].length,
+      rataRata:
+        kondisiBuckets['setelah-aktivitas'].length > 0
+          ? Math.round(
+              kondisiBuckets['setelah-aktivitas'].reduce((s, n) => s + n, 0) /
+                kondisiBuckets['setelah-aktivitas'].length
+            )
+          : null,
+    },
+    'tarik-napas-dalam': {
+      jumlah: kondisiBuckets['tarik-napas-dalam'].length,
+      rataRata:
+        kondisiBuckets['tarik-napas-dalam'].length > 0
+          ? Math.round(
+              kondisiBuckets['tarik-napas-dalam'].reduce((s, n) => s + n, 0) /
+                kondisiBuckets['tarik-napas-dalam'].length
+            )
+          : null,
+    },
+  };
+
+  return {
+    kelas,
+    totalSiswa: siswaList.length,
+    siswaSudahMengukur,
+    totalPengukuran,
+    rataKelasNapasPerMenit,
+    distribusiKategori,
+    rataPerKondisi,
+    perSiswa,
+    semuaPengukuran,
   };
 }
 
@@ -1094,11 +1375,19 @@ export async function resolveActiveSiswa(
   const db = getActiveFirestore();
   if (db) {
     await ensureFirestoreSeeded(db);
-    return loadSiswaDocFromFirestore(db, siswaId, true);
+    const found = await loadSiswaDocFromFirestore(db, siswaId, true);
+    if (!found || !found.isActive || found.status === 'nonaktif') {
+      return null;
+    }
+    return found;
   }
 
   const store = getMemoryStore();
-  return store.siswaMap.get(siswaId) ?? null;
+  const found = store.siswaMap.get(siswaId) ?? null;
+  if (!found || !found.isActive || found.status === 'nonaktif') {
+    return null;
+  }
+  return found;
 }
 
 export async function getKelasById(kelasId: string): Promise<KelasRecord | null> {
@@ -1114,12 +1403,25 @@ export async function getKelasById(kelasId: string): Promise<KelasRecord | null>
   return getMemoryStore().kelasMap.get(kelasId) ?? null;
 }
 
+function toSiswaDemo(s: SiswaRecord): SiswaDemo {
+  return {
+    id: s.id,
+    nama: s.nama,
+    kodeAkses: s.kodeAkses,
+    status: s.status,
+    isActive: s.isActive !== false && s.status !== 'nonaktif',
+    xpTotal: s.xpTotal,
+    modulSelesai: countModulSelesai(s),
+    jumlahPengukuran: s.pengukuranNapas.length,
+  };
+}
+
 function toKelasDemoFromMemory(kelas: KelasRecord): KelasDemo {
   const store = getMemoryStore();
   const siswaList: SiswaDemo[] = kelas.siswaIds
     .map((id) => store.siswaMap.get(id))
     .filter((s): s is SiswaRecord => Boolean(s))
-    .map((s) => ({ id: s.id, nama: s.nama, kodeAkses: s.kodeAkses }));
+    .map(toSiswaDemo);
 
   return {
     id: kelas.id,
@@ -1131,13 +1433,21 @@ function toKelasDemoFromMemory(kelas: KelasRecord): KelasDemo {
 }
 
 async function toKelasDemoFromFirestore(db: FirestoreLike, kelas: KelasRecord): Promise<KelasDemo> {
-  const siswaSnap = await db
-    .collection(FIRESTORE_COLLECTIONS.SISWA)
-    .where('kelasId', '==', kelas.id)
-    .get();
+  const [siswaSnap, pengukuranSnap] = await Promise.all([
+    db.collection(FIRESTORE_COLLECTIONS.SISWA).where('kelasId', '==', kelas.id).get(),
+    db.collection(FIRESTORE_COLLECTIONS.PENGUKURAN).where('kelasId', '==', kelas.id).get(),
+  ]);
+
+  const pengukuranBySiswa = new Map<string, PengukuranNapas[]>();
+  for (const doc of pengukuranSnap.docs) {
+    const entry = deserializePengukuranFromFirestore(doc.id, doc.data());
+    const list = pengukuranBySiswa.get(entry.siswaId) ?? [];
+    list.push(entry);
+    pengukuranBySiswa.set(entry.siswaId, list);
+  }
 
   const siswaRecords = siswaSnap.docs.map((doc) =>
-    deserializeSiswaFromFirestore(doc.id, doc.data())
+    deserializeSiswaFromFirestore(doc.id, doc.data(), pengukuranBySiswa.get(doc.id) ?? [])
   );
   const ordered = orderSiswaByKelasIds(kelas, siswaRecords);
 
@@ -1146,11 +1456,7 @@ async function toKelasDemoFromFirestore(db: FirestoreLike, kelas: KelasRecord): 
     namaKelas: kelas.namaKelas,
     kodeKelas: kelas.kodeKelas,
     guruId: kelas.guruId,
-    siswaList: ordered.map((s) => ({
-      id: s.id,
-      nama: s.nama,
-      kodeAkses: s.kodeAkses,
-    })),
+    siswaList: ordered.map(toSiswaDemo),
   };
 }
 
@@ -1304,6 +1610,7 @@ export async function addSiswa(kelasId: string, nama: string): Promise<SiswaDemo
       streakCount: 0,
       lastActiveAt: null,
       status: 'belum-login',
+      isActive: true,
       completedTopics: {},
       quizAttempts: [],
       quizBestXpByModul: {},
@@ -1323,7 +1630,7 @@ export async function addSiswa(kelasId: string, nama: string): Promise<SiswaDemo
       kelasRef.set(serializeKelasForFirestore(kelas)),
     ]);
 
-    return { id: siswa.id, nama: siswa.nama, kodeAkses: siswa.kodeAkses };
+    return toSiswaDemo(siswa);
   }
 
   const store = getMemoryStore();
@@ -1350,6 +1657,7 @@ export async function addSiswa(kelasId: string, nama: string): Promise<SiswaDemo
     streakCount: 0,
     lastActiveAt: null,
     status: 'belum-login',
+    isActive: true,
     completedTopics: {},
     quizAttempts: [],
     quizBestXpByModul: {},
@@ -1361,7 +1669,141 @@ export async function addSiswa(kelasId: string, nama: string): Promise<SiswaDemo
   };
   store.siswaMap.set(id, siswa);
   kelas.siswaIds.push(id);
-  return { id: siswa.id, nama: siswa.nama, kodeAkses: siswa.kodeAkses };
+  return toSiswaDemo(siswa);
+}
+
+/**
+ * Menonaktifkan satu siswa tanpa menghapus riwayat data belajarnya.
+ * Siswa yang dinonaktifkan tidak dapat login kembali sampai diaktifkan ulang.
+ */
+export async function deactivateSiswa(
+  kelasId: string,
+  siswaId: string,
+  guruId: string
+): Promise<{ success: boolean; siswa?: SiswaDemo; error?: string }> {
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    if (!isValidDocId(kelasId) || !isValidDocId(siswaId)) {
+      return { success: false, error: 'ID kelas atau siswa tidak valid.' };
+    }
+
+    const kelasSnap = await db.collection(FIRESTORE_COLLECTIONS.KELAS).doc(kelasId).get();
+    if (!kelasSnap.exists) return { success: false, error: 'Kelas tidak ditemukan.' };
+    const kelas = deserializeKelasFromFirestore(kelasSnap.id, kelasSnap.data() ?? {});
+    if (kelas.guruId !== guruId) {
+      return { success: false, error: 'Anda tidak memiliki izin mengelola kelas ini.' };
+    }
+
+    const siswa = await loadSiswaDocFromFirestore(db, siswaId, true);
+    if (!siswa || siswa.kelasId !== kelas.id) {
+      return { success: false, error: 'Siswa tidak ditemukan di kelas ini.' };
+    }
+
+    siswa.isActive = false;
+    siswa.status = 'nonaktif';
+
+    await db
+      .collection(FIRESTORE_COLLECTIONS.SISWA)
+      .doc(siswa.id)
+      .set(serializeSiswaForFirestore(siswa));
+
+    return { success: true, siswa: toSiswaDemo(siswa) };
+  }
+
+  const store = getMemoryStore();
+  const kelas = store.kelasMap.get(kelasId);
+  if (!kelas) return { success: false, error: 'Kelas tidak ditemukan.' };
+  if (kelas.guruId !== guruId) {
+    return { success: false, error: 'Anda tidak memiliki izin mengelola kelas ini.' };
+  }
+
+  const siswa = store.siswaMap.get(siswaId);
+  if (!siswa || siswa.kelasId !== kelas.id) {
+    return { success: false, error: 'Siswa tidak ditemukan di kelas ini.' };
+  }
+
+  siswa.isActive = false;
+  siswa.status = 'nonaktif';
+  return { success: true, siswa: toSiswaDemo(siswa) };
+}
+
+/**
+ * Mereset seluruh progres belajar satu siswa saja (XP, streak, topik selesai,
+ * nilai kuis, pengukuran napas, proyek akhir, dan lencana). Data siswa lain
+ * di kelas tidak tersentuh.
+ */
+export async function resetSiswaProgress(
+  kelasId: string,
+  siswaId: string,
+  guruId: string
+): Promise<{ success: boolean; siswa?: SiswaDemo; error?: string }> {
+  const applyReset = (siswa: SiswaRecord): void => {
+    siswa.xpTotal = 0;
+    siswa.streakCount = 0;
+    siswa.lastActiveAt = null;
+    siswa.status = siswa.isActive ? 'belum-login' : 'nonaktif';
+    siswa.completedTopics = {};
+    siswa.quizAttempts = [];
+    siswa.quizBestXpByModul = {};
+    siswa.pengukuranNapas = [];
+    siswa.pengukuranRewardedKondisi = [];
+    siswa.proyekAkhir = null;
+    siswa.proyekAkhirRewarded = false;
+    siswa.badgeIds = [];
+  };
+
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    if (!isValidDocId(kelasId) || !isValidDocId(siswaId)) {
+      return { success: false, error: 'ID kelas atau siswa tidak valid.' };
+    }
+
+    const kelasSnap = await db.collection(FIRESTORE_COLLECTIONS.KELAS).doc(kelasId).get();
+    if (!kelasSnap.exists) return { success: false, error: 'Kelas tidak ditemukan.' };
+    const kelas = deserializeKelasFromFirestore(kelasSnap.id, kelasSnap.data() ?? {});
+    if (kelas.guruId !== guruId) {
+      return { success: false, error: 'Anda tidak memiliki izin mengelola kelas ini.' };
+    }
+
+    const siswa = await loadSiswaDocFromFirestore(db, siswaId, false);
+    if (!siswa || siswa.kelasId !== kelas.id) {
+      return { success: false, error: 'Siswa tidak ditemukan di kelas ini.' };
+    }
+
+    applyReset(siswa);
+
+    const pengukuranSnap = await db
+      .collection(FIRESTORE_COLLECTIONS.PENGUKURAN)
+      .where('siswaId', '==', siswa.id)
+      .get();
+
+    await Promise.all([
+      db
+        .collection(FIRESTORE_COLLECTIONS.SISWA)
+        .doc(siswa.id)
+        .set(serializeSiswaForFirestore(siswa)),
+      ...pengukuranSnap.docs.map((doc) => doc.ref.delete()),
+    ]);
+
+    return { success: true, siswa: toSiswaDemo(siswa) };
+  }
+
+  const store = getMemoryStore();
+  const kelas = store.kelasMap.get(kelasId);
+  if (!kelas) return { success: false, error: 'Kelas tidak ditemukan.' };
+  if (kelas.guruId !== guruId) {
+    return { success: false, error: 'Anda tidak memiliki izin mengelola kelas ini.' };
+  }
+
+  const siswa = store.siswaMap.get(siswaId);
+  if (!siswa || siswa.kelasId !== kelas.id) {
+    return { success: false, error: 'Siswa tidak ditemukan di kelas ini.' };
+  }
+
+  applyReset(siswa);
+  return { success: true, siswa: toSiswaDemo(siswa) };
 }
 
 export async function deleteSiswa(kelasId: string, siswaId: string): Promise<boolean> {
@@ -1414,6 +1856,51 @@ export async function deleteSiswa(kelasId: string, siswaId: string): Promise<boo
   return kelas.siswaIds.length < before;
 }
 
+export async function isSiswaDeactivatedForLogin(
+  kodeKelas: string,
+  kodeAkses: string
+): Promise<boolean> {
+  const normalizedKelas = kodeKelas.toUpperCase().trim();
+  const targetCode = kodeAkses.toUpperCase().trim();
+  if (!normalizedKelas || !targetCode) return false;
+
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    const kelasSnap = await db
+      .collection(FIRESTORE_COLLECTIONS.KELAS)
+      .where('kodeKelas', '==', normalizedKelas)
+      .limit(1)
+      .get();
+    if (kelasSnap.empty) return false;
+
+    const kelas = deserializeKelasFromFirestore(kelasSnap.docs[0].id, kelasSnap.docs[0].data());
+    const siswaSnap = await db
+      .collection(FIRESTORE_COLLECTIONS.SISWA)
+      .where('kelasId', '==', kelas.id)
+      .get();
+
+    const matchedDoc = siswaSnap.docs.find(
+      (d) => String(d.data().kodeAkses || '').toUpperCase().trim() === targetCode
+    );
+    if (!matchedDoc) return false;
+    const siswa = deserializeSiswaFromFirestore(matchedDoc.id, matchedDoc.data());
+    return !siswa.isActive || siswa.status === 'nonaktif';
+  }
+
+  const store = getMemoryStore();
+  const kelas = [...store.kelasMap.values()].find((k) => k.kodeKelas === normalizedKelas);
+  if (!kelas) return false;
+
+  for (const siswaId of kelas.siswaIds) {
+    const siswa = store.siswaMap.get(siswaId);
+    if (siswa && siswa.kodeAkses === targetCode) {
+      return !siswa.isActive || siswa.status === 'nonaktif';
+    }
+  }
+  return false;
+}
+
 export async function findSiswaByKodeAkses(
   kodeKelas: string,
   kodeAkses: string
@@ -1445,6 +1932,10 @@ export async function findSiswaByKodeAkses(
 
     const pengukuran = await loadPengukuranForSiswa(db, matchedDoc.id);
     const siswa = deserializeSiswaFromFirestore(matchedDoc.id, matchedDoc.data(), pengukuran);
+    if (!siswa.isActive || siswa.status === 'nonaktif') {
+      return null;
+    }
+
     touchActivity(siswa);
 
     await db
@@ -1462,6 +1953,9 @@ export async function findSiswaByKodeAkses(
   for (const siswaId of kelas.siswaIds) {
     const siswa = store.siswaMap.get(siswaId);
     if (siswa && siswa.kodeAkses === targetCode) {
+      if (!siswa.isActive || siswa.status === 'nonaktif') {
+        return null;
+      }
       touchActivity(siswa);
       return { siswa, kelas };
     }
@@ -1563,6 +2057,48 @@ export async function getKelasSummary(kelasId?: string): Promise<KelasSummary> {
     .filter((s): s is SiswaRecord => Boolean(s));
 
   return buildKelasSummary(kelas, siswaList);
+}
+
+export async function getKelasPengukuranRecap(kelasId?: string): Promise<KelasPengukuranRecap> {
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    const kelas =
+      (await resolveTargetKelasFromFirestore(db, kelasId)) ||
+      createInitialState().kelasMap.get(DEFAULT_KELAS_ID)!;
+
+    const [siswaSnap, pengukuranSnap] = await Promise.all([
+      db.collection(FIRESTORE_COLLECTIONS.SISWA).where('kelasId', '==', kelas.id).get(),
+      db.collection(FIRESTORE_COLLECTIONS.PENGUKURAN).where('kelasId', '==', kelas.id).get(),
+    ]);
+
+    const pengukuranBySiswa = new Map<string, PengukuranNapas[]>();
+    for (const doc of pengukuranSnap.docs) {
+      const entry = deserializePengukuranFromFirestore(doc.id, doc.data());
+      const list = pengukuranBySiswa.get(entry.siswaId) ?? [];
+      list.push(entry);
+      pengukuranBySiswa.set(entry.siswaId, list);
+    }
+
+    const siswaList = siswaSnap.docs.map((doc) => {
+      const entries = sortPengukuranNewestFirst(pengukuranBySiswa.get(doc.id) ?? []);
+      return deserializeSiswaFromFirestore(doc.id, doc.data(), entries);
+    });
+
+    return buildKelasPengukuranRecap(kelas, orderSiswaByKelasIds(kelas, siswaList));
+  }
+
+  const store = getMemoryStore();
+  const kelas =
+    (kelasId ? store.kelasMap.get(kelasId) : undefined) ||
+    store.kelasMap.get(DEFAULT_KELAS_ID) ||
+    [...store.kelasMap.values()][0]!;
+
+  const siswaList = kelas.siswaIds
+    .map((id) => store.siswaMap.get(id))
+    .filter((s): s is SiswaRecord => Boolean(s));
+
+  return buildKelasPengukuranRecap(kelas, siswaList);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

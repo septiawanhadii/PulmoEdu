@@ -11,16 +11,19 @@ if (!session || session.role !== 'guru') {
   return Astro.redirect('/login-guru');
 }
 
-const summary = await getKelasSummary(session.kelasId || DEFAULT_KELAS_ID);
+const kelasId = session.kelasId || DEFAULT_KELAS_ID;
+const summary = await getKelasSummary(kelasId);
 const guruNama = session.nama || summary.kelas.guruNama;
 const kelasNama = summary.kelas.namaKelas;
 const kodeKelas = summary.kelas.kodeKelas;
 
 const siswaRows = summary.siswaRows;
+const perluPerhatian = summary.perluPerhatian;
 const totalSiswa = summary.totalSiswa;
 const siswaAktif = summary.siswaAktif;
 const rataModulSelesai = summary.rataModulSelesai;
 const rataXP = summary.rataXP;
+const totalPengukuranKelas = siswaRows.reduce((sum, s) => sum + s.jumlahPengukuran, 0);
 
 const modulSummaryList: Array<{ id: ModulId; judul: string; icon: string; selesai: number }> = [
   { id: '1', judul: 'Organ Pernapasan', icon: '🫁', selesai: summary.modulCompletionCounts['1'] },
@@ -33,14 +36,28 @@ const modulSummaryList: Array<{ id: ModulId; judul: string; icon: string; selesa
 
 <LayoutGuru title="Dashboard Guru — Pulmo Edu" guruNama={guruNama} kelasNama={kelasNama}>
   <div class="space-y-8">
-    <!-- Header -->
-    <div class="space-y-1">
-      <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text">
-        Selamat datang, <span class="text-plm-accent">{guruNama}</span>! 👋
-      </h1>
-      <p class="text-sm text-plm-text-muted">
-        {kelasNama} · Kode Kelas: <strong class="font-mono bg-plm-surface px-2 py-0.5 rounded border border-plm-accent-muted/20">{kodeKelas}</strong>
-      </p>
+    <!-- Header & Aksi Cepat Ekspor/Rekap -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text">
+          Selamat datang, <span class="text-plm-accent">{guruNama}</span>! 👋
+        </h1>
+        <p class="text-sm text-plm-text-muted">
+          {kelasNama} · Kode Kelas: <strong class="font-mono bg-plm-surface px-2 py-0.5 rounded border border-plm-accent-muted/20">{kodeKelas}</strong>
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <a href={`/api/guru/laporan?kelasId=${encodeURIComponent(summary.kelas.id)}`}>
+          <Button variant="primary" size="sm">⬇️ Unduh Laporan CSV</Button>
+        </a>
+        <a href="/guru/laporan">
+          <Button variant="secondary" size="sm">🖨️ Laporan Cetak</Button>
+        </a>
+        <a href="/guru/pengukuran">
+          <Button variant="secondary" size="sm">🫁 Piktogram Kelas ({totalPengukuranKelas})</Button>
+        </a>
+      </div>
     </div>
 
     <!-- Statistik Utama Kelas -->
@@ -59,13 +76,81 @@ const modulSummaryList: Array<{ id: ModulId; judul: string; icon: string; selesa
       ))}
     </div>
 
+    <!-- Daftar Perlu Perhatian -->
+    <div class="space-y-4">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
+            <span>🔔</span> Perlu Perhatian
+          </h2>
+          <p class="text-xs text-plm-text-muted mt-0.5">
+            Siswa yang belum pernah login atau paling lama tidak aktif, diprioritaskan agar mudah ditindaklanjuti.
+          </p>
+        </div>
+        <a href="/guru/kelas" class="text-xs font-bold text-plm-accent hover:underline">
+          Kelola Siswa &amp; Kode Login ➔
+        </a>
+      </div>
+
+      {perluPerhatian.length > 0 ? (
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {perluPerhatian.map((item) => (
+            <Card
+              variant="surface"
+              class:list={[
+                'flex items-center justify-between gap-4 p-4 border-l-4',
+                item.prioritas === 'tinggi' ? 'border-l-plm-error' : 'border-l-plm-warning',
+              ]}
+            >
+              <div class="flex items-center gap-3 min-w-0">
+                <div
+                  class:list={[
+                    'w-10 h-10 rounded-xl font-bold text-sm flex items-center justify-center shrink-0',
+                    item.prioritas === 'tinggi'
+                      ? 'bg-plm-error/15 text-plm-error'
+                      : 'bg-plm-warning/15 text-plm-warning',
+                  ]}
+                >
+                  {item.nama.charAt(0)}
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-bold text-sm text-plm-text truncate">{item.nama}</span>
+                    {item.prioritas === 'tinggi' ? (
+                      <Badge variant="error">Belum Login</Badge>
+                    ) : (
+                      <Badge variant="warning">Perlu Dipantau</Badge>
+                    )}
+                  </div>
+                  <p class="text-xs text-plm-text-muted mt-0.5">
+                    {item.alasan} · <span class="font-mono">{item.modulSelesai}/5 modul</span> · <span class="font-mono">{item.xpTotal} XP</span>
+                  </p>
+                  <p class="text-[11px] font-mono text-plm-text-muted mt-0.5">
+                    Kode Siswa: <strong class="text-plm-text">{item.kodeAkses}</strong>
+                  </p>
+                </div>
+              </div>
+
+              <a href={`/guru/siswa/${item.id}`} class="shrink-0">
+                <Button variant="secondary" size="sm">Detail ➔</Button>
+              </a>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <Card variant="surface" class="p-6 text-center text-sm text-plm-text-muted">
+          Semua siswa aktif di kelas ini sudah rutin masuk dan belajar.
+        </Card>
+      )}
+    </div>
+
     <!-- Tabel Progres Siswa -->
     <div class="space-y-4">
       <div class="flex items-center justify-between flex-wrap gap-2">
         <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
           <span>📋</span> Progres Siswa
         </h2>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
           <a href="/guru/kelas">
             <Button variant="secondary" size="sm">🏫 Kelola Kelas</Button>
           </a>
@@ -83,15 +168,21 @@ const modulSummaryList: Array<{ id: ModulId; judul: string; icon: string; selesa
                 <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">#</th>
                 <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">Nama Siswa</th>
                 <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">Modul Selesai</th>
+                <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">Rata Kuis</th>
+                <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">Ukur Napas</th>
                 <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">XP</th>
-                <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">Streak</th>
                 <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">Status</th>
                 <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider"></th>
               </tr>
             </thead>
             <tbody>
               {siswaRows.map((siswa, idx) => (
-                <tr class="border-b border-plm-accent-muted/10 hover:bg-plm-bg transition">
+                <tr
+                  class:list={[
+                    'border-b border-plm-accent-muted/10 hover:bg-plm-bg transition',
+                    siswa.status === 'nonaktif' && 'opacity-65',
+                  ]}
+                >
                   <td class="py-3 px-4 text-plm-text-muted font-mono text-xs">{idx + 1}</td>
                   <td class="py-3 px-4">
                     <div class="flex items-center gap-2">
@@ -105,19 +196,22 @@ const modulSummaryList: Array<{ id: ModulId; judul: string; icon: string; selesa
                     </div>
                   </td>
                   <td class="py-3 px-4">
-                    <div class="flex items-center gap-2 min-w-[120px]">
+                    <div class="flex items-center gap-2 min-w-[110px]">
                       <ProgressBar value={(siswa.modulSelesai / 5) * 100} showPercentage={false} />
                       <span class="text-xs font-mono text-plm-text-muted shrink-0">{siswa.modulSelesai}/5</span>
                     </div>
                   </td>
+                  <td class="py-3 px-4 font-mono text-xs font-bold text-plm-text">
+                    {siswa.rataKuis !== null ? `${siswa.rataKuis}` : '—'}
+                  </td>
+                  <td class="py-3 px-4 font-mono text-xs text-plm-text-muted">
+                    {siswa.jumlahPengukuran > 0 ? `${siswa.jumlahPengukuran}x` : '—'}
+                  </td>
                   <td class="py-3 px-4 font-bold font-mono text-plm-warning">{siswa.xpTotal}</td>
                   <td class="py-3 px-4">
-                    <span class="text-xs font-semibold text-plm-text-muted">{siswa.streak > 0 ? `🔥 ${siswa.streak}` : '—'}</span>
-                  </td>
-                  <td class="py-3 px-4">
-                    {siswa.status === 'aktif'
-                      ? <Badge variant="success">Aktif</Badge>
-                      : <Badge variant="info">Belum Login</Badge>}
+                    {siswa.status === 'aktif' && <Badge variant="success">Aktif</Badge>}
+                    {siswa.status === 'belum-login' && <Badge variant="info">Belum Login</Badge>}
+                    {siswa.status === 'nonaktif' && <Badge variant="error">Nonaktif</Badge>}
                   </td>
                   <td class="py-3 px-4">
                     <a href={`/guru/siswa/${siswa.id}`}>
