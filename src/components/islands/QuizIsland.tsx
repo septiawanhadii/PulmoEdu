@@ -8,6 +8,7 @@ import {
   speechController,
   type TtsState,
 } from '@/lib/tts';
+import { buildAttemptRemedialItems } from '@/lib/misconception-analytics';
 import type { QuizQuestion } from '@/content/quizData';
 
 interface Props {
@@ -153,6 +154,8 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
 
   // 1. TAMPILAN SKOR AKHIR KUIS
   if (isFinished && finalResult) {
+    const attemptRemedials = buildAttemptRemedialItems(modulId, answersHistory);
+
     return (
       <motion.div
         variants={fadeUp}
@@ -207,6 +210,56 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
         {finalResult.badgeUnlocked && (
           <div className="bg-plm-warning/20 border border-plm-warning rounded-xl px-4 py-3 text-xs font-bold text-plm-text">
             🏅 Lencana baru terbuka: {finalResult.badgeUnlocked.replace(/-/g, ' ')}!
+          </div>
+        )}
+
+        {/* Saran Remedial Ramah Anak: Ayo Perkuat Lagi (Penguat Konsep Kurasi Statis) */}
+        {attemptRemedials.length > 0 && (
+          <div className="text-left bg-plm-bg border border-plm-accent/25 rounded-2xl p-5 space-y-3.5">
+            <div className="space-y-0.5">
+              <h3 className="text-sm font-bold font-display text-plm-text flex items-center gap-2">
+                <span>🌱</span> Ayo Perkuat Lagi!
+              </h3>
+              <p className="text-xs text-plm-text-muted leading-relaxed">
+                Tidak apa-apa kalau masih ada yang terlewat—yuk baca ringkasan Penguat Konsep ini sebentar supaya makin paham:
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              {attemptRemedials.map((item) => (
+                <div
+                  key={item.konsepId}
+                  className="bg-plm-surface border border-plm-accent-muted/25 rounded-xl p-4 space-y-2"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="text-base" aria-hidden="true">{item.guide.ikon}</span>
+                    <h4 className="text-xs sm:text-sm font-bold text-plm-text">{item.label}</h4>
+                  </div>
+                  <p className="text-xs text-plm-text-muted leading-relaxed">
+                    {item.guide.penjelasanSingkat}
+                  </p>
+                  <p className="text-[11px] font-semibold text-plm-accent bg-plm-accent/10 px-2.5 py-1.5 rounded-lg">
+                    💡 {item.guide.tipsIngat}
+                  </p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <a
+                      href={item.guide.materiUrl}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-plm-accent bg-plm-accent/10 hover:bg-plm-accent/20 px-3 py-1.5 rounded-lg transition"
+                    >
+                      <span>📖</span> {item.guide.materiLabel}
+                    </a>
+                    {item.guide.simulasiUrl && (
+                      <a
+                        href={item.guide.simulasiUrl}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-plm-text bg-plm-warning/20 hover:bg-plm-warning/30 px-3 py-1.5 rounded-lg transition"
+                      >
+                        <span>🫁</span> {item.guide.simulasiLabel || 'Coba Simulasi Napas'}
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 

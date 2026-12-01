@@ -1,10 +1,25 @@
 /**
  * /src/content/quizData.ts
- * Bank Soal Kuis Resmi — Pulmo Edu (Modul 1 s/d Modul 5)
+ * Bank Soal Kuis Resmi — Pulmo Edu (Modul 1 s/d Modul 5, total 25 soal)
+ * Dilengkapi label konsep/miskonsepsi untuk analitik guru & dukungan remedial siswa.
  */
+
+export type KonsepId =
+  | 'organ-jalur-udara'
+  | 'fungsi-alveolus'
+  | 'perbedaan-inspirasi-ekspirasi'
+  | 'arah-gerak-diafragma'
+  | 'laju-napas-dan-aktivitas'
+  | 'frekuensi-napas-normal'
+  | 'membaca-piktogram-napas'
+  | 'bahaya-polusi-dan-asap'
+  | 'gangguan-dan-etika-napas'
+  | 'model-paru-dan-tekanan-udara';
 
 export interface QuizQuestion {
   id: string;
+  konsepId: KonsepId;
+  konsepLabel: string;
   pertanyaan: string;
   pilihan: Array<{ id: string; teks: string }>;
   kunciJawaban: string;
@@ -17,6 +32,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
     soalList: [
       {
         id: 'm1-q1',
+        konsepId: 'organ-jalur-udara',
+        konsepLabel: 'Organ jalur udara',
         pertanyaan: 'Organ pernapasan pertama yang dilewati udara saat menghirup napas adalah...',
         pilihan: [
           { id: 'A', teks: 'Paru-paru' },
@@ -29,6 +46,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
       },
       {
         id: 'm1-q2',
+        konsepId: 'organ-jalur-udara',
+        konsepLabel: 'Organ jalur udara',
         pertanyaan: 'Fungsi dari rambut halus dan selaput lendir di dalam hidung adalah...',
         pilihan: [
           { id: 'A', teks: 'Menyaring kotoran dan debu dari udara' },
@@ -41,6 +60,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
       },
       {
         id: 'm1-q3',
+        konsepId: 'fungsi-alveolus',
+        konsepLabel: 'Fungsi alveolus & pertukaran gas',
         pertanyaan: 'Tempat pertukaran antara gas oksigen (O₂) dan karbon dioksida (CO₂) terjadi di...',
         pilihan: [
           { id: 'A', teks: 'Trakea' },
@@ -53,6 +74,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
       },
       {
         id: 'm1-q4',
+        konsepId: 'organ-jalur-udara',
+        konsepLabel: 'Organ jalur udara',
         pertanyaan: 'Cabang dari batang tenggorokan (trakea) yang menuju ke paru-paru kanan dan kiri disebut...',
         pilihan: [
           { id: 'A', teks: 'Bronkus' },
@@ -65,6 +88,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
       },
       {
         id: 'm1-q5',
+        konsepId: 'fungsi-alveolus',
+        konsepLabel: 'Fungsi alveolus & pertukaran gas',
         pertanyaan: 'Gas yang dibutuhkan oleh tubuh manusia saat dihirup dari udara bebas adalah...',
         pilihan: [
           { id: 'A', teks: 'Karbon Dioksida' },
@@ -82,6 +107,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
     soalList: [
       {
         id: 'm2-q1',
+        konsepId: 'perbedaan-inspirasi-ekspirasi',
+        konsepLabel: 'Perbedaan inspirasi & ekspirasi',
         pertanyaan: 'Proses ketika kita menghirup udara masuk ke dalam paru-paru disebut...',
         pilihan: [
           { id: 'A', teks: 'Ekspirasi' },
@@ -94,6 +121,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
       },
       {
         id: 'm2-q2',
+        konsepId: 'arah-gerak-diafragma',
+        konsepLabel: 'Arah gerak diafragma',
         pertanyaan: 'Saat proses inspirasi terjadi, posisi otot diafragma akan...',
         pilihan: [
           { id: 'A', teks: 'Mendatar (berkontraksi)' },
@@ -106,6 +135,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
       },
       {
         id: 'm2-q3',
+        konsepId: 'perbedaan-inspirasi-ekspirasi',
+        konsepLabel: 'Perbedaan inspirasi & ekspirasi',
         pertanyaan: 'Apa yang terjadi pada rongga dada saat kita mengembuskan napas (ekspirasi)?',
         pilihan: [
           { id: 'A', teks: 'Rongga dada membesar' },
@@ -118,6 +149,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
       },
       {
         id: 'm2-q4',
+        konsepId: 'arah-gerak-diafragma',
+        konsepLabel: 'Arah gerak diafragma',
         pertanyaan: 'Otot utama pembatas antara rongga dada dan rongga perut yang berperan dalam pernapasan adalah...',
         pilihan: [
           { id: 'A', teks: 'Otot Jantung' },
@@ -130,6 +163,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
       },
       {
         id: 'm2-q5',
+        konsepId: 'fungsi-alveolus',
+        konsepLabel: 'Fungsi alveolus & pertukaran gas',
         pertanyaan: 'Gas beracun hasil sisa pernapasan yang dikeluarkan tubuh saat mengembuskan napas adalah...',
         pilihan: [
           { id: 'A', teks: 'Oksigen' },
@@ -147,6 +182,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
     soalList: [
       {
         id: 'm3-q1',
+        konsepId: 'laju-napas-dan-aktivitas',
+        konsepLabel: 'Pengaruh aktivitas pada laju napas',
         pertanyaan: 'Apa yang terjadi pada laju/frekuensi napas saat seseorang selesai berlari cepat?',
         pilihan: [
           { id: 'A', teks: 'Laju napas melambat' },
@@ -159,6 +196,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
       },
       {
         id: 'm3-q2',
+        konsepId: 'membaca-piktogram-napas',
+        konsepLabel: 'Membaca & mencatat piktogram napas',
         pertanyaan: 'Jika 1 ikon piktogram melambangkan 4 kali napas/menit, berapa ikon jika hasil pengukuran 16 kali/menit?',
         pilihan: [
           { id: 'A', teks: '2 Ikon' },
@@ -171,6 +210,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
       },
       {
         id: 'm3-q3',
+        konsepId: 'frekuensi-napas-normal',
+        konsepLabel: 'Frekuensi napas normal',
         pertanyaan: 'Berapa rata-rata frekuensi napas normal anak-anak saat sedang istirahat santai?',
         pilihan: [
           { id: 'A', teks: '12 - 20 kali per menit' },
@@ -183,6 +224,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
       },
       {
         id: 'm3-q4',
+        konsepId: 'laju-napas-dan-aktivitas',
+        konsepLabel: 'Pengaruh aktivitas pada laju napas',
         pertanyaan: 'Bagaimana cara sederhana mengukur laju napas secara manual?',
         pilihan: [
           { id: 'A', teks: 'Menghitung jumlah langkah kaki saat berjalan' },
@@ -195,6 +238,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
       },
       {
         id: 'm3-q5',
+        konsepId: 'membaca-piktogram-napas',
+        konsepLabel: 'Membaca & mencatat piktogram napas',
         pertanyaan: 'Mengapa kita perlu mencatat data pernapasan ke dalam Buku Piktogram-ku?',
         pilihan: [
           { id: 'A', teks: 'Untuk mengamati pola kesehatan paru-paru dari waktu ke waktu' },
@@ -212,6 +257,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
     soalList: [
       {
         id: 'm4-q1',
+        konsepId: 'bahaya-polusi-dan-asap',
+        konsepLabel: 'Bahaya asap rokok, polusi & perlindungan',
         pertanyaan: 'Kebiasaan mana yang PALING merusak dan membahayakan organ paru-paru?',
         pilihan: [
           { id: 'A', teks: 'Menghirup udara pagi' },
@@ -224,6 +271,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
       },
       {
         id: 'm4-q2',
+        konsepId: 'bahaya-polusi-dan-asap',
+        konsepLabel: 'Bahaya asap rokok, polusi & perlindungan',
         pertanyaan: 'Alat perlindungan diri yang sebaiknya dipakai saat berada di jalan raya berdebu tebal adalah...',
         pilihan: [
           { id: 'A', teks: 'Kacamata hitam' },
@@ -236,6 +285,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
       },
       {
         id: 'm4-q3',
+        konsepId: 'bahaya-polusi-dan-asap',
+        konsepLabel: 'Bahaya asap rokok, polusi & perlindungan',
         pertanyaan: 'Manfaat tanaman hijau di sekitar rumah bagi sistem pernapasan kita adalah...',
         pilihan: [
           { id: 'A', teks: 'Menghasilkan gas Oksigen segar' },
@@ -248,6 +299,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
       },
       {
         id: 'm4-q4',
+        konsepId: 'gangguan-dan-etika-napas',
+        konsepLabel: 'Gangguan asma & etika batuk/bersin',
         pertanyaan: 'Penyakit pernapasan yang ditandai dengan penyempitan saluran napas sehingga terasa sesak disebut...',
         pilihan: [
           { id: 'A', teks: 'Asma' },
@@ -260,6 +313,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
       },
       {
         id: 'm4-q5',
+        konsepId: 'gangguan-dan-etika-napas',
+        konsepLabel: 'Gangguan asma & etika batuk/bersin',
         pertanyaan: 'Tindakan yang benar saat kita sedang batuk atau bersin di tempat umum adalah...',
         pilihan: [
           { id: 'A', teks: 'Menutup mulut dengan lengan bagian dalam atau tisu' },
@@ -277,6 +332,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
     soalList: [
       {
         id: 'm5-q1',
+        konsepId: 'model-paru-dan-tekanan-udara',
+        konsepLabel: 'Model paru-paru & tekanan udara',
         pertanyaan: 'Dalam model paru-paru sederhana dari botol dan balon, balon bagian dalam melambangkan...',
         pilihan: [
           { id: 'A', teks: 'Tulang Rusuk' },
@@ -289,6 +346,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
       },
       {
         id: 'm5-q2',
+        konsepId: 'arah-gerak-diafragma',
+        konsepLabel: 'Arah gerak diafragma',
         pertanyaan: 'Karet balon bagian bawah botol yang ditarik ke bawah melambangkan kerja dari...',
         pilihan: [
           { id: 'A', teks: 'Diafragma saat inspirasi' },
@@ -301,6 +360,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
       },
       {
         id: 'm5-q3',
+        konsepId: 'perbedaan-inspirasi-ekspirasi',
+        konsepLabel: 'Perbedaan inspirasi & ekspirasi',
         pertanyaan: 'Apa yang terjadi pada balon di dalam botol saat karet diafragma bawah dilepaskan (kembali melengkung)?',
         pilihan: [
           { id: 'A', teks: 'Balon makin membesar' },
@@ -313,6 +374,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
       },
       {
         id: 'm5-q4',
+        konsepId: 'organ-jalur-udara',
+        konsepLabel: 'Organ jalur udara',
         pertanyaan: 'Sedotan plastik Y yang menghubungkan luar botol ke balon melambangkan...',
         pilihan: [
           { id: 'A', teks: 'Trakea dan Bronkus' },
@@ -325,6 +388,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
       },
       {
         id: 'm5-q5',
+        konsepId: 'model-paru-dan-tekanan-udara',
+        konsepLabel: 'Model paru-paru & tekanan udara',
         pertanyaan: 'Apa kesimpulan utama dari eksperimen model paru-paru buatan ini?',
         pilihan: [
           { id: 'A', teks: 'Perubahan volume rongga dada mempengaruhi tekanan dan aliran udara napas' },

@@ -12,6 +12,7 @@ import {
   getBadgesForSiswa,
   getKelasById,
   getSiswaById,
+  getSiswaRemedialConcepts,
 } from '@/lib/app-store';
 
 const session = Astro.locals.session;
@@ -40,6 +41,7 @@ const rataNapas =
       )
     : null;
 const badges = getBadgesForSiswa(siswa);
+const remedialConcepts = await getSiswaRemedialConcepts(siswa.id);
 const modulList = OFFICIAL_MODULES;
 
 // Ringkasan nilai kuis per modul (Modul 1–5)
@@ -221,6 +223,38 @@ const lastActiveText = siswa.lastActiveAt
         </div>
       </Card>
     </div>
+
+    <!-- Konsep yang Perlu Diperkuat (Analitik Miskonsepsi Siswa) -->
+    {remedialConcepts.length > 0 && (
+      <div class="space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
+            <span>🧠</span> Konsep yang Perlu Diperkuat ({remedialConcepts.length})
+          </h2>
+          <a href="/guru/analitik" class="text-xs font-bold text-plm-accent hover:underline">
+            Buka Analitik Kelas ➔
+          </a>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {remedialConcepts.map((item) => (
+            <Card variant="surface" class="p-4 space-y-2 border-plm-warning/40">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm font-bold text-plm-text flex items-center gap-1.5">
+                  <span>{item.guide.ikon}</span>
+                  <span>{item.label}</span>
+                </span>
+                <Badge variant={item.berulang ? 'error' : 'warning'}>
+                  {item.berulang ? `Salah berulang (${item.jumlahSalah}x)` : `${item.jumlahSalah}x salah`}
+                </Badge>
+              </div>
+              <p class="text-xs text-plm-text-muted leading-relaxed">
+                {item.guide.penjelasanSingkat}
+              </p>
+            </Card>
+          ))}
+        </div>
+      </div>
+    )}
 
     <!-- Progres Per Modul -->
     <div class="space-y-4">

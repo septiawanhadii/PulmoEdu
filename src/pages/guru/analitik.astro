@@ -1,0 +1,384 @@
+---
+import LayoutGuru from '@/layouts/LayoutGuru.astro';
+import Card from '@/components/ui/Card.astro';
+import Badge from '@/components/ui/Badge.astro';
+import Button from '@/components/ui/Button.astro';
+import { DEFAULT_KELAS_ID, getKelasMisconceptionAnalytics } from '@/lib/app-store';
+
+const session = Astro.locals.session;
+if (!session || session.role !== 'guru') {
+  return Astro.redirect('/login-guru');
+}
+
+const kelasId = session.kelasId || DEFAULT_KELAS_ID;
+const analytics = await getKelasMisconceptionAnalytics(kelasId);
+const guruNama = session.nama || analytics.kelas.guruNama;
+const kelasNama = analytics.kelas.namaKelas;
+
+const isLowSample =
+  analytics.totalPercobaanTerekam > 0 && analytics.totalPercobaanTerekam < 5;
+
+function getErrorBadgeVariant(rate: number | null): 'info' | 'success' | 'warning' | 'error' {
+  if (rate === null) return 'info';
+  if (rate >= 50) return 'error';
+  if (rate >= 25) return 'warning';
+  return 'success';
+}
+---
+
+<LayoutGuru
+  title="Analitik Miskonsepsi Kelas — Portal Guru | Pulmo Edu"
+  guruNama={guruNama}
+  kelasNama={kelasNama}
+>
+  <div class="space-y-8">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2 text-xs font-semibold text-plm-text-muted">
+          <a href="/guru/dashboard" class="hover:text-plm-accent">Dashboard Guru</a>
+          <span>/</span>
+          <span class="text-plm-text">Analitik Miskonsepsi</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text flex items-center gap-2">
+          <span>🧠</span> Analitik Miskonsepsi Kelas
+        </h1>
+        <p class="text-sm text-plm-text-muted">
+          {kelasNama} · Pemetaan tingkat kesalahan kuis per modul, per soal, dan pengelompokan konsep yang perlu diperkuat berdasarkan jawaban terekam.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <a href="/guru/dashboard">
+          <Button variant="secondary" size="sm">← Dashboard</Button>
+        </a>
+      </div>
+    </div>
+
+    <!-- Banner Kejujuran Sampel Data -->
+    {analytics.totalPercobaanTerekam === 0 ? (
+      <Card variant="surface" class="border-2 border-dashed border-plm-accent-muted/35 p-6 sm:p-8 text-center space-y-2">
+        <span class="text-4xl block">📋</span>
+        <h2 class="text-lg font-bold font-display text-plm-text">
+          Belum Ada Jawaban Kuis yang Terekam di Kelas Ini
+        </h2>
+        <p class="text-sm text-plm-text-muted max-w-xl mx-auto leading-relaxed">
+          Analitik miskonsepsi hanya dihitung dari jawaban per soal yang benar-benar terekam (baru dari <strong>0 percobaan</strong>).
+          Begitu siswa mengerjakan kuis Modul 1–5, tingkat kesalahan per soal, peringkat miskonsepsi teratas, dan penanda siswa akan muncul otomatis di sini.
+        </p>
+      </Card>
+    ) : isLowSample ? (
+      <div
+        role="status"
+        class="bg-plm-warning/20 border border-plm-warning rounded-2xl px-5 py-3.5 text-xs sm:text-sm text-plm-text flex items-start gap-3"
+      >
+        <span class="text-lg leading-none mt-0.5" aria-hidden="true">ℹ️</span>
+        <div>
+          <p class="font-bold">
+            Sampel data masih sedikit — baru dari {analytics.totalPercobaanTerekam} percobaan kuis ({analytics.totalJawabanTerekam} jawaban soal).
+          </p>
+          <p class="text-xs text-plm-text-muted mt-0.5 leading-relaxed">
+            Persentase kesalahan di bawah ini mencerminkan data terekam apa adanya dan akan makin stabil seiring lebih banyak siswa mengerjakan kuis.
+          </p>
+        </div>
+      </div>
+    ) : (
+      <div class="bg-plm-accent/10 border border-plm-accent/25 rounded-2xl px-5 py-3 text-xs text-plm-text flex items-center gap-2">
+        <span aria-hidden="true">✅</span>
+        <span>
+          Dihitung dari <strong>{analytics.totalPercobaanTerekam} percobaan kuis</strong> ({analytics.totalJawabanTerekam} jawaban soal) oleh <strong>{analytics.siswaBerpartisipasi} siswa</strong> yang tercatat di kelas ini.
+        </span>
+      </div>
+    )}
+
+    <!-- Ringkasan Statistik -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <Card variant="surface" class="text-center p-5 space-y-1">
+        <span class="text-3xl block">📝</span>
+        <span class="text-2xl font-bold font-mono text-plm-accent block">
+          {analytics.totalPercobaanTerekam}
+        </span>
+        <span class="text-[11px] text-plm-text-muted block">Percobaan Kuis Terekam</span>
+      </Card>
+      <Card variant="surface" class="text-center p-5 space-y-1">
+        <span class="text-3xl block">🔢</span>
+        <span class="text-2xl font-bold font-mono text-plm-text block">
+          {analytics.totalJawabanTerekam}
+        </span>
+        <span class="text-[11px] text-plm-text-muted block">Jawaban Per Soal Terekam</span>
+      </Card>
+      <Card variant="surface" class="text-center p-5 space-y-1">
+        <span class="text-3xl block">⚠️</span>
+        <span class="text-2xl font-bold font-mono text-plm-warning block">
+          {analytics.miskonsepsiTeratas.length}
+        </span>
+        <span class="text-[11px] text-plm-text-muted block">Konsep Ada Jawaban Salah</span>
+      </Card>
+      <Card variant="surface" class="text-center p-5 space-y-1">
+        <span class="text-3xl block">🎯</span>
+        <span class="text-2xl font-bold font-mono text-plm-error block">
+          {analytics.penandaSiswa.length}
+        </span>
+        <span class="text-[11px] text-plm-text-muted block">Siswa Salah Berulang (≥2x)</span>
+      </Card>
+    </div>
+
+    <!-- Bagian 1: Miskonsepsi Teratas + Panel Penguat Konsep -->
+    <section class="space-y-4">
+      <div class="flex items-end justify-between gap-2 flex-wrap">
+        <div>
+          <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
+            <span>🔥</span> Miskonsepsi Teratas &amp; Penguat Konsep
+          </h2>
+          <p class="text-xs text-plm-text-muted mt-0.5">
+            Diurutkan berdasarkan porsi jawaban salah tertinggi. Setiap konsep dilengkapi panel Penguat Konsep kurasi (tanpa ketergantungan AI) untuk bahan remedial cepat.
+          </p>
+        </div>
+      </div>
+
+      {analytics.miskonsepsiTeratas.length > 0 ? (
+        <div class="space-y-4">
+          {analytics.miskonsepsiTeratas.map((item, idx) => (
+            <Card variant="surface" class="p-5 sm:p-6 space-y-4 border-plm-accent-muted/25">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-start gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-plm-error/10 border border-plm-error/25 text-plm-error font-mono font-bold text-sm flex items-center justify-center shrink-0">
+                    #{idx + 1}
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-lg" aria-hidden="true">{item.guide.ikon}</span>
+                      <h3 class="text-base font-bold font-display text-plm-text">{item.label}</h3>
+                      <Badge variant={getErrorBadgeVariant(item.tingkatKesalahanPersen)}>
+                        {item.tingkatKesalahanPersen}% salah
+                      </Badge>
+                    </div>
+                    <p class="text-xs text-plm-text-muted mt-1">
+                      <strong>{item.jumlahSalah} salah</strong> dari {item.totalJawaban} jawaban soal · melibatkan{' '}
+                      <strong>{item.siswaTerdampakIds.length} siswa</strong> · Modul {item.modulId}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Bar proporsi kesalahan -->
+              <div class="w-full h-2.5 bg-plm-bg rounded-full overflow-hidden border border-plm-accent-muted/15">
+                <div
+                  class={`h-full transition-all ${
+                    item.tingkatKesalahanPersen >= 50
+                      ? 'bg-plm-error'
+                      : item.tingkatKesalahanPersen >= 25
+                      ? 'bg-plm-warning'
+                      : 'bg-plm-accent'
+                  }`}
+                  style={`width: ${Math.max(4, item.tingkatKesalahanPersen)}%`}
+                />
+              </div>
+
+              <!-- Panel Penguat Konsep (Kurasi Statis Ramah Anak) -->
+              <div class="bg-plm-bg rounded-xl p-4 border border-plm-accent/20 space-y-2.5">
+                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-plm-accent">
+                  <span>💡</span>
+                  <span>Penguat Konsep (Bahan Penjelasan Remedial)</span>
+                </div>
+                <p class="text-sm text-plm-text leading-relaxed">
+                  {item.guide.penjelasanSingkat}
+                </p>
+                <p class="text-xs font-semibold text-plm-accent bg-plm-accent/10 px-3 py-2 rounded-lg">
+                  ✨ Tips Ingat untuk Siswa: {item.guide.tipsIngat}
+                </p>
+                <div class="flex flex-wrap gap-2 pt-1">
+                  <a
+                    href={item.guide.materiUrl}
+                    class="inline-flex items-center gap-1.5 text-xs font-bold text-plm-accent bg-plm-surface hover:bg-plm-accent/10 border border-plm-accent/30 px-3 py-1.5 rounded-lg transition"
+                  >
+                    <span>📖</span>
+                    <span>{item.guide.materiLabel}</span>
+                  </a>
+                  {item.guide.simulasiUrl && (
+                    <a
+                      href={item.guide.simulasiUrl}
+                      class="inline-flex items-center gap-1.5 text-xs font-bold text-plm-text bg-plm-warning/20 hover:bg-plm-warning/30 border border-plm-warning/50 px-3 py-1.5 rounded-lg transition"
+                    >
+                      <span>🫁</span>
+                      <span>{item.guide.simulasiLabel || 'Buka Simulasi Napas'}</span>
+                    </a>
+                  )}
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <Card variant="surface" class="p-6 text-center text-sm text-plm-text-muted">
+          {analytics.totalPercobaanTerekam === 0
+            ? 'Belum ada miskonsepsi yang dapat dirangking karena belum ada jawaban kuis terekam.'
+            : 'Semua jawaban kuis yang terekam sejauh ini benar! Belum ada konsep dengan jawaban salah.'}
+        </Card>
+      )}
+    </section>
+
+    <!-- Bagian 2: Penanda Per Siswa (Salah Berulang pada Konsep yang Sama) -->
+    <section class="space-y-4">
+      <div>
+        <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
+          <span>🎯</span> Penanda Siswa: Salah Berulang pada Konsep yang Sama
+        </h2>
+        <p class="text-xs text-plm-text-muted mt-0.5">
+          Siswa yang tercatat menjawab salah ≥ 2 kali pada konsep yang sama di seluruh percobaan terekam.
+        </p>
+      </div>
+
+      {analytics.penandaSiswa.length > 0 ? (
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {analytics.penandaSiswa.map((row) => (
+            <Card variant="surface" class="p-5 space-y-3 border-plm-warning/40">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <a
+                    href={`/guru/siswa/${row.siswaId}`}
+                    class="text-base font-bold font-display text-plm-text hover:text-plm-accent transition"
+                  >
+                    {row.nama}
+                  </a>
+                  <p class="text-xs text-plm-text-muted">
+                    {row.konsepBerulang.length} konsep salah berulang · total {row.totalSalahBerulang} jawaban salah
+                  </p>
+                </div>
+                <a href={`/guru/siswa/${row.siswaId}`}>
+                  <Button variant="secondary" size="sm">Detail ➔</Button>
+                </a>
+              </div>
+
+              <div class="space-y-2">
+                {row.konsepBerulang.map((flag) => (
+                  <div class="flex items-center justify-between gap-2 bg-plm-bg px-3 py-2 rounded-xl border border-plm-accent-muted/15 text-xs">
+                    <span class="font-semibold text-plm-text flex items-center gap-1.5">
+                      <span>{flag.guide.ikon}</span>
+                      <span>{flag.label}</span>
+                    </span>
+                    <Badge variant="error">
+                      {flag.jumlahSalah}x salah ({flag.tingkatKesalahanPersen}%)
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <Card variant="surface" class="p-6 text-center text-sm text-plm-text-muted">
+          Belum ada siswa yang tercatat salah berulang (≥ 2 kali) pada konsep yang sama.
+        </Card>
+      )}
+    </section>
+
+    <!-- Bagian 3: Tingkat Kesalahan per Modul -->
+    <section class="space-y-4">
+      <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
+        <span>📚</span> Tingkat Kesalahan per Modul
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {analytics.perModul.map((m) => (
+          <Card variant="surface" class="p-5 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-plm-accent block">
+                  Modul {m.modulId}
+                </span>
+                <h3 class="text-sm font-bold font-display text-plm-text leading-snug">
+                  {m.judulKuis.replace(/^Kuis Modul \d+:\s*/, '')}
+                </h3>
+              </div>
+              <Badge variant={getErrorBadgeVariant(m.tingkatKesalahanPersen)}>
+                {m.tingkatKesalahanPersen !== null ? `${m.tingkatKesalahanPersen}% salah` : 'Belum ada data'}
+              </Badge>
+            </div>
+
+            <div class="w-full h-2 bg-plm-bg rounded-full overflow-hidden border border-plm-accent-muted/15">
+              <div
+                class={`h-full ${
+                  m.tingkatKesalahanPersen !== null && m.tingkatKesalahanPersen >= 50
+                    ? 'bg-plm-error'
+                    : m.tingkatKesalahanPersen !== null && m.tingkatKesalahanPersen >= 25
+                    ? 'bg-plm-warning'
+                    : 'bg-plm-success'
+                }`}
+                style={`width: ${m.tingkatKesalahanPersen ?? 0}%`}
+              />
+            </div>
+
+            <p class="text-xs text-plm-text-muted">
+              {m.totalJawaban > 0
+                ? `${m.jumlahSalah} salah dari ${m.totalJawaban} jawaban (${m.totalPercobaan} percobaan)`
+                : 'Belum ada percobaan terekam di modul ini.'}
+            </p>
+          </Card>
+        ))}
+      </div>
+    </section>
+
+    <!-- Bagian 4: Tingkat Kesalahan per Soal (25 Soal Bank Kuis) -->
+    <section class="space-y-4">
+      <div>
+        <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
+          <span>📋</span> Tingkat Kesalahan per Soal (25 Soal)
+        </h2>
+        <p class="text-xs text-plm-text-muted mt-0.5">
+          Diurutkan dari tingkat kesalahan tertinggi. Soal yang belum memiliki jawaban terekam ditampilkan di bagian bawah.
+        </p>
+      </div>
+
+      <Card variant="surface" class="overflow-hidden p-0">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-plm-accent-muted/20 bg-plm-bg">
+                <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">Soal</th>
+                <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">Konsep</th>
+                <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">Salah / Total</th>
+                <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">Tingkat Salah</th>
+                <th class="text-left py-3 px-4 text-xs font-bold uppercase text-plm-text-muted tracking-wider">Pengecoh Terbanyak</th>
+              </tr>
+            </thead>
+            <tbody>
+              {analytics.perSoal.map((q) => (
+                <tr class="border-b border-plm-accent-muted/10 last:border-b-0 hover:bg-plm-bg/60 transition">
+                  <td class="py-3 px-4 max-w-md">
+                    <div class="flex items-center gap-2 mb-0.5">
+                      <span class="font-mono text-[11px] font-bold text-plm-accent bg-plm-accent/10 px-2 py-0.5 rounded">
+                        {q.questionId}
+                      </span>
+                      <span class="text-[11px] text-plm-text-muted">Modul {q.modulId}</span>
+                    </div>
+                    <p class="text-xs text-plm-text leading-snug">{q.pertanyaan}</p>
+                  </td>
+                  <td class="py-3 px-4">
+                    <span class="text-xs font-semibold text-plm-text">{q.konsepLabel}</span>
+                  </td>
+                  <td class="py-3 px-4 font-mono text-xs text-plm-text whitespace-nowrap">
+                    {q.totalJawaban > 0 ? `${q.jumlahSalah} / ${q.totalJawaban}` : '0 / 0'}
+                  </td>
+                  <td class="py-3 px-4 whitespace-nowrap">
+                    <Badge variant={getErrorBadgeVariant(q.tingkatKesalahanPersen)}>
+                      {q.tingkatKesalahanPersen !== null ? `${q.tingkatKesalahanPersen}%` : 'Belum ada'}
+                    </Badge>
+                  </td>
+                  <td class="py-3 px-4 text-xs text-plm-text-muted max-w-xs">
+                    {q.opsiSalahTerbanyak ? (
+                      <span>
+                        <strong class="font-mono text-plm-error">{q.opsiSalahTerbanyak.opsi}</strong>: {q.opsiSalahTerbanyak.teks} ({q.opsiSalahTerbanyak.jumlah}x)
+                      </span>
+                    ) : (
+                      <span>—</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </section>
+  </div>
+</LayoutGuru>

@@ -6,7 +6,11 @@ import Badge from '@/components/ui/Badge.astro';
 import ProgressBar from '@/components/ui/ProgressBar.astro';
 import StreakBadgeToastIsland from '@/components/islands/StreakBadgeToastIsland';
 import { OFFICIAL_MODULES } from '@/lib/api';
-import { computeModulProgress, getBadgesForSiswa } from '@/lib/app-store';
+import {
+  computeModulProgress,
+  getBadgesForSiswa,
+  getSiswaRemedialConcepts,
+} from '@/lib/app-store';
 
 const siswa = Astro.locals.activeSiswa;
 if (!siswa) {
@@ -19,6 +23,7 @@ const streakCount = siswa.streakCount;
 const modules = OFFICIAL_MODULES;
 const progressList = computeModulProgress(siswa);
 const badges = getBadgesForSiswa(siswa);
+const remedialConcepts = await getSiswaRemedialConcepts(siswa.id);
 const latestBadgeName = badges.length > 0 ? badges[badges.length - 1].nama : undefined;
 
 // Modul aktif yang sedang berlangsung atau belum selesai pertama
@@ -68,6 +73,61 @@ const todayFormatted = new Date().toLocaleDateString('id-ID', {
       streakCount={streakCount}
       newBadgeName={latestBadgeName}
     />
+
+    <!-- Section 2B: Saran Lembut Remedial ("Ayo Perkuat Lagi") bila ada konsep ditandai -->
+    {remedialConcepts.length > 0 && (
+      <section class="bg-plm-surface border border-plm-accent/25 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold font-display text-plm-text flex items-center gap-2">
+              <span>🌱</span> Ayo Perkuat Lagi
+            </h2>
+            <p class="text-xs text-plm-text-muted mt-0.5">
+              Ada {remedialConcepts.length} konsep dari kuismu yang seru untuk diulang sebentar supaya kamu makin percaya diri!
+            </p>
+          </div>
+          <Badge variant="accent">Penguat Konsep</Badge>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {remedialConcepts.slice(0, 3).map((item) => (
+            <div class="bg-plm-bg border border-plm-accent-muted/25 rounded-xl p-4 flex flex-col justify-between gap-3">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-bold font-display text-plm-text flex items-center gap-1.5">
+                    <span aria-hidden="true">{item.guide.ikon}</span>
+                    <span>{item.label}</span>
+                  </span>
+                </div>
+                <p class="text-xs text-plm-text-muted leading-relaxed">
+                  {item.guide.penjelasanSingkat}
+                </p>
+                <p class="text-[11px] font-semibold text-plm-accent bg-plm-accent/10 px-2.5 py-1.5 rounded-lg">
+                  💡 {item.guide.tipsIngat}
+                </p>
+              </div>
+
+              <div class="flex flex-wrap gap-2 pt-2 border-t border-plm-accent-muted/15">
+                <a
+                  href={item.guide.materiUrl}
+                  class="inline-flex items-center gap-1 text-[11px] font-bold text-white bg-plm-accent hover:bg-plm-accent-muted px-3 py-1.5 rounded-lg transition"
+                >
+                  <span>📖</span> Buka Materi
+                </a>
+                {item.guide.simulasiUrl && (
+                  <a
+                    href={item.guide.simulasiUrl}
+                    class="inline-flex items-center gap-1 text-[11px] font-bold text-plm-text bg-plm-warning/25 hover:bg-plm-warning/40 px-3 py-1.5 rounded-lg transition"
+                  >
+                    <span>🫁</span> Simulasi Napas
+                  </a>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
 
     <!-- Section 3: 5 Kartu Modul Belajar -->
     <div class="space-y-4">
