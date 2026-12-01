@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import logoImage from '@/assets/Logo.png';
 import Badge from '@/components/ui/Badge.astro';
 import AksesibilitasToolbarIsland from '@/components/islands/AksesibilitasToolbarIsland';
+import PWAInstallButtonIsland from '@/components/islands/PWAInstallButtonIsland';
 
 export interface Props {
   siswaId?: string;
@@ -45,6 +46,7 @@ const {
 
     <!-- User Header Status & Pengaturan Tampilan Ramah Anak -->
     <div class="flex items-center gap-2 sm:gap-3">
+      <PWAInstallButtonIsland client:load compact />
       <AksesibilitasToolbarIsland client:load siswaId={siswaId} />
 
       <!-- XP Badge -->
@@ -79,6 +81,14 @@ const {
   const logoutBtn = document.getElementById('btn-logout-siswa');
   if (logoutBtn) {
     logoutBtn.addEventListener('click', async () => {
+      try {
+        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+          navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_USER_CACHE' });
+        }
+        window.sessionStorage.removeItem('pulmoedu_sw_warmed_v1');
+      } catch {
+        // Abaikan bila SW/sessionStorage tidak tersedia
+      }
       try {
         await fetch('/api/session', { method: 'DELETE', credentials: 'same-origin' });
       } catch {

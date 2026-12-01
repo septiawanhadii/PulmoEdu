@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#568366" />
+      <stop offset="100%" stop-color="#19455E" />
+    </linearGradient>
+    <linearGradient id="lungGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff9ea9" />
+      <stop offset="100%" stop-color="#f47284" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded app tile background -->
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)" />
+
+  <!-- Subtle inner circle highlight -->
+  <circle cx="256" cy="256" r="196" fill="#f3f6eb" fill-opacity="0.12" />
+
+  <!-- Trachea & Bronchi -->
+  <rect x="240" y="98" width="32" height="106" rx="14" fill="#f3f6eb" />
+  <line x1="244" y1="124" x2="268" y2="124" stroke="#92c3a5" stroke-width="5" stroke-linecap="round" />
+  <line x1="244" y1="146" x2="268" y2="146" stroke="#92c3a5" stroke-width="5" stroke-linecap="round" />
+  <line x1="244" y1="168" x2="268" y2="168" stroke="#92c3a5" stroke-width="5" stroke-linecap="round" />
+  <path d="M 250 192 L 194 238 M 262 192 L 318 238" stroke="#f3f6eb" stroke-width="20" stroke-linecap="round" />
+
+  <!-- Left Lung -->
+  <path
+    d="M 228 192
+       C 188 182, 128 214, 110 272
+       C 94 322, 102 384, 144 398
+       C 182 410, 224 388, 234 360
+       C 242 322, 240 236, 228 192 Z"
+    fill="url(#lungGrad)"
+    stroke="#f3f6eb"
+    stroke-width="10"
+    stroke-linejoin="round"
+  />
+  <!-- Left Bronchiole Accent -->
+  <path d="M 204 244 L 164 276 M 184 260 L 168 312 M 176 286 L 146 314" stroke="#ffffff" stroke-width="8" stroke-linecap="round" opacity="0.65" />
+
+  <!-- Right Lung -->
+  <path
+    d="M 284 192
+       C 324 182, 384 214, 402 272
+       C 418 322, 410 384, 368 398
+       C 330 410, 288 388, 278 360
+       C 270 322, 272 236, 284 192 Z"
+    fill="url(#lungGrad)"
+    stroke="#f3f6eb"
+    stroke-width="10"
+    stroke-linejoin="round"
+  />
+  <!-- Right Bronchiole Accent -->
+  <path d="M 308 244 L 348 276 M 328 260 L 344 312 M 336 286 L 366 314" stroke="#ffffff" stroke-width="8" stroke-linecap="round" opacity="0.65" />
+
+  <!-- Warm oxygen sparkle -->
+  <circle cx="256" cy="76" r="12" fill="#ffce55" />
+</svg>

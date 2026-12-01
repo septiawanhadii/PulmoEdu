@@ -1,13 +1,22 @@
 ---
 import '@/styles/global.css';
 import Button from '@/components/ui/Button.astro';
+import PWAInstallButtonIsland from '@/components/islands/PWAInstallButtonIsland';
 ---
 
 <!DOCTYPE html>
 <html lang="id">
   <head>
     <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#568366" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="PulmoEdu" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Pulmo Edu — Belajar Sistem Pernapasan Manusia</title>
     <meta name="description" content="Aplikasi edukasi interaktif gamifikasi Sistem Pernapasan Manusia untuk siswa SD kelas 5-6. Belajar lewat kuis, pengukuran laju napas, AI Tutor, dan proyek STEM paru-paru virtual." />
@@ -70,6 +79,9 @@ import Button from '@/components/ui/Button.astro';
               🧑‍🏫 Masuk sebagai Guru
             </Button>
           </a>
+        </div>
+        <div class="flex justify-center pt-1">
+          <PWAInstallButtonIsland client:load />
         </div>
       </section>
 

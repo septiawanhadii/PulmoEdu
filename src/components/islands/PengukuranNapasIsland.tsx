@@ -32,6 +32,7 @@ export default function PengukuranNapasIsland() {
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [submitted, setSubmitted] = useState<boolean>(false);
+  const [savedOffline, setSavedOffline] = useState<boolean>(false);
   const [xpGained, setXpGained] = useState<number>(0);
 
   const lanjutKeHasil = (nilai: number) => {
@@ -73,8 +74,14 @@ export default function PengukuranNapasIsland() {
         jumlahNapasPerMenit: napas,
         metodeInput: 'manual',
       });
-      $xpLokal.set(res.xpTotal);
-      setXpGained(res.xpGained);
+      if (res.queuedOffline) {
+        setSavedOffline(true);
+        setXpGained(0);
+      } else {
+        setSavedOffline(false);
+        $xpLokal.set(res.xpTotal);
+        setXpGained(res.xpGained);
+      }
       setSubmitted(true);
     } catch (err) {
       console.error('[Submit Pengukuran Error]:', err);
@@ -92,6 +99,7 @@ export default function PengukuranNapasIsland() {
     setStopwatchKey((k) => k + 1);
     setErrorMsg('');
     setSubmitted(false);
+    setSavedOffline(false);
     setSubmitting(false);
     setXpGained(0);
   };
@@ -131,16 +139,25 @@ export default function PengukuranNapasIsland() {
           </div>
 
           {submitted ? (
-            <div className="bg-plm-success/15 border border-plm-success text-plm-text text-sm font-semibold p-3 rounded-xl space-y-1">
-              <p>✅ Data berhasil disimpan ke Buku Piktogram-mu!</p>
-              {xpGained > 0 ? (
-                <p className="text-xs font-mono text-plm-accent">+{xpGained} XP ditambahkan!</p>
-              ) : (
-                <p className="text-xs text-plm-text-muted">
-                  Tercatat di riwayat (bonus XP untuk kondisi ini sudah pernah kamu raih).
+            savedOffline ? (
+              <div className="bg-plm-warning/20 border border-plm-warning text-plm-text text-sm font-semibold p-3 rounded-xl space-y-1">
+                <p>💾 Tersimpan di perangkat, akan terkirim saat online.</p>
+                <p className="text-xs text-plm-text-muted font-normal">
+                  Hasil pengukuran ini otomatis masuk ke Buku Piktogram &amp; menghitung XP begitu koneksi kembali.
                 </p>
-              )}
-            </div>
+              </div>
+            ) : (
+              <div className="bg-plm-success/15 border border-plm-success text-plm-text text-sm font-semibold p-3 rounded-xl space-y-1">
+                <p>✅ Data berhasil disimpan ke Buku Piktogram-mu!</p>
+                {xpGained > 0 ? (
+                  <p className="text-xs font-mono text-plm-accent">+{xpGained} XP ditambahkan!</p>
+                ) : (
+                  <p className="text-xs text-plm-text-muted">
+                    Tercatat di riwayat (bonus XP untuk kondisi ini sudah pernah kamu raih).
+                  </p>
+                )}
+              </div>
+            )
           ) : (
             <div className="flex flex-col sm:flex-row gap-3">
               <button

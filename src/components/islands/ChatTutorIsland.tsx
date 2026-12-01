@@ -41,13 +41,25 @@ export default function ChatTutorIsland() {
   const [input, setInput] = useState<string>('');
   const [isTyping, setIsTyping] = useState<boolean>(false);
   const [isDemo, setIsDemo] = useState<boolean>(false);
+  const [isOnline, setIsOnline] = useState<boolean>(true);
   const [ttsState, setTtsState] = useState<TtsState>(() => speechController.getState());
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    const syncOnlineStatus = () => {
+      if (typeof navigator !== 'undefined') {
+        setIsOnline(navigator.onLine !== false);
+      }
+    };
+    syncOnlineStatus();
+    window.addEventListener('online', syncOnlineStatus);
+    window.addEventListener('offline', syncOnlineStatus);
+
     const unsubscribe = speechController.subscribe(setTtsState);
     return () => {
+      window.removeEventListener('online', syncOnlineStatus);
+      window.removeEventListener('offline', syncOnlineStatus);
       unsubscribe();
       const current = speechController.getState();
       if (current.activeId?.startsWith('tutor-')) {
@@ -78,6 +90,12 @@ export default function ChatTutorIsland() {
     const trimmed = text.trim();
     if (!trimmed || isTyping) return;
 
+    // Jujur saat offline: jangan diam-diam memberi jawaban mode demo
+    if (!isOnline || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+      setIsOnline(false);
+      return;
+    }
+
     const userMessage: Message = {
       id: `user-${Date.now()}`,
       role: 'user',
@@ -103,7 +121,7 @@ export default function ChatTutorIsland() {
         body: JSON.stringify({ pesan: trimmed, riwayat }),
       });
 
-      const data = await res.json() as { jawaban?: string; isDemo?: boolean; error?: string };
+      const data = (await res.json()) as { jawaban?: string; isDemo?: boolean; error?: string };
 
       setIsDemo(Boolean(data.isDemo));
 
@@ -116,10 +134,16 @@ export default function ChatTutorIsland() {
 
       setMessages((prev) => [...prev, assistantMessage]);
     } catch {
+      const offlineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
+      if (offlineNow) {
+        setIsOnline(false);
+      }
       const errorMessage: Message = {
         id: `error-${Date.now()}`,
         role: 'assistant',
-        content: 'Ups! Terjadi gangguan koneksi. Coba tanyakan lagi ya! 😅',
+        content: offlineNow
+          ? 'Kamu sedang offline. Pak Alvi tidak bisa menjawab saat offline karena membutuhkan koneksi internet ke layanan AI (9Router). Sambungkan internet dulu ya!'
+          : 'Ups! Koneksi ke layanan AI Pak Alvi sedang terganggu. Pastikan internet terhubung lalu coba tanyakan lagi ya! 😅',
         timestamp: new Date(),
       };
       setMessages((prev) => [...prev, errorMessage]);
@@ -148,18 +172,60 @@ export default function ChatTutorIsland() {
         <div>
           <h3 className="text-white font-bold text-sm font-display">Pak Alvi — AI Tutor</h3>
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-plm-warning animate-pulse shrink-0" />
-            <span className="text-white/70 text-[11px]">
-              {isTyping ? 'Sedang mengetik...' : 'Online • Siap membantu'}
+            <span
+              className={`w-2 h-2 rounded-full shrink-0 ${
+                isOnline ? 'bg-plm-warning animate-pulse' : 'bg-plm-error'
+              }`}
+            />
+            <span className="text-white/80 text-[11px]">
+              {!isOnline
+                ? 'Offline • Butuh koneksi internet'
+                : isTyping
+                ? 'Sedang mengetik...'
+                : 'Online • Siap membantu'}
             </span>
           </div>
         </div>
-        {isDemo && (
-          <span className="ml-auto text-[10px] font-bold bg-white/20 text-white px-2 py-1 rounded-full">
-            Mode Demo
+        {!isOnline ? (
+          <span className="ml-auto text-[10px] font-bold bg-plm-error/90 text-white px-2.5 py-1 rounded-full">
+            Offline
           </span>
+        ) : (
+          isDemo && (
+            <span className="ml-auto text-[10px] font-bold bg-white/20 text-white px-2 py-1 rounded-full">
+              Mode Demo
+            </span>
+          )
         )}
       </div>
+
+      {/* Pemberitahuan Jujur saat Offline */}
+      {!isOnline && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="bg-plm-warning/25 border-b border-plm-warning px-4 py-3 text-xs text-plm-text flex items-start gap-2.5 shrink-0"
+        >
+          <span aria-hidden="true" className="text-base leading-none mt-0.5">
+            📡
+          </span>
+          <div className="space-y-0.5">
+            <p className="font-bold">Pak Alvi tidak bisa menjawab saat offline</p>
+            <p className="text-plm-text-muted leading-relaxed">
+              AI Tutor membutuhkan koneksi internet ke layanan AI (9Router) untuk menjawab pertanyaanmu.
+              Sambil menunggu koneksi kembali, kamu tetap bisa membuka{' '}
+              <a href="/modul" className="underline font-semibold text-plm-accent">
+                Materi Modul
+              </a>
+              ,{' '}
+              <a href="/simulasi-napas" className="underline font-semibold text-plm-accent">
+                Simulasi Napas
+              </a>
+              , atau mengerjakan kuis!
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Area Pesan */}
       <div className="flex-1 overflow-y-auto p-4 space-y-3 scroll-smooth">
@@ -260,8 +326,13 @@ export default function ChatTutorIsland() {
           </p>
           <div className="flex flex-wrap gap-2">
             {SUGGESTED_QUESTIONS.slice(0, 3).map((q) => (
-              <button key={q} onClick={() => sendMessage(q)}
-                className="text-xs font-semibold text-plm-accent bg-plm-accent/10 hover:bg-plm-accent/20 border border-plm-accent/20 px-3 py-1.5 rounded-full transition min-h-[32px]">
+              <button
+                key={q}
+                type="button"
+                disabled={!isOnline || isTyping}
+                onClick={() => sendMessage(q)}
+                className="text-xs font-semibold text-plm-accent bg-plm-accent/10 hover:bg-plm-accent/20 border border-plm-accent/20 px-3 py-1.5 rounded-full transition min-h-[32px] disabled:opacity-45 disabled:cursor-not-allowed"
+              >
                 {q}
               </button>
             ))}
@@ -278,13 +349,19 @@ export default function ChatTutorIsland() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Tanyakan sesuatu tentang pernapasan..."
-            disabled={isTyping}
+            placeholder={
+              isOnline
+                ? 'Tanyakan sesuatu tentang pernapasan...'
+                : 'Butuh koneksi internet untuk bertanya ke Pak Alvi...'
+            }
+            disabled={!isOnline || isTyping}
             className="flex-1 border border-plm-accent-muted/30 rounded-xl px-4 py-2.5 text-sm text-plm-text bg-plm-bg focus:outline-none focus:border-plm-accent transition disabled:opacity-60 min-h-[44px]"
           />
           <button
+            type="button"
             onClick={() => sendMessage(input)}
-            disabled={!input.trim() || isTyping}
+            disabled={!isOnline || !input.trim() || isTyping}
+            aria-label="Kirim pertanyaan ke Pak Alvi"
             className="w-11 h-11 bg-plm-accent hover:bg-plm-accent-muted text-white rounded-xl flex items-center justify-center transition shrink-0 disabled:opacity-50 active:scale-95"
           >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
@@ -293,7 +370,9 @@ export default function ChatTutorIsland() {
           </button>
         </div>
         <p className="text-[10px] text-plm-text-muted text-center mt-1.5">
-          Pak Alvi hanya menjawab topik Sistem Pernapasan Manusia 🫁
+          {isOnline
+            ? 'Pak Alvi hanya menjawab topik Sistem Pernapasan Manusia 🫁'
+            : 'Mode Offline: AI Tutor akan aktif kembali otomatis begitu perangkat online 📡'}
         </p>
       </div>
     </div>

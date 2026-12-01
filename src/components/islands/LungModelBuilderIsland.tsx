@@ -66,6 +66,7 @@ export default function LungModelBuilderIsland() {
   const [refleksi, setRefleksi] = useState<string>('');
   const [refleksiError, setRefleksiError] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const [savedOffline, setSavedOffline] = useState<boolean>(false);
   const [xpGained, setXpGained] = useState<number>(0);
 
   const terpasangCount = komponen.filter((k) => k.terpasang).length;
@@ -97,8 +98,14 @@ export default function LungModelBuilderIsland() {
         komponenTerpasang: komponen.filter((k) => k.terpasang).map((k) => k.id),
         refleksi: refleksi.trim(),
       });
-      $xpLokal.set(res.xpTotal);
-      setXpGained(res.xpGained);
+      if (res.queuedOffline) {
+        setSavedOffline(true);
+        setXpGained(0);
+      } else {
+        setSavedOffline(false);
+        $xpLokal.set(res.xpTotal);
+        setXpGained(res.xpGained);
+      }
       setAppState('done');
     } catch (err) {
       console.error('[Submit Proyek Akhir Error]:', err);
@@ -386,10 +393,16 @@ export default function LungModelBuilderIsland() {
 
         {/* Badge & XP Reward */}
         <div className="bg-plm-warning/20 border-2 border-plm-warning rounded-2xl p-5 space-y-2 inline-block mx-auto">
-          <span className="text-4xl block">🔬</span>
-          <span className="text-sm font-bold font-display text-plm-text block">Ilmuwan Paru Muda</span>
+          <span className="text-4xl block">{savedOffline ? '💾' : '🔬'}</span>
+          <span className="text-sm font-bold font-display text-plm-text block">
+            {savedOffline ? 'Tersimpan di perangkat, akan terkirim saat online' : 'Ilmuwan Paru Muda'}
+          </span>
           <span className="text-xs text-plm-text-muted block">
-            {xpGained > 0 ? `+${xpGained} XP & Lencana baru diperoleh!` : 'Refleksi proyek berhasil diperbarui!'}
+            {savedOffline
+              ? 'Refleksi proyekmu aman tersimpan. XP & lencana akan otomatis dikirim saat internet kembali.'
+              : xpGained > 0
+              ? `+${xpGained} XP & Lencana baru diperoleh!`
+              : 'Refleksi proyek berhasil diperbarui!'}
           </span>
         </div>
 

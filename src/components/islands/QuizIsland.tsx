@@ -32,6 +32,7 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
     xpGained: number;
     xpTotal?: number;
     badgeUnlocked?: string;
+    queuedOffline?: boolean;
   } | null>(null);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [submitError, setSubmitError] = useState<string>('');
@@ -119,13 +120,16 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
           jawaban: answersHistory,
           durasiDetik,
         });
-        $xpLokal.set(res.xpTotal);
+        if (!res.queuedOffline) {
+          $xpLokal.set(res.xpTotal);
+        }
         setFinalResult({
           skor: res.skor,
           totalBenar: res.totalBenar,
           xpGained: res.xpGained,
-          xpTotal: res.xpTotal,
+          xpTotal: res.queuedOffline ? undefined : res.xpTotal,
           badgeUnlocked: res.badgeUnlocked,
+          queuedOffline: Boolean(res.queuedOffline),
         });
         setIsFinished(true);
       } catch (err) {
@@ -182,15 +186,23 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
           <div className="bg-plm-bg p-4 rounded-xl border border-plm-accent-muted/20">
             <span className="text-xs text-plm-text-muted block">Bonus XP</span>
             <span className="text-3xl font-bold font-mono text-plm-warning">
-              +{finalResult.xpGained}
+              {finalResult.queuedOffline ? '⏳' : `+${finalResult.xpGained}`}
             </span>
             <span className="text-[10px] text-plm-text-muted block">
-              {finalResult.xpGained > 0
+              {finalResult.queuedOffline
+                ? 'Akan dihitung saat online'
+                : finalResult.xpGained > 0
                 ? 'XP Bertambah'
                 : 'XP terbaik modul sudah diraih'}
             </span>
           </div>
         </div>
+
+        {finalResult.queuedOffline && (
+          <div className="bg-plm-warning/20 border border-plm-warning rounded-xl px-4 py-3 text-xs font-bold text-plm-text">
+            💾 Tersimpan di perangkat, akan terkirim saat online. XP dan lencanamu akan otomatis diperbarui begitu koneksi kembali!
+          </div>
+        )}
 
         {finalResult.badgeUnlocked && (
           <div className="bg-plm-warning/20 border border-plm-warning rounded-xl px-4 py-3 text-xs font-bold text-plm-text">

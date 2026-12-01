@@ -17,6 +17,7 @@ export default function TombolTandaiSelesaiIsland({
 }: Props) {
   const [loading, setLoading] = useState<boolean>(false);
   const [completed, setCompleted] = useState<boolean>(false);
+  const [savedOffline, setSavedOffline] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string>('');
 
@@ -28,17 +29,22 @@ export default function TombolTandaiSelesaiIsland({
     try {
       const res = await markMateriSelesai(modulId, topicId);
       setCompleted(true);
-      $xpLokal.set(res.xpTotal);
-      setFeedback(
-        res.xpGained > 0
-          ? `+${res.xpGained} XP ditambahkan!`
-          : 'Materi ini sudah pernah ditandai selesai.'
-      );
+      if (res.queuedOffline) {
+        setSavedOffline(true);
+        setFeedback('💾 Tersimpan di perangkat, akan terkirim saat online.');
+      } else {
+        $xpLokal.set(res.xpTotal);
+        setFeedback(
+          res.xpGained > 0
+            ? `+${res.xpGained} XP ditambahkan!`
+            : 'Materi ini sudah pernah ditandai selesai.'
+        );
+      }
 
       setTimeout(() => {
         const targetUrl = nextUrl || `/modul/${modulId}/kuis`;
         window.location.href = targetUrl;
-      }, 650);
+      }, res.queuedOffline ? 1100 : 650);
     } catch (err: unknown) {
       console.error('[Mark Materi Selesai Error]:', err);
       setErrorMsg('Gagal menyimpan progres. Silakan coba lagi.');
@@ -51,9 +57,13 @@ export default function TombolTandaiSelesaiIsland({
     <div className="w-full pt-8 pb-4 border-t border-plm-accent-muted/20 flex flex-col sm:flex-row items-center justify-between gap-4">
       <div className="text-center sm:text-left">
         <h4 className="text-sm font-bold font-display text-plm-text">
-          {completed ? 'Materi Berhasil Diselesaikan! 🎉' : 'Sudah Paham Materi Ini?'}
+          {completed
+            ? savedOffline
+              ? 'Progres Disimpan di Perangkat 💾'
+              : 'Materi Berhasil Diselesaikan! 🎉'
+            : 'Sudah Paham Materi Ini?'}
         </h4>
-        <p className="text-xs text-plm-text-muted mt-0.5">
+        <p className={`text-xs mt-0.5 ${savedOffline ? 'text-plm-accent font-semibold' : 'text-plm-text-muted'}`}>
           {feedback
             ? feedback
             : isLastTopic

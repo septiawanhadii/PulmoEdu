@@ -1,6 +1,7 @@
 /**
  * /src/lib/api.ts — Client-side API Wrapper (Terhubung ke Astro Server API Routes)
  */
+import { enqueueOfflineWrite, isNetworkError } from './offline-queue';
 import type {
   ModulProgress,
   QuizAttemptPayload,
@@ -8,6 +9,10 @@ import type {
   ProyekAkhirPayload,
   Badge,
 } from '@/types';
+
+function isBrowserOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
 
 export interface ModulInfo {
   id: '1' | '2' | '3' | '4' | '5';
@@ -119,6 +124,7 @@ export async function getSiswaProgress(): Promise<{
 
 /**
  * Menandai materi topik tertentu telah selesai dibaca oleh siswa aktif.
+ * Saat offline atau jaringan terputus, penulisan otomatis masuk antrean offline.
  */
 export async function markMateriSelesai(
   modulId: string,
@@ -128,15 +134,42 @@ export async function markMateriSelesai(
   xpGained: number;
   xpTotal: number;
   alreadyCompleted: boolean;
+  queuedOffline?: boolean;
 }> {
-  return requestJson('/api/progress', {
-    method: 'POST',
-    body: JSON.stringify({ modulId, topicId }),
-  });
+  const body = { modulId, topicId };
+  const enqueueFallback = () => {
+    enqueueOfflineWrite('progress', body, {
+      label: `Progres materi Modul ${modulId}`,
+    });
+    return {
+      success: true,
+      xpGained: 0,
+      xpTotal: 0,
+      alreadyCompleted: false,
+      queuedOffline: true,
+    };
+  };
+
+  if (isBrowserOffline()) {
+    return enqueueFallback();
+  }
+
+  try {
+    return await requestJson('/api/progress', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  } catch (err) {
+    if (isNetworkError(err)) {
+      return enqueueFallback();
+    }
+    throw err;
+  }
 }
 
 /**
  * Mengirim hasil pengerjaan kuis ke server (/api/quiz) untuk penilaian & kalkulasi XP.
+ * Saat offline atau jaringan terputus, jawaban otomatis masuk antrean offline.
  */
 export async function submitQuizAttempt(payload: QuizAttemptPayload): Promise<{
   success: boolean;
@@ -146,23 +179,56 @@ export async function submitQuizAttempt(payload: QuizAttemptPayload): Promise<{
   xpGained: number;
   xpTotal: number;
   badgeUnlocked?: string;
+  queuedOffline?: boolean;
 }> {
-  return requestJson('/api/quiz', {
-    method: 'POST',
-    body: JSON.stringify({
-      modulId: payload.modulId,
-      kuisId: payload.kuisId,
-      jawaban: payload.jawaban.map((j) => ({
-        soalId: j.soalId,
-        jawabanDipilih: j.jawabanDipilih,
-      })),
-      durasiDetik: payload.durasiDetik,
-    }),
-  });
+  const body = {
+    modulId: payload.modulId,
+    kuisId: payload.kuisId,
+    jawaban: payload.jawaban.map((j) => ({
+      soalId: j.soalId,
+      jawabanDipilih: j.jawabanDipilih,
+    })),
+    durasiDetik: payload.durasiDetik,
+  };
+
+  const enqueueFallback = () => {
+    const totalSoal = payload.jawaban.length;
+    const totalBenar = payload.jawaban.filter((j) => j.benar).length;
+    const skor = totalSoal > 0 ? Math.round((totalBenar / totalSoal) * 100) : 0;
+    enqueueOfflineWrite('quiz', body, {
+      label: `Hasil kuis Modul ${payload.modulId}`,
+    });
+    return {
+      success: true,
+      skor,
+      totalBenar,
+      totalSoal,
+      xpGained: 0,
+      xpTotal: 0,
+      queuedOffline: true,
+    };
+  };
+
+  if (isBrowserOffline()) {
+    return enqueueFallback();
+  }
+
+  try {
+    return await requestJson('/api/quiz', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  } catch (err) {
+    if (isNetworkError(err)) {
+      return enqueueFallback();
+    }
+    throw err;
+  }
 }
 
 /**
  * Menyimpan hasil pengukuran napas manual ke server (/api/pengukuran).
+ * Saat offline atau jaringan terputus, catatan otomatis masuk antrean offline.
  */
 export async function submitPengukuranNapas(payload: PengukuranNapasPayload): Promise<{
   success: boolean;
@@ -170,33 +236,87 @@ export async function submitPengukuranNapas(payload: PengukuranNapasPayload): Pr
   xpGained: number;
   xpTotal: number;
   badgeUnlocked?: string;
+  queuedOffline?: boolean;
 }> {
-  return requestJson('/api/pengukuran', {
-    method: 'POST',
-    body: JSON.stringify({
-      kondisi: payload.kondisi,
-      jumlahNapasPerMenit: payload.jumlahNapasPerMenit,
-      metodeInput: 'manual',
-    }),
-  });
+  const body = {
+    kondisi: payload.kondisi,
+    jumlahNapasPerMenit: payload.jumlahNapasPerMenit,
+    metodeInput: 'manual',
+  };
+
+  const enqueueFallback = () => {
+    enqueueOfflineWrite('pengukuran', body, {
+      label: `Pengukuran napas (${payload.jumlahNapasPerMenit}x/mnt)`,
+    });
+    return {
+      success: true,
+      docId: 'offline-pending',
+      xpGained: 0,
+      xpTotal: 0,
+      queuedOffline: true,
+    };
+  };
+
+  if (isBrowserOffline()) {
+    return enqueueFallback();
+  }
+
+  try {
+    return await requestJson('/api/pengukuran', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  } catch (err) {
+    if (isNetworkError(err)) {
+      return enqueueFallback();
+    }
+    throw err;
+  }
 }
 
 /**
  * Menyimpan hasil proyek akhir STEM Modul 5 (/api/proyek-akhir).
+ * Saat offline atau jaringan terputus, refleksi otomatis masuk antrean offline.
  */
 export async function submitProyekAkhir(payload: ProyekAkhirPayload): Promise<{
   success: boolean;
   xpGained: number;
   xpTotal: number;
   badgeUnlocked?: string;
+  queuedOffline?: boolean;
 }> {
-  return requestJson('/api/proyek-akhir', {
-    method: 'POST',
-    body: JSON.stringify({
-      komponenTerpasang: payload.komponenTerpasang,
-      refleksi: payload.refleksi,
-    }),
-  });
+  const body = {
+    komponenTerpasang: payload.komponenTerpasang,
+    refleksi: payload.refleksi,
+  };
+
+  const enqueueFallback = () => {
+    enqueueOfflineWrite('proyek-akhir', body, {
+      label: 'Proyek akhir STEM Modul 5',
+    });
+    return {
+      success: true,
+      xpGained: 0,
+      xpTotal: 0,
+      queuedOffline: true,
+    };
+  };
+
+  if (isBrowserOffline()) {
+    return enqueueFallback();
+  }
+
+  try {
+    return await requestJson('/api/proyek-akhir', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  } catch (err) {
+    if (isNetworkError(err)) {
+      return enqueueFallback();
+    }
+    throw err;
+  }
 }
 
 /**
