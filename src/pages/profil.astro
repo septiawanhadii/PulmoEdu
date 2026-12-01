@@ -11,16 +11,19 @@ import {
   getBadgesForSiswa,
   getKelasById,
 } from '@/lib/app-store';
+import { evaluateCertificateEligibility } from '@/lib/certificate';
 
 const siswa = Astro.locals.activeSiswa;
 if (!siswa) {
   return Astro.redirect('/login-siswa');
 }
 const kelas = await getKelasById(siswa.kelasId);
+const certificateEval = evaluateCertificateEligibility(siswa, kelas);
 const siswaNama = siswa.nama;
 const xpTotal = siswa.xpTotal;
 const streakCount = siswa.streakCount;
 const kelasNama = kelas?.namaKelas || 'Kelas 5A';
+const sekolahNama = kelas?.sekolah || 'SD Merdeka';
 
 // Kalkulasi level dari XP (setiap 100 XP = 1 level)
 const level = Math.floor(xpTotal / 100) + 1;
@@ -60,7 +63,10 @@ const statsProfile = [
         <div class="flex-1 text-center sm:text-left space-y-2">
           <div>
             <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text">{siswaNama}</h1>
-            <p class="text-sm text-plm-text-muted">{kelasNama} · Level {level}</p>
+            <p class="text-sm text-plm-text-muted">
+              {kelasNama}
+              {sekolahNama && !kelasNama.includes(sekolahNama) ? ` · ${sekolahNama}` : ''} · Level {level}
+            </p>
           </div>
 
           <!-- XP Progress ke Level Berikutnya -->
@@ -91,6 +97,46 @@ const statsProfile = [
         </Card>
       ))}
     </div>
+
+    <!-- Sertifikat Digital Kelulusan -->
+    <Card
+      variant="surface"
+      class:list={[
+        'p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-2',
+        certificateEval.eligible
+          ? 'border-plm-success/50 bg-plm-success/5'
+          : 'border-plm-accent-muted/25',
+      ]}
+    >
+      <div class="flex items-start gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-plm-warning/15 border border-plm-warning/30 flex items-center justify-center text-2xl shrink-0">
+          🎓
+        </div>
+        <div class="space-y-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-base sm:text-lg font-bold font-display text-plm-text">
+              Sertifikat Digital Kelulusan
+            </h2>
+            {certificateEval.eligible ? (
+              <Badge variant="success">Siap Dicetak ✓</Badge>
+            ) : (
+              <Badge variant="warning">Belum Tersedia</Badge>
+            )}
+          </div>
+          <p class="text-xs text-plm-text-muted leading-relaxed">
+            {certificateEval.eligible
+              ? `Selamat! Kamu sudah menyelesaikan 5/5 modul dan Proyek Akhir STEM. Sertifikatmu siap dibuka dan dicetak atau disimpan ke PDF.`
+              : `Selesaikan kelima modul (${certificateEval.completedModulCount}/5 selesai) dan Proyek Akhir STEM (${certificateEval.proyekAkhirSelesai ? 'selesai' : 'belum'}) untuk membuka sertifikat kelulusanmu.`}
+          </p>
+        </div>
+      </div>
+
+      <a href="/sertifikat" class="shrink-0">
+        <Button variant={certificateEval.eligible ? 'primary' : 'secondary'} size="sm">
+          {certificateEval.eligible ? '🎓 Buka & Cetak Sertifikat' : '📋 Cek Syarat Sertifikat'}
+        </Button>
+      </a>
+    </Card>
 
     <!-- Status Modul -->
     <div class="space-y-4">

@@ -3,17 +3,31 @@ import LayoutGuru from '@/layouts/LayoutGuru.astro';
 import Card from '@/components/ui/Card.astro';
 import Badge from '@/components/ui/Badge.astro';
 import Button from '@/components/ui/Button.astro';
-import { DEFAULT_KELAS_ID, getKelasPengukuranRecap } from '@/lib/app-store';
+import { DEFAULT_KELAS_ID, getAllKelas, getKelasPengukuranRecap } from '@/lib/app-store';
+import { resolveTeacherSelectedKelasId } from '@/lib/auth-guard';
 
 const session = Astro.locals.session;
 if (!session || session.role !== 'guru') {
   return Astro.redirect('/login-guru');
 }
 
-const kelasId = session.kelasId || DEFAULT_KELAS_ID;
-const recap = await getKelasPengukuranRecap(kelasId);
+const guruId = session.guruId || session.uid;
+const resolved = resolveTeacherSelectedKelasId(
+  session,
+  Astro.url.searchParams.get('kelasId'),
+  DEFAULT_KELAS_ID
+);
+if (!resolved.ok) {
+  return resolved.response;
+}
+
+const [kelasList, recap] = await Promise.all([
+  getAllKelas(guruId, resolved.allowedKelasIds),
+  getKelasPengukuranRecap(resolved.kelasId),
+]);
 const guruNama = session.nama || recap.kelas.guruNama;
 const kelasNama = recap.kelas.namaKelas;
+const sekolahNama = recap.kelas.sekolah;
 
 const labelKondisi: Record<string, string> = {
   istirahat: 'Saat Istirahat',
@@ -32,8 +46,27 @@ function getKategori(laju: number): { label: string; variant: 'info' | 'success'
   title="Buku Piktogram Kelas — Rekap Pengukuran Napas | Pulmo Edu"
   guruNama={guruNama}
   kelasNama={kelasNama}
+  sekolahNama={sekolahNama}
 >
   <div class="space-y-8">
+    {kelasList.length > 1 && (
+      <div class="bg-plm-surface border border-plm-accent-muted/20 rounded-2xl px-4 py-3 flex items-center gap-2 flex-wrap">
+        <span class="text-xs font-bold text-plm-text-muted mr-1">🏫 Pilih Kelas:</span>
+        {kelasList.map((k) => (
+          <a
+            href={`/guru/pengukuran?kelasId=${encodeURIComponent(k.id)}`}
+            class:list={[
+              'text-xs font-bold px-3 py-1.5 rounded-xl border transition',
+              k.id === recap.kelas.id
+                ? 'bg-plm-accent text-white border-plm-accent'
+                : 'bg-plm-bg text-plm-text border-plm-accent-muted/25 hover:border-plm-accent/50',
+            ]}
+          >
+            {k.namaKelas} ({k.kodeKelas})
+          </a>
+        ))}
+      </div>
+    )}
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div class="space-y-1">

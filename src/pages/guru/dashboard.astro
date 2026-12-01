@@ -4,18 +4,38 @@ import Card from '@/components/ui/Card.astro';
 import Badge from '@/components/ui/Badge.astro';
 import ProgressBar from '@/components/ui/ProgressBar.astro';
 import Button from '@/components/ui/Button.astro';
-import { DEFAULT_KELAS_ID, getKelasSummary, type ModulId } from '@/lib/app-store';
+import {
+  DEFAULT_KELAS_ID,
+  getAllKelas,
+  getKelasSummary,
+  type ModulId,
+} from '@/lib/app-store';
+import { resolveTeacherSelectedKelasId } from '@/lib/auth-guard';
 
 const session = Astro.locals.session;
 if (!session || session.role !== 'guru') {
   return Astro.redirect('/login-guru');
 }
 
-const kelasId = session.kelasId || DEFAULT_KELAS_ID;
-const summary = await getKelasSummary(kelasId);
+const guruId = session.guruId || session.uid;
+const resolved = resolveTeacherSelectedKelasId(
+  session,
+  Astro.url.searchParams.get('kelasId'),
+  DEFAULT_KELAS_ID
+);
+if (!resolved.ok) {
+  return resolved.response;
+}
+
+const [kelasList, summary] = await Promise.all([
+  getAllKelas(guruId, resolved.allowedKelasIds),
+  getKelasSummary(resolved.kelasId),
+]);
 const guruNama = session.nama || summary.kelas.guruNama;
 const kelasNama = summary.kelas.namaKelas;
+const sekolahNama = summary.kelas.sekolah;
 const kodeKelas = summary.kelas.kodeKelas;
+const kelasQuery = `?kelasId=${encodeURIComponent(summary.kelas.id)}`;
 
 const siswaRows = summary.siswaRows;
 const perluPerhatian = summary.perluPerhatian;
@@ -34,8 +54,33 @@ const modulSummaryList: Array<{ id: ModulId; judul: string; icon: string; selesa
 ];
 ---
 
-<LayoutGuru title="Dashboard Guru — Pulmo Edu" guruNama={guruNama} kelasNama={kelasNama}>
+<LayoutGuru
+  title="Dashboard Guru — Pulmo Edu"
+  guruNama={guruNama}
+  kelasNama={kelasNama}
+  sekolahNama={sekolahNama}
+>
   <div class="space-y-8">
+    <!-- Pemilih Kelas (tampil saat guru memiliki lebih dari 1 kelas) -->
+    {kelasList.length > 1 && (
+      <div class="bg-plm-surface border border-plm-accent-muted/20 rounded-2xl px-4 py-3 flex items-center gap-2 flex-wrap">
+        <span class="text-xs font-bold text-plm-text-muted mr-1">🏫 Pilih Kelas ({sekolahNama}):</span>
+        {kelasList.map((k) => (
+          <a
+            href={`/guru/dashboard?kelasId=${encodeURIComponent(k.id)}`}
+            class:list={[
+              'text-xs font-bold px-3 py-1.5 rounded-xl border transition',
+              k.id === summary.kelas.id
+                ? 'bg-plm-accent text-white border-plm-accent'
+                : 'bg-plm-bg text-plm-text border-plm-accent-muted/25 hover:border-plm-accent/50',
+            ]}
+          >
+            {k.namaKelas} ({k.kodeKelas})
+          </a>
+        ))}
+      </div>
+    )}
+
     <!-- Header & Aksi Cepat Ekspor/Rekap -->
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
       <div class="space-y-1">
@@ -43,18 +88,21 @@ const modulSummaryList: Array<{ id: ModulId; judul: string; icon: string; selesa
           Selamat datang, <span class="text-plm-accent">{guruNama}</span>! 👋
         </h1>
         <p class="text-sm text-plm-text-muted">
-          {kelasNama} · Kode Kelas: <strong class="font-mono bg-plm-surface px-2 py-0.5 rounded border border-plm-accent-muted/20">{kodeKelas}</strong>
+          {sekolahNama} · {kelasNama} · Kode Kelas: <strong class="font-mono bg-plm-surface px-2 py-0.5 rounded border border-plm-accent-muted/20">{kodeKelas}</strong>
         </p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <a href={`/api/guru/laporan?kelasId=${encodeURIComponent(summary.kelas.id)}`}>
+        <a href={`/api/guru/laporan${kelasQuery}`}>
           <Button variant="primary" size="sm">⬇️ Unduh Laporan CSV</Button>
         </a>
-        <a href="/guru/laporan">
+        <a href={`/guru/laporan${kelasQuery}`}>
           <Button variant="secondary" size="sm">🖨️ Laporan Cetak</Button>
         </a>
-        <a href="/guru/pengukuran">
+        <a href={`/guru/bank-soal${kelasQuery}`}>
+          <Button variant="secondary" size="sm">📝 Bank Soal Guru</Button>
+        </a>
+        <a href={`/guru/pengukuran${kelasQuery}`}>
           <Button variant="secondary" size="sm">🫁 Piktogram Kelas ({totalPengukuranKelas})</Button>
         </a>
       </div>

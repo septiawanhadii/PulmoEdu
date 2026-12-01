@@ -16,6 +16,7 @@ interface SiswaItem {
 interface KelasItem {
   id: string;
   namaKelas: string;
+  sekolah?: string;
   kodeKelas: string;
   siswaList: SiswaItem[];
 }
@@ -40,6 +41,7 @@ export default function KelasManagerIsland() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [namaKelasInput, setNamaKelasInput] = useState('');
+  const [sekolahInput, setSekolahInput] = useState('');
   const [namaSiswaInput, setNamaSiswaInput] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -60,6 +62,9 @@ export default function KelasManagerIsland() {
       }
       const list = data.kelas || [];
       setKelasList(list);
+      if (list[0]?.sekolah && !sekolahInput) {
+        setSekolahInput(list[0].sekolah);
+      }
       // Jika guru hanya memiliki satu kelas saat pertama kali membuka, langsung tampilkan detailnya
       if (list.length === 1 && !selectedKelas) {
         setSelectedKelas(list[0]);
@@ -103,12 +108,17 @@ export default function KelasManagerIsland() {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ namaKelas: namaKelasInput.trim() }),
+        body: JSON.stringify({
+          namaKelas: namaKelasInput.trim(),
+          sekolah: sekolahInput.trim() || undefined,
+        }),
       });
       const data = (await res.json()) as { kelas?: KelasItem; error?: string };
       if (!res.ok) throw new Error(data.error);
       setNamaKelasInput('');
-      setSuccessMsg(`Kelas "${data.kelas?.namaKelas}" berhasil dibuat.`);
+      setSuccessMsg(
+        `Kelas "${data.kelas?.namaKelas}" (${data.kelas?.sekolah || 'SD Merdeka'}) berhasil dibuat dengan kode ${data.kelas?.kodeKelas}.`
+      );
       await fetchKelas();
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : 'Gagal membuat kelas.');
@@ -239,18 +249,39 @@ export default function KelasManagerIsland() {
             <span>/</span>
             <span className="text-plm-text">{selectedKelas.namaKelas}</span>
           </div>
-          <a
-            href={`/api/guru/laporan?kelasId=${encodeURIComponent(selectedKelas.id)}`}
-            className="text-xs font-bold text-plm-accent hover:underline"
-          >
-            ⬇️ Unduh Rekap CSV Kelas Ini
-          </a>
+          <div className="flex items-center gap-3 flex-wrap">
+            <button
+              type="button"
+              onClick={() => {
+                setView('list');
+                setSelectedKelas(null);
+                setErrorMsg('');
+                setSuccessMsg('');
+                setCreatedNotice(null);
+                setPendingConfirm(null);
+              }}
+              className="text-xs font-bold text-plm-accent bg-plm-accent/10 hover:bg-plm-accent/20 px-3 py-1.5 rounded-lg transition cursor-pointer"
+            >
+              + Buat / Pilih Kelas Lain
+            </button>
+            <a
+              href={`/api/guru/laporan?kelasId=${encodeURIComponent(selectedKelas.id)}`}
+              className="text-xs font-bold text-plm-accent hover:underline"
+            >
+              ⬇️ Unduh Rekap CSV Kelas Ini
+            </a>
+          </div>
         </div>
 
         {/* Header Kelas */}
         <div className="bg-plm-surface border border-plm-accent-muted/20 rounded-2xl p-5 shadow-sm space-y-3">
           <div className="flex items-start justify-between gap-3 flex-wrap">
             <div>
+              {selectedKelas.sekolah && (
+                <span className="text-[11px] font-bold uppercase tracking-wider text-plm-accent block mb-0.5">
+                  🏫 {selectedKelas.sekolah}
+                </span>
+              )}
               <h2 className="text-xl font-bold font-display text-plm-text">
                 {selectedKelas.namaKelas}
               </h2>
@@ -597,9 +628,19 @@ export default function KelasManagerIsland() {
       {/* Form Buat Kelas */}
       <div className="bg-plm-surface border border-plm-accent-muted/20 rounded-2xl p-5 shadow-sm">
         <h3 className="text-sm font-bold font-display text-plm-text mb-3 flex items-center gap-2">
-          <span>🏫</span> Buat Kelas Baru
+          <span>🏫</span> Buat Kelas Tambahan di Sekolah Anda
         </h3>
-        <form onSubmit={handleBuatKelas} className="flex gap-2">
+        <form onSubmit={handleBuatKelas} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <input
+            type="text"
+            value={sekolahInput}
+            onChange={(e) => {
+              setSekolahInput(e.target.value);
+              setErrorMsg('');
+            }}
+            placeholder="Nama sekolah (mis. SD Merdeka)"
+            className="sm:col-span-4 border border-plm-accent-muted/30 rounded-xl px-4 py-2.5 text-sm text-plm-text bg-plm-bg focus:outline-none focus:border-plm-accent min-h-[44px]"
+          />
           <input
             type="text"
             value={namaKelasInput}
@@ -607,20 +648,20 @@ export default function KelasManagerIsland() {
               setNamaKelasInput(e.target.value);
               setErrorMsg('');
             }}
-            placeholder="Contoh: Kelas 5B — SD Merdeka"
-            className="flex-1 border border-plm-accent-muted/30 rounded-xl px-4 py-2.5 text-sm text-plm-text bg-plm-bg focus:outline-none focus:border-plm-accent min-h-[44px]"
+            placeholder="Nama kelas (mis. Kelas 5B — SD Merdeka)"
+            className="sm:col-span-6 border border-plm-accent-muted/30 rounded-xl px-4 py-2.5 text-sm text-plm-text bg-plm-bg focus:outline-none focus:border-plm-accent min-h-[44px]"
             required
           />
           <button
             type="submit"
             disabled={submitting || !namaKelasInput.trim()}
-            className="bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold px-5 py-2.5 rounded-xl transition shrink-0 disabled:opacity-50 min-h-[44px] cursor-pointer"
+            className="sm:col-span-2 bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold px-4 py-2.5 rounded-xl transition shrink-0 disabled:opacity-50 min-h-[44px] cursor-pointer"
           >
             {submitting ? 'Memproses...' : '+ Buat'}
           </button>
         </form>
         <p className="text-[11px] text-plm-text-muted mt-2">
-          Sistem akan otomatis membuat <strong>Kode Kelas</strong> yang unik.
+          Sistem otomatis membuat <strong>Kode Kelas 6 karakter unik</strong> dan menautkannya ke akun guru Anda sehingga dapat langsung dipilih di Dashboard, Bank Soal, dan Analitik.
         </p>
       </div>
 
@@ -643,6 +684,11 @@ export default function KelasManagerIsland() {
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
+                  {kelas.sekolah && (
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-plm-accent block">
+                      {kelas.sekolah}
+                    </span>
+                  )}
                   <h3 className="text-base font-bold font-display text-plm-text leading-snug">
                     {kelas.namaKelas}
                   </h3>

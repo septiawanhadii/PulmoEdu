@@ -21,8 +21,16 @@ import {
   getKelasById,
   resetSiswaProgress,
 } from '@/lib/app-store';
-import { requireGuruApi } from '@/lib/auth-guard';
-import { isValidSameOriginRequest } from '@/lib/session-cookie';
+import {
+  getAllowedKelasIdsForSession,
+  requireGuruApi,
+  requireGuruKelasAccess,
+} from '@/lib/auth-guard';
+import {
+  buildSessionSetCookieHeader,
+  isValidSameOriginRequest,
+} from '@/lib/session-cookie';
+import type { UserSession } from '@/types';
 
 export const prerender = false;
 
@@ -38,25 +46,28 @@ const manageSiswaSchema = z.object({
 
 const createKelasSchema = z.object({
   namaKelas: z.string().trim().min(2, 'Nama kelas minimal 2 karakter.').max(80, 'Nama kelas maksimal 80 karakter.'),
+  sekolah: z.string().trim().min(2, 'Nama sekolah minimal 2 karakter.').max(100, 'Nama sekolah maksimal 100 karakter.').optional(),
 });
 
-function json(data: unknown, status: number): Response {
+function json(data: unknown, status: number, extraHeaders?: Record<string, string>): Response {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       'Content-Type': 'application/json',
       'Cache-Control': 'no-store',
+      ...extraHeaders,
     },
   });
 }
 
-// ── GET: Ambil semua kelas beserta siswanya (Khusus Guru) ──
+// ── GET: Ambil semua kelas beserta siswanya (dibatasi ruang lingkup kelas guru) ──
 export const GET: APIRoute = async ({ locals }) => {
   const auth = requireGuruApi(locals);
   if (!auth.ok) return auth.response;
 
   try {
-    const kelas = await getAllKelas(auth.guruId);
+    const allowedKelasIds = getAllowedKelasIdsForSession(auth.session);
+    const kelas = await getAllKelas(auth.guruId, allowedKelasIds);
     return json({ kelas }, 200);
   } catch (err) {
     console.error('[GET /api/kelas error]:', err);
@@ -94,6 +105,9 @@ export const POST: APIRoute = async ({ request, url, locals }) => {
     const namaKelasParam =
       url.searchParams.get('namaKelas') ??
       (typeof body.namaKelas === 'string' ? body.namaKelas : '');
+    const sekolahParam =
+      url.searchParams.get('sekolah') ??
+      (typeof body.sekolah === 'string' ? body.sekolah : '');
     const kelasIdParam =
       url.searchParams.get('kelasId') ??
       (typeof body.kelasId === 'string' ? body.kelasId : '');
@@ -118,13 +132,15 @@ export const POST: APIRoute = async ({ request, url, locals }) => {
         );
       }
 
-      const kelas = await getKelasById(parsed.data.kelasId);
+      const scopeCheck = requireGuruKelasAccess(locals, parsed.data.kelasId);
+      if (!scopeCheck.ok) return scopeCheck.response;
+
+      const kelas = await getKelasById(scopeCheck.kelasId);
       if (!kelas) {
         return json({ error: 'Kelas tidak ditemukan.' }, 404);
       }
-      if (kelas.guruId !== auth.guruId) {
-        return json({ error: 'Anda tidak memiliki izin mengelola kelas ini.' }, 403);
-      }
+      const ownerCheck = requireGuruKelasAccess(locals, kelas.id, kelas.guruId);
+      if (!ownerCheck.ok) return ownerCheck.response;
 
       const siswa = await addSiswa(kelas.id, parsed.data.nama);
       if (!siswa) {
@@ -154,8 +170,11 @@ export const POST: APIRoute = async ({ request, url, locals }) => {
         );
       }
 
+      const scopeCheck = requireGuruKelasAccess(locals, parsed.data.kelasId);
+      if (!scopeCheck.ok) return scopeCheck.response;
+
       const result = await deactivateSiswa(
-        parsed.data.kelasId,
+        scopeCheck.kelasId,
         parsed.data.siswaId,
         auth.guruId
       );
@@ -180,8 +199,11 @@ export const POST: APIRoute = async ({ request, url, locals }) => {
         );
       }
 
+      const scopeCheck = requireGuruKelasAccess(locals, parsed.data.kelasId);
+      if (!scopeCheck.ok) return scopeCheck.response;
+
       const result = await resetSiswaProgress(
-        parsed.data.kelasId,
+        scopeCheck.kelasId,
         parsed.data.siswaId,
         auth.guruId
       );
@@ -193,8 +215,11 @@ export const POST: APIRoute = async ({ request, url, locals }) => {
       return json({ success: true, siswa: result.siswa }, 200);
     }
 
-    // 4. Buat Kelas Baru
-    const parsedKelas = createKelasSchema.safeParse({ namaKelas: namaKelasParam });
+    // 4. Buat Kelas Baru di bawah sekolah guru + perbarui cookie sesi agar kelasId baru langsung dapat diakses
+    const parsedKelas = createKelasSchema.safeParse({
+      namaKelas: namaKelasParam,
+      sekolah: sekolahParam.trim() || undefined,
+    });
     if (!parsedKelas.success) {
       return json(
         { error: parsedKelas.error.issues[0]?.message || 'Nama kelas wajib diisi.' },
@@ -202,8 +227,27 @@ export const POST: APIRoute = async ({ request, url, locals }) => {
       );
     }
 
-    const kelas = await createKelas(auth.guruId, parsedKelas.data.namaKelas);
-    return json({ kelas }, 201);
+    const resolvedSekolah = parsedKelas.data.sekolah || auth.session.sekolah;
+    const kelas = await createKelas(
+      auth.guruId,
+      parsedKelas.data.namaKelas,
+      resolvedSekolah,
+      auth.session.nama
+    );
+
+    const updatedKelasIds = Array.from(
+      new Set([...getAllowedKelasIdsForSession(auth.session), kelas.id])
+    );
+    const updatedSession: UserSession = {
+      ...auth.session,
+      kelasId: auth.session.kelasId || kelas.id,
+      kelasIds: updatedKelasIds,
+      sekolah: kelas.sekolah || auth.session.sekolah,
+    };
+
+    return json({ kelas }, 201, {
+      'Set-Cookie': buildSessionSetCookieHeader(updatedSession, request, url),
+    });
   } catch (err: unknown) {
     console.error('[POST /api/kelas error]:', err);
     return json({ error: 'Terjadi kesalahan server saat menyimpan data.' }, 500);
@@ -231,8 +275,26 @@ export const DELETE: APIRoute = async ({ request, url, locals }) => {
     const id = url.searchParams.get('id')?.trim();
     if (!id) return json({ error: 'ID kelas wajib diisi.' }, 400);
 
-    const ok = await deleteKelas(id, auth.guruId);
-    return json({ success: ok }, ok ? 200 : 404);
+    const scopeCheck = requireGuruKelasAccess(locals, id);
+    if (!scopeCheck.ok) return scopeCheck.response;
+
+    const ok = await deleteKelas(scopeCheck.kelasId, auth.guruId);
+    if (!ok) {
+      return json({ success: false, error: 'Kelas tidak ditemukan.' }, 404);
+    }
+
+    const remainingIds = getAllowedKelasIdsForSession(auth.session).filter(
+      (kId) => kId !== scopeCheck.kelasId
+    );
+    const updatedSession: UserSession = {
+      ...auth.session,
+      kelasId: remainingIds[0] || auth.session.kelasId,
+      kelasIds: remainingIds,
+    };
+
+    return json({ success: true }, 200, {
+      'Set-Cookie': buildSessionSetCookieHeader(updatedSession, request, url),
+    });
   } catch (err) {
     console.error('[DELETE /api/kelas error]:', err);
     return json({ error: 'Gagal menghapus data dari database.' }, 500);

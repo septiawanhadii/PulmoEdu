@@ -4,7 +4,7 @@
  */
 import type { APIRoute } from 'astro';
 import { DEFAULT_KELAS_ID, getKelasById, getKelasSummary } from '@/lib/app-store';
-import { requireGuruApi } from '@/lib/auth-guard';
+import { requireGuruApi, requireGuruKelasAccess } from '@/lib/auth-guard';
 import { buildKelasReportCsv, buildKelasReportFilename } from '@/lib/laporan-csv';
 
 export const prerender = false;
@@ -27,13 +27,16 @@ export const GET: APIRoute = async ({ url, locals }) => {
     const requestedKelasId =
       url.searchParams.get('kelasId')?.trim() || auth.session.kelasId || DEFAULT_KELAS_ID;
 
-    const kelas = await getKelasById(requestedKelasId);
+    const scopeCheck = requireGuruKelasAccess(locals, requestedKelasId);
+    if (!scopeCheck.ok) return scopeCheck.response;
+
+    const kelas = await getKelasById(scopeCheck.kelasId);
     if (!kelas) {
       return jsonError(404, 'Kelas tidak ditemukan.');
     }
-    if (kelas.guruId !== auth.guruId) {
-      return jsonError(403, 'Anda tidak memiliki izin mengunduh laporan kelas ini.');
-    }
+
+    const ownerCheck = requireGuruKelasAccess(locals, kelas.id, kelas.guruId);
+    if (!ownerCheck.ok) return ownerCheck.response;
 
     const summary = await getKelasSummary(kelas.id);
     const csvContent = buildKelasReportCsv(summary);

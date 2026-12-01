@@ -1,10 +1,17 @@
 ---
 import LayoutSiswa from '@/layouts/LayoutSiswa.astro';
 import QuizIsland from '@/components/islands/QuizIsland';
-import { QUIZ_DATA } from '@/content/quizData';
+import { DEFAULT_KELAS_ID, getMergedQuizForStudent } from '@/lib/app-store';
 
 const { modulId } = Astro.params;
-const kuisData = modulId ? QUIZ_DATA[modulId] : undefined;
+const siswa = Astro.locals.activeSiswa;
+if (!siswa) {
+  return Astro.redirect('/login-siswa');
+}
+
+const kuisData = modulId
+  ? await getMergedQuizForStudent(siswa.kelasId || DEFAULT_KELAS_ID, modulId)
+  : null;
 
 if (!modulId || !kuisData) {
   return Astro.redirect('/modul');

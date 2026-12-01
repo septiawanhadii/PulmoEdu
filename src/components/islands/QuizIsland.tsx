@@ -154,7 +154,7 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
 
   // 1. TAMPILAN SKOR AKHIR KUIS
   if (isFinished && finalResult) {
-    const attemptRemedials = buildAttemptRemedialItems(modulId, answersHistory);
+    const attemptRemedials = buildAttemptRemedialItems(modulId, answersHistory, soalList);
 
     return (
       <motion.div
@@ -315,9 +315,17 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
         className="bg-plm-surface p-6 sm:p-8 rounded-2xl shadow-md border border-plm-accent-muted/20 space-y-6"
       >
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-          <h3 className="text-lg sm:text-xl font-bold font-display text-plm-text leading-snug flex-1">
-            {currentQuestion.pertanyaan}
-          </h3>
+          <div className="flex-1 space-y-1.5">
+            {currentQuestion.sumber === 'guru' && (
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-plm-accent bg-plm-accent/10 border border-plm-accent/25 px-2.5 py-0.5 rounded-full">
+                <span>👩‍🏫</span>
+                <span>Soal Tambahan Guru</span>
+              </span>
+            )}
+            <h3 className="text-lg sm:text-xl font-bold font-display text-plm-text leading-snug">
+              {currentQuestion.pertanyaan}
+            </h3>
+          </div>
 
           <button
             type="button"

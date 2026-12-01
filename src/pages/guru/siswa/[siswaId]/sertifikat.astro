@@ -1,0 +1,39 @@
+---
+import LayoutGuru from '@/layouts/LayoutGuru.astro';
+import SertifikatView from '@/components/ui/SertifikatView.astro';
+import { getKelasById, getSiswaById } from '@/lib/app-store';
+import { buildForbiddenKelasPageResponse, isGuruAuthorizedForKelas } from '@/lib/auth-guard';
+import { evaluateCertificateEligibility } from '@/lib/certificate';
+
+const session = Astro.locals.session;
+if (!session || session.role !== 'guru') {
+  return Astro.redirect('/login-guru');
+}
+
+const { siswaId } = Astro.params;
+const siswa = siswaId ? await getSiswaById(siswaId) : null;
+if (!siswa) {
+  return Astro.redirect('/guru/dashboard');
+}
+
+const kelas = await getKelasById(siswa.kelasId);
+if (!isGuruAuthorizedForKelas(session, siswa.kelasId, kelas?.guruId)) {
+  return buildForbiddenKelasPageResponse();
+}
+
+const evaluation = evaluateCertificateEligibility(siswa, kelas);
+---
+
+<LayoutGuru
+  title={`Sertifikat Digital: ${siswa.nama} — Portal Guru | Pulmo Edu`}
+  guruNama={session.nama || kelas?.guruNama}
+  kelasNama={kelas?.namaKelas}
+  sekolahNama={kelas?.sekolah}
+>
+  <SertifikatView
+    evaluation={evaluation}
+    mode="guru"
+    backHref={`/guru/siswa/${siswa.id}`}
+    backLabel="← Kembali ke Detail Siswa"
+  />
+</LayoutGuru>

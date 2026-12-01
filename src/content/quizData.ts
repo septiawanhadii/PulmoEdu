@@ -24,6 +24,7 @@ export interface QuizQuestion {
   pilihan: Array<{ id: string; teks: string }>;
   kunciJawaban: string;
   penjelasan: string;
+  sumber?: 'bawaan' | 'guru';
 }
 
 export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuestion[] }> = {

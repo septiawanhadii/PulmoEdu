@@ -5,12 +5,14 @@ import logoImage from '@/assets/Logo.png';
 export interface Props {
   guruNama?: string;
   kelasNama?: string;
+  sekolahNama?: string;
   currentPath?: string;
 }
 
 const {
   guruNama = 'Guru Demo',
   kelasNama = 'Kelas 5A',
+  sekolahNama = 'SD Merdeka',
   currentPath = '/guru/dashboard',
 } = Astro.props;
 ---
@@ -26,8 +28,9 @@ const {
       </div>
     </a>
 
-    <!-- Class Selector info -->
-    <div class="bg-plm-bg p-3 rounded-xl mb-6 border border-plm-accent-muted/20">
+    <!-- Class & School info -->
+    <div class="bg-plm-bg p-3 rounded-xl mb-6 border border-plm-accent-muted/20 space-y-0.5">
+      <span class="text-[10px] font-bold uppercase tracking-wider text-plm-accent block">{sekolahNama}</span>
       <span class="text-[11px] text-plm-text-muted font-medium block">Kelas Aktif:</span>
       <span class="text-sm font-bold text-plm-text block">{kelasNama}</span>
     </div>
@@ -55,6 +58,17 @@ const {
         ]}
       >
         <span>🏫</span> Manajemen Kelas
+      </a>
+      <a
+        href="/guru/bank-soal"
+        class:list={[
+          'flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition',
+          currentPath === '/guru/bank-soal'
+            ? 'bg-plm-accent text-white shadow-md'
+            : 'text-plm-text hover:bg-plm-accent/10',
+        ]}
+      >
+        <span>📝</span> Bank Soal Guru
       </a>
       <a
         href="/guru/pengukuran"

@@ -1,0 +1,239 @@
+---
+import { Image } from 'astro:assets';
+import logoImage from '@/assets/Logo.png';
+import Card from '@/components/ui/Card.astro';
+import Badge from '@/components/ui/Badge.astro';
+import Button from '@/components/ui/Button.astro';
+import type { CertificateEvaluation } from '@/lib/certificate';
+
+export interface Props {
+  evaluation: CertificateEvaluation;
+  mode: 'siswa' | 'guru';
+  backHref: string;
+  backLabel: string;
+}
+
+const { evaluation, mode, backHref, backLabel } = Astro.props;
+---
+
+<div class="space-y-6 max-w-4xl mx-auto">
+  <!-- Bar Aksi Atas (Disembunyikan saat cetak) -->
+  <div class="flex flex-wrap items-center justify-between gap-3 print:hidden">
+    <a href={backHref}>
+      <Button variant="secondary" size="sm">{backLabel}</Button>
+    </a>
+
+    {evaluation.eligible && (
+      <button
+        id="btn-print-sertifikat"
+        type="button"
+        class="bg-plm-accent hover:bg-plm-accent-muted text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow-sm transition cursor-pointer min-h-[42px]"
+      >
+        🖨️ Cetak / Simpan PDF
+      </button>
+    )}
+  </div>
+
+  {evaluation.eligible ? (
+    <section
+      aria-label="Sertifikat Kelulusan PulmoEdu"
+      class="bg-white rounded-3xl p-4 sm:p-8 shadow-xl border border-plm-accent-muted/30 print:shadow-none print:border-0 print:p-0"
+    >
+      {/* Bingkai Dekoratif Ganda */}
+      <div class="relative rounded-2xl border-4 border-plm-accent/80 p-2 sm:p-3 bg-gradient-to-br from-plm-bg/40 via-white to-plm-accent/5">
+        <div class="relative rounded-xl border-2 border-dashed border-plm-warning/70 px-6 py-8 sm:px-12 sm:py-10 text-center space-y-6 overflow-hidden">
+          {/* Ornamen Sudut */}
+          <div class="absolute top-3 left-3 w-8 h-8 border-t-4 border-l-4 border-plm-accent/60 rounded-tl-lg pointer-events-none" />
+          <div class="absolute top-3 right-3 w-8 h-8 border-t-4 border-r-4 border-plm-accent/60 rounded-tr-lg pointer-events-none" />
+          <div class="absolute bottom-3 left-3 w-8 h-8 border-b-4 border-l-4 border-plm-accent/60 rounded-bl-lg pointer-events-none" />
+          <div class="absolute bottom-3 right-3 w-8 h-8 border-b-4 border-r-4 border-plm-accent/60 rounded-br-lg pointer-events-none" />
+
+          {/* Header Logo & Nomor Sertifikat */}
+          <div class="flex flex-col items-center gap-2">
+            <div class="flex items-center gap-3">
+              <Image
+                src={logoImage}
+                alt="Logo PulmoEdu"
+                class="w-12 h-12 sm:w-14 sm:h-14 object-contain"
+                width={112}
+                height={112}
+              />
+              <div class="text-left">
+                <span class="font-display font-bold text-xl sm:text-2xl text-plm-text block leading-tight">
+                  PulmoEdu
+                </span>
+                <span class="text-[11px] font-bold uppercase tracking-widest text-plm-accent block">
+                  Edukasi Sistem Pernapasan SD
+                </span>
+              </div>
+            </div>
+            <span class="text-[11px] font-mono text-plm-text-muted tracking-wider">
+              No. Sertifikat: <strong class="text-plm-text">{evaluation.certificateNumber}</strong>
+            </span>
+          </div>
+
+          {/* Judul Sertifikat */}
+          <div class="space-y-1.5">
+            <p class="text-xs font-bold uppercase tracking-[0.22em] text-plm-accent">
+              Sertifikat Kelulusan &amp; Apresiasi
+            </p>
+            <h1 class="text-2xl sm:text-4xl font-extrabold font-display text-plm-text tracking-tight">
+              Penjelajah Paru-Paru Hebat
+            </h1>
+            <p class="text-xs sm:text-sm text-plm-text-muted">
+              Dengan bangga diberikan kepada:
+            </p>
+          </div>
+
+          {/* Nama Siswa */}
+          <div class="py-2">
+            <div class="inline-block border-b-2 border-plm-accent/50 px-8 pb-2">
+              <p class="text-3xl sm:text-5xl font-extrabold font-display text-plm-accent">
+                {evaluation.siswaNama}
+              </p>
+            </div>
+            <p class="text-sm font-semibold text-plm-text mt-2">
+              {evaluation.kelasNama}
+              {evaluation.sekolahNama && !evaluation.kelasNama.includes(evaluation.sekolahNama)
+                ? ` · ${evaluation.sekolahNama}`
+                : ''}
+            </p>
+          </div>
+
+          {/* Pernyataan Penyelesaian */}
+          <p class="text-xs sm:text-sm text-plm-text-muted max-w-2xl mx-auto leading-relaxed">
+            Telah berhasil menuntaskan seluruh <strong>5 Modul Pembelajaran Sistem Pernapasan Manusia</strong>
+            (Organ Pernapasan, Inspirasi &amp; Ekspirasi, Laju Napas, Kesehatan Paru, dan Proyek STEM)
+            serta menyelesaikan <strong>Proyek Akhir Model Paru-Paru Virtual</strong> di PulmoEdu.
+          </p>
+
+          {/* Metrik Pencapaian */}
+          <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto pt-1">
+            <div class="bg-plm-bg/80 rounded-xl p-3 border border-plm-accent-muted/20">
+              <span class="text-[10px] font-bold uppercase text-plm-text-muted block">Modul Tuntas</span>
+              <span class="text-base sm:text-lg font-mono font-bold text-plm-success">
+                5 / 5 ✓
+              </span>
+            </div>
+            <div class="bg-plm-bg/80 rounded-xl p-3 border border-plm-accent-muted/20">
+              <span class="text-[10px] font-bold uppercase text-plm-text-muted block">Total XP</span>
+              <span class="text-base sm:text-lg font-mono font-bold text-plm-warning">
+                ⚡ {evaluation.xpTotal} XP
+              </span>
+            </div>
+            <div class="bg-plm-bg/80 rounded-xl p-3 border border-plm-accent-muted/20">
+              <span class="text-[10px] font-bold uppercase text-plm-text-muted block">Proyek STEM</span>
+              <span class="text-base sm:text-lg font-mono font-bold text-plm-accent">
+                Tuntas 🔬
+              </span>
+            </div>
+          </div>
+
+          {/* Tanggal & Tanda Tangan Guru */}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-6 border-t border-plm-accent-muted/20 max-w-2xl mx-auto items-end">
+            <div class="text-center sm:text-left space-y-1">
+              <span class="text-[11px] uppercase tracking-wider text-plm-text-muted block">
+                Tanggal Penyelesaian
+              </span>
+              <p class="text-sm font-bold text-plm-text">
+                {evaluation.completionDateFormatted || '—'}
+              </p>
+              <span class="text-[11px] text-plm-text-muted block">
+                {evaluation.sekolahNama}
+              </span>
+            </div>
+
+            <div class="text-center sm:text-right space-y-1">
+              <span class="text-[11px] uppercase tracking-wider text-plm-text-muted block">
+                Guru Pembimbing
+              </span>
+              <p class="text-lg font-display font-bold text-plm-text pt-2">
+                {evaluation.guruNama}
+              </p>
+              <div class="w-40 h-0.5 bg-plm-accent-muted/40 mx-auto sm:ml-auto sm:mr-0" />
+              <span class="text-[11px] text-plm-text-muted block">
+                Portal Guru PulmoEdu
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  ) : (
+    <Card variant="surface" class="p-6 sm:p-8 space-y-6 border-2 border-dashed border-plm-accent-muted/35">
+      <div class="text-center space-y-2 max-w-xl mx-auto">
+        <span class="text-5xl block">🎓</span>
+        <Badge variant="warning">Belum Tersedia</Badge>
+        <h1 class="text-2xl font-bold font-display text-plm-text">
+          Sertifikat Digital Belum Tersedia
+        </h1>
+        <p class="text-sm text-plm-text-muted leading-relaxed">
+          {mode === 'siswa'
+            ? `Halo ${evaluation.siswaNama}! Sertifikat kelulusan otomatis terbuka setelah kamu menyelesaikan seluruh 5 modul dan mengumpulkan Proyek Akhir STEM Model Paru-Paru.`
+            : `${evaluation.siswaNama} belum memenuhi seluruh syarat kelulusan sertifikat digital (5/5 modul selesai dan Proyek Akhir STEM dikumpulkan).`}
+        </p>
+      </div>
+
+      {/* Ringkasan Progres Syarat */}
+      <div class="grid grid-cols-2 gap-3 max-w-md mx-auto">
+        <div class="bg-plm-bg rounded-xl p-3.5 text-center border border-plm-accent-muted/20">
+          <span class="text-xl font-bold font-mono text-plm-accent block">
+            {evaluation.completedModulCount}/{evaluation.totalModulCount}
+          </span>
+          <span class="text-[11px] text-plm-text-muted">Modul Selesai</span>
+        </div>
+        <div class="bg-plm-bg rounded-xl p-3.5 text-center border border-plm-accent-muted/20">
+          <span class="text-xl font-bold font-mono text-plm-text block">
+            {evaluation.proyekAkhirSelesai ? '✓ Selesai' : 'Belum'}
+          </span>
+          <span class="text-[11px] text-plm-text-muted">Proyek Akhir STEM</span>
+        </div>
+      </div>
+
+      {/* Daftar Syarat Kelulusan */}
+      <div class="space-y-2.5 max-w-xl mx-auto">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-plm-text-muted">
+          Daftar Syarat Sertifikat
+        </h2>
+        <ul class="space-y-2">
+          {evaluation.checklist.map((item) => (
+            <li
+              class:list={[
+                'flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-sm',
+                item.selesai
+                  ? 'bg-plm-success/10 border-plm-success/30 text-plm-text'
+                  : 'bg-plm-bg border-plm-accent-muted/20 text-plm-text-muted',
+              ]}
+            >
+              <span class="flex items-center gap-2 font-medium">
+                <span>{item.selesai ? '✅' : '⏳'}</span>
+                <span>{item.label}</span>
+              </span>
+              {item.selesai ? (
+                <Badge variant="success">Selesai</Badge>
+              ) : mode === 'siswa' ? (
+                <a
+                  href={item.href}
+                  class="text-xs font-bold text-plm-accent hover:underline shrink-0"
+                >
+                  Kerjakan ➔
+                </a>
+              ) : (
+                <Badge variant="info">Belum</Badge>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Card>
+  )}
+</div>
+
+<script>
+  const printBtn = document.getElementById('btn-print-sertifikat');
+  if (printBtn) {
+    printBtn.addEventListener('click', () => {
+      window.print();
+    });
+  }
+</script>

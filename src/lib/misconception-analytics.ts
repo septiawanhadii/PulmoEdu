@@ -18,6 +18,7 @@ export interface QuizAnswerRecord {
   opsiDipilih: string;
   benar: boolean;
   timestamp: string; // ISO 8601
+  sumber?: 'bawaan' | 'guru';
 }
 
 export interface KonsepRemedialGuide {
@@ -176,6 +177,7 @@ export interface QuestionErrorStat {
   konsepId: KonsepId;
   konsepLabel: string;
   kunciJawaban: string;
+  sumber?: 'bawaan' | 'guru';
   totalJawaban: number;
   jumlahSalah: number;
   tingkatKesalahanPersen: number | null;
@@ -238,6 +240,12 @@ for (const modulId of ['1', '2', '3', '4', '5'] as const) {
   }
 }
 
+export const KONSEP_IDS = Object.keys(KONSEP_CATALOG) as KonsepId[];
+
+export function isValidKonsepId(value: string): value is KonsepId {
+  return Object.prototype.hasOwnProperty.call(KONSEP_CATALOG, value);
+}
+
 export function getQuestionMeta(
   questionId: string
 ): { modulId: '1' | '2' | '3' | '4' | '5'; soal: QuizQuestion } | undefined {
@@ -248,15 +256,41 @@ export function getKonsepGuide(konsepId: KonsepId): KonsepRemedialGuide {
   return KONSEP_CATALOG[konsepId];
 }
 
+export interface ExtraQuestionMeta {
+  modulId: '1' | '2' | '3' | '4' | '5';
+  soal: QuizQuestion;
+}
+
 /**
- * Mengagregasi data analitik miskonsepsi kelas HANYA dari jawaban kuis yang benar-benar terekam.
+ * Mengagregasi data analitik miskonsepsi kelas HANYA dari jawaban kuis yang benar-benar terekam
+ * (termasuk soal bawaan maupun soal buatan guru kelas).
  */
 export function aggregateKelasMisconceptions(
   records: readonly QuizAnswerRecord[],
   siswaList: ReadonlyArray<{ id: string; nama: string; status?: string }>,
-  options?: { repeatedWrongThreshold?: number }
+  options?: {
+    repeatedWrongThreshold?: number;
+    extraQuestions?: readonly ExtraQuestionMeta[];
+  }
 ): KelasMisconceptionAnalytics {
   const repeatedThreshold = options?.repeatedWrongThreshold ?? 2;
+
+  const combinedIndex = new Map<
+    string,
+    { modulId: '1' | '2' | '3' | '4' | '5'; soal: QuizQuestion; sumber: 'bawaan' | 'guru' }
+  >();
+  for (const [qId, entry] of QUESTION_INDEX.entries()) {
+    combinedIndex.set(qId, { ...entry, sumber: 'bawaan' });
+  }
+  if (options?.extraQuestions) {
+    for (const extra of options.extraQuestions) {
+      combinedIndex.set(extra.soal.id, {
+        modulId: extra.modulId,
+        soal: { ...extra.soal, sumber: extra.soal.sumber ?? 'guru' },
+        sumber: extra.soal.sumber ?? 'guru',
+      });
+    }
+  }
 
   const attemptIds = new Set<string>();
   const activeSiswaIds = new Set<string>();
@@ -273,7 +307,7 @@ export function aggregateKelasMisconceptions(
     string,
     { total: number; wrong: number; wrongOptionCounts: Map<string, number> }
   >();
-  for (const qId of QUESTION_INDEX.keys()) {
+  for (const qId of combinedIndex.keys()) {
     questionBuckets.set(qId, { total: 0, wrong: 0, wrongOptionCounts: new Map() });
   }
 
@@ -285,12 +319,25 @@ export function aggregateKelasMisconceptions(
   // siswaId -> konsepId -> { total, wrong }
   const studentConceptBuckets = new Map<string, Map<KonsepId, { total: number; wrong: number }>>();
 
-  for (const rec of records) {
-    const meta = QUESTION_INDEX.get(rec.questionId);
-    if (!meta) continue;
+  let validRecordCount = 0;
 
-    const modulId = meta.modulId;
-    const konsepId = meta.soal.konsepId;
+  for (const rec of records) {
+    const meta = combinedIndex.get(rec.questionId);
+    const fallbackModulId =
+      rec.modulId === '1' ||
+      rec.modulId === '2' ||
+      rec.modulId === '3' ||
+      rec.modulId === '4' ||
+      rec.modulId === '5'
+        ? rec.modulId
+        : null;
+    const fallbackKonsepId = isValidKonsepId(rec.konsepId) ? rec.konsepId : null;
+
+    if (!meta && (!fallbackModulId || !fallbackKonsepId)) continue;
+
+    validRecordCount += 1;
+    const modulId = meta ? meta.modulId : fallbackModulId!;
+    const konsepId = meta ? meta.soal.konsepId : fallbackKonsepId!;
 
     attemptIds.add(rec.attemptId);
     activeSiswaIds.add(rec.siswaId);
@@ -301,13 +348,15 @@ export function aggregateKelasMisconceptions(
     if (!rec.benar) mBucket.wrong += 1;
     mBucket.attempts.add(rec.attemptId);
 
-    // 2. Per soal
-    const qBucket = questionBuckets.get(rec.questionId)!;
-    qBucket.total += 1;
-    if (!rec.benar) {
-      qBucket.wrong += 1;
-      const opsi = (rec.opsiDipilih || '').trim() || '(kosong)';
-      qBucket.wrongOptionCounts.set(opsi, (qBucket.wrongOptionCounts.get(opsi) ?? 0) + 1);
+    // 2. Per soal (jika soal ada di indeks bawaan atau soal guru)
+    const qBucket = questionBuckets.get(rec.questionId);
+    if (qBucket) {
+      qBucket.total += 1;
+      if (!rec.benar) {
+        qBucket.wrong += 1;
+        const opsi = (rec.opsiDipilih || '').trim() || '(kosong)';
+        qBucket.wrongOptionCounts.set(opsi, (qBucket.wrongOptionCounts.get(opsi) ?? 0) + 1);
+      }
     }
 
     // 3. Per konsep
@@ -348,34 +397,31 @@ export function aggregateKelasMisconceptions(
     };
   });
 
-  // Susun perSoal (25 soal)
+  // Susun perSoal (25 soal bawaan + soal guru kelas)
   const perSoal: QuestionErrorStat[] = [];
-  for (const modulId of ['1', '2', '3', '4', '5'] as const) {
-    const kuis = QUIZ_DATA[modulId];
-    if (!kuis) continue;
-    for (const soal of kuis.soalList) {
-      const bucket = questionBuckets.get(soal.id)!;
-      let opsiSalahTerbanyak: QuestionErrorStat['opsiSalahTerbanyak'] = null;
-      for (const [opsi, jumlah] of bucket.wrongOptionCounts.entries()) {
-        if (!opsiSalahTerbanyak || jumlah > opsiSalahTerbanyak.jumlah) {
-          const optText = soal.pilihan.find((p) => p.id === opsi)?.teks ?? 'Tidak dijawab';
-          opsiSalahTerbanyak = { opsi, teks: optText, jumlah };
-        }
+  for (const [qId, entry] of combinedIndex.entries()) {
+    const bucket = questionBuckets.get(qId)!;
+    let opsiSalahTerbanyak: QuestionErrorStat['opsiSalahTerbanyak'] = null;
+    for (const [opsi, jumlah] of bucket.wrongOptionCounts.entries()) {
+      if (!opsiSalahTerbanyak || jumlah > opsiSalahTerbanyak.jumlah) {
+        const optText = entry.soal.pilihan.find((p) => p.id === opsi)?.teks ?? 'Tidak dijawab';
+        opsiSalahTerbanyak = { opsi, teks: optText, jumlah };
       }
-      perSoal.push({
-        questionId: soal.id,
-        modulId,
-        pertanyaan: soal.pertanyaan,
-        konsepId: soal.konsepId,
-        konsepLabel: soal.konsepLabel,
-        kunciJawaban: soal.kunciJawaban,
-        totalJawaban: bucket.total,
-        jumlahSalah: bucket.wrong,
-        tingkatKesalahanPersen:
-          bucket.total > 0 ? Math.round((bucket.wrong / bucket.total) * 100) : null,
-        opsiSalahTerbanyak,
-      });
     }
+    perSoal.push({
+      questionId: entry.soal.id,
+      modulId: entry.modulId,
+      pertanyaan: entry.soal.pertanyaan,
+      konsepId: entry.soal.konsepId,
+      konsepLabel: entry.soal.konsepLabel,
+      kunciJawaban: entry.soal.kunciJawaban,
+      sumber: entry.sumber,
+      totalJawaban: bucket.total,
+      jumlahSalah: bucket.wrong,
+      tingkatKesalahanPersen:
+        bucket.total > 0 ? Math.round((bucket.wrong / bucket.total) * 100) : null,
+      opsiSalahTerbanyak,
+    });
   }
 
   // Urutkan perSoal: soal yang sudah punya jawaban & error rate tertinggi di atas
@@ -459,7 +505,7 @@ export function aggregateKelasMisconceptions(
   );
 
   return {
-    totalJawabanTerekam: records.length,
+    totalJawabanTerekam: validRecordCount,
     totalPercobaanTerekam: attemptIds.size,
     siswaBerpartisipasi: activeSiswaIds.size,
     perModul,
@@ -494,8 +540,12 @@ export function getStudentRemedialRecommendations(
 
   for (const rec of ordered) {
     const meta = QUESTION_INDEX.get(rec.questionId);
-    if (!meta) continue;
-    const konsepId = meta.soal.konsepId;
+    const konsepId = meta
+      ? meta.soal.konsepId
+      : isValidKonsepId(rec.konsepId)
+        ? rec.konsepId
+        : null;
+    if (!konsepId) continue;
 
     latestByQuestion.set(rec.questionId, rec);
     const curr = countsByConcept.get(konsepId) ?? { total: 0, wrong: 0 };
@@ -508,8 +558,13 @@ export function getStudentRemedialRecommendations(
   const latestWrongConcepts = new Set<KonsepId>();
   for (const rec of latestByQuestion.values()) {
     const meta = QUESTION_INDEX.get(rec.questionId);
-    if (meta && !rec.benar) {
-      latestWrongConcepts.add(meta.soal.konsepId);
+    const konsepId = meta
+      ? meta.soal.konsepId
+      : isValidKonsepId(rec.konsepId)
+        ? rec.konsepId
+        : null;
+    if (konsepId && !rec.benar) {
+      latestWrongConcepts.add(konsepId);
     }
   }
 
@@ -542,17 +597,28 @@ export function getStudentRemedialRecommendations(
 
 /**
  * Menyusun daftar Penguat Konsep langsung dari hasil 1 percobaan kuis
- * (dipakai di layar selesai QuizIsland, termasuk saat offline).
+ * (dipakai di layar selesai QuizIsland, termasuk saat offline & termasuk soal guru).
  */
 export function buildAttemptRemedialItems(
   modulId: string,
-  gradedAnswers: ReadonlyArray<{ soalId: string; jawabanDipilih: string; benar: boolean }>
+  gradedAnswers: ReadonlyArray<{ soalId: string; jawabanDipilih: string; benar: boolean }>,
+  soalListOverride?: readonly QuizQuestion[]
 ): StudentRemedialItem[] {
   const kuis = QUIZ_DATA[modulId];
-  if (!kuis) return [];
+  if (!kuis && !soalListOverride) return [];
 
   const counts = new Map<KonsepId, { total: number; wrong: number }>();
-  const soalById = new Map(kuis.soalList.map((s) => [s.id, s]));
+  const soalById = new Map<string, QuizQuestion>();
+  if (kuis) {
+    for (const s of kuis.soalList) {
+      soalById.set(s.id, s);
+    }
+  }
+  if (soalListOverride) {
+    for (const s of soalListOverride) {
+      soalById.set(s.id, s);
+    }
+  }
 
   for (const ans of gradedAnswers) {
     const soal = soalById.get(ans.soalId);

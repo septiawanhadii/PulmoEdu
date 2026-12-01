@@ -3,8 +3,12 @@
  * GET /api/guru/analitik?kelasId=... -> Analitik miskonsepsi kelas (khusus Guru)
  */
 import type { APIRoute } from 'astro';
-import { DEFAULT_KELAS_ID, getKelasMisconceptionAnalytics } from '@/lib/app-store';
-import { requireGuruApi } from '@/lib/auth-guard';
+import {
+  DEFAULT_KELAS_ID,
+  getKelasById,
+  getKelasMisconceptionAnalytics,
+} from '@/lib/app-store';
+import { requireGuruApi, requireGuruKelasAccess } from '@/lib/auth-guard';
 
 export const prerender = false;
 
@@ -23,9 +27,21 @@ export const GET: APIRoute = async ({ url, locals }) => {
   if (!auth.ok) return auth.response;
 
   try {
-    const requestedKelasId = url.searchParams.get('kelasId')?.trim();
-    const kelasId = requestedKelasId || auth.session.kelasId || DEFAULT_KELAS_ID;
-    const analytics = await getKelasMisconceptionAnalytics(kelasId);
+    const requestedKelasId =
+      url.searchParams.get('kelasId')?.trim() || auth.session.kelasId || DEFAULT_KELAS_ID;
+
+    const scopeCheck = requireGuruKelasAccess(locals, requestedKelasId);
+    if (!scopeCheck.ok) return scopeCheck.response;
+
+    const kelas = await getKelasById(scopeCheck.kelasId);
+    if (!kelas) {
+      return json({ error: 'Kelas tidak ditemukan.' }, 404);
+    }
+
+    const ownerCheck = requireGuruKelasAccess(locals, kelas.id, kelas.guruId);
+    if (!ownerCheck.ok) return ownerCheck.response;
+
+    const analytics = await getKelasMisconceptionAnalytics(kelas.id);
     return json(analytics, 200);
   } catch (err) {
     console.error('[GET /api/guru/analitik error]:', err);

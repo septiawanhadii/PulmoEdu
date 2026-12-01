@@ -1,0 +1,23 @@
+---
+import LayoutSiswa from '@/layouts/LayoutSiswa.astro';
+import SertifikatView from '@/components/ui/SertifikatView.astro';
+import { getKelasById } from '@/lib/app-store';
+import { evaluateCertificateEligibility } from '@/lib/certificate';
+
+const siswa = Astro.locals.activeSiswa;
+if (!siswa) {
+  return Astro.redirect('/login-siswa');
+}
+
+const kelas = await getKelasById(siswa.kelasId);
+const evaluation = evaluateCertificateEligibility(siswa, kelas);
+---
+
+<LayoutSiswa title={`Sertifikat Digital ${siswa.nama} — Pulmo Edu`}>
+  <SertifikatView
+    evaluation={evaluation}
+    mode="siswa"
+    backHref="/profil"
+    backLabel="← Kembali ke Profil"
+  />
+</LayoutSiswa>

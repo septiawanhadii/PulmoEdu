@@ -14,6 +14,11 @@ import {
   getSiswaById,
   getSiswaRemedialConcepts,
 } from '@/lib/app-store';
+import {
+  buildForbiddenKelasPageResponse,
+  isGuruAuthorizedForKelas,
+} from '@/lib/auth-guard';
+import { evaluateCertificateEligibility } from '@/lib/certificate';
 
 const session = Astro.locals.session;
 if (!session || session.role !== 'guru') {
@@ -28,6 +33,11 @@ if (!siswa) {
 }
 
 const kelas = await getKelasById(siswa.kelasId);
+if (!isGuruAuthorizedForKelas(session, siswa.kelasId, kelas?.guruId)) {
+  return buildForbiddenKelasPageResponse();
+}
+
+const certificateEval = evaluateCertificateEligibility(siswa, kelas);
 const progressList = computeModulProgress(siswa);
 const modulSelesaiCount = progressList.filter((p) => p.status === 'selesai').length;
 const materiDibacaCount = countMateriDibaca(siswa);
@@ -80,6 +90,7 @@ const lastActiveText = siswa.lastActiveAt
   title={`Detail Siswa: ${siswa.nama} — Pulmo Edu`}
   guruNama={session.nama || kelas?.guruNama}
   kelasNama={kelas?.namaKelas}
+  sekolahNama={kelas?.sekolah}
 >
   <div class="space-y-8 max-w-4xl">
     <!-- Breadcrumb & Header -->
@@ -116,11 +127,50 @@ const lastActiveText = siswa.lastActiveAt
             </span>
           </div>
         </div>
-        <a href="/guru/dashboard" class="ml-auto">
-          <Button variant="secondary" size="sm">← Kembali</Button>
-        </a>
+        <div class="ml-auto flex items-center gap-2 flex-wrap">
+          <a href={`/guru/siswa/${siswa.id}/sertifikat`}>
+            <Button variant={certificateEval.eligible ? 'primary' : 'secondary'} size="sm">
+              {certificateEval.eligible ? '🎓 Cetak Sertifikat' : '🎓 Status Sertifikat'}
+            </Button>
+          </a>
+          <a href={`/guru/dashboard?kelasId=${encodeURIComponent(siswa.kelasId)}`}>
+            <Button variant="secondary" size="sm">← Kembali</Button>
+          </a>
+        </div>
       </div>
     </div>
+
+    <!-- Status Sertifikat Digital Siswa -->
+    <Card
+      variant="surface"
+      class:list={[
+        'p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border',
+        certificateEval.eligible
+          ? 'border-plm-success/50 bg-plm-success/5'
+          : 'border-plm-accent-muted/25',
+      ]}
+    >
+      <div class="space-y-0.5">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-sm font-bold text-plm-text">🎓 Sertifikat Digital Kelulusan</span>
+          {certificateEval.eligible ? (
+            <Badge variant="success">Tersedia ✓</Badge>
+          ) : (
+            <Badge variant="warning">Belum Tersedia</Badge>
+          )}
+        </div>
+        <p class="text-xs text-plm-text-muted">
+          {certificateEval.eligible
+            ? `Selesai pada ${certificateEval.completionDateFormatted} · No. ${certificateEval.certificateNumber}`
+            : `${certificateEval.completedModulCount}/5 modul selesai · Proyek Akhir STEM: ${certificateEval.proyekAkhirSelesai ? 'sudah dikumpulkan' : 'belum dikumpulkan'}.`}
+        </p>
+      </div>
+      <a href={`/guru/siswa/${siswa.id}/sertifikat`} class="shrink-0">
+        <Button variant="secondary" size="sm">
+          {certificateEval.eligible ? 'Lihat & Cetak ➔' : 'Lihat Syarat ➔'}
+        </Button>
+      </a>
+    </Card>
 
     <!-- Statistik Cepat -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">

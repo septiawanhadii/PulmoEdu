@@ -98,6 +98,9 @@ export function encodeSessionCookieValue(session: UserSession, issuedAtMs?: numb
       ? { kelasId: session.kelasId.trim() }
       : {}),
     ...(Array.isArray(session.kelasIds) ? { kelasIds: session.kelasIds } : {}),
+    ...(typeof session.sekolah === 'string' && session.sekolah.trim()
+      ? { sekolah: session.sekolah.trim() }
+      : {}),
     iat: typeof issuedAtMs === 'number' ? issuedAtMs : Date.now(),
   };
   const payload = Buffer.from(JSON.stringify(payloadObj), 'utf-8').toString('base64url');
@@ -167,6 +170,9 @@ function decodeSignedSessionInternal(
       parsed.kelasIds.every((id): id is string => typeof id === 'string' && id.trim().length > 0)
     ) {
       decoded.kelasIds = parsed.kelasIds.map((id) => id.trim());
+    }
+    if (typeof parsed.sekolah === 'string' && parsed.sekolah.trim()) {
+      decoded.sekolah = parsed.sekolah.trim();
     }
 
     const iat = typeof parsed.iat === 'number' && Number.isFinite(parsed.iat) ? parsed.iat : 0;

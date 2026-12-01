@@ -33,6 +33,7 @@ export interface Kelas {
   createdAt: string;
   updatedAt: string;
   namaKelas: string;
+  sekolah?: string;
   kodeKelas: string;          // 6 karakter unik, dipakai untuk login siswa
   guruId: string;
   jumlahSiswa: number;
@@ -117,5 +118,6 @@ export interface UserSession {
   guruId?: string;
   kelasId?: string;
   kelasIds?: string[];
+  sekolah?: string;
   isLoggedIn: boolean;
 }

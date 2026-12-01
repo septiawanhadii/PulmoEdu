@@ -12,12 +12,15 @@
  * - Otomatis fallback ke store in-memory (globalThis) saat Admin SDK belum siap,
  *   sehingga seluruh fitur tetap berjalan tanpa Firestore.
  */
-import { QUIZ_DATA, type KonsepId } from '@/content/quizData';
+import { QUIZ_DATA, type KonsepId, type QuizQuestion } from '@/content/quizData';
 import { adminDb, isAdminReady } from '@/lib/firebase-admin';
 import {
+  KONSEP_CATALOG,
   aggregateKelasMisconceptions,
   getQuestionMeta,
   getStudentRemedialRecommendations,
+  isValidKonsepId,
+  type ExtraQuestionMeta,
   type KelasMisconceptionAnalytics,
   type QuizAnswerRecord,
   type StudentRemedialItem,
@@ -37,9 +40,39 @@ export const FIRESTORE_COLLECTIONS = {
   SISWA: 'pulmoedu_siswa',
   PENGUKURAN: 'pulmoedu_pengukuran',
   JAWABAN_KUIS: 'pulmoedu_jawaban_kuis',
+  SOAL_GURU: 'pulmoedu_soal_guru',
 } as const;
 
 export type { KelasMisconceptionAnalytics, QuizAnswerRecord, StudentRemedialItem };
+
+export type OptionLetter = 'A' | 'B' | 'C' | 'D';
+
+export interface TeacherQuestionRecord {
+  id: string;
+  kelasId: string;
+  guruId: string;
+  modulId: ModulId;
+  konsepId: KonsepId;
+  konsepLabel: string;
+  pertanyaan: string;
+  pilihan: Array<{ id: OptionLetter; teks: string }>;
+  kunciJawaban: OptionLetter;
+  penjelasan: string;
+  aktif: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateTeacherQuestionInput {
+  kelasId: string;
+  guruId: string;
+  modulId: ModulId;
+  konsepId: KonsepId;
+  pertanyaan: string;
+  pilihan: Array<{ id: OptionLetter; teks: string }>;
+  kunciJawaban: OptionLetter;
+  penjelasan?: string;
+}
 
 export interface ProyekAkhirRecord {
   komponenTerpasang: string[];
@@ -70,6 +103,7 @@ export interface SiswaRecord {
 export interface KelasRecord {
   id: string;
   namaKelas: string;
+  sekolah: string;
   kodeKelas: string;
   guruId: string;
   guruNama: string;
@@ -90,6 +124,7 @@ export interface SiswaDemo {
 export interface KelasDemo {
   id: string;
   namaKelas: string;
+  sekolah: string;
   kodeKelas: string;
   guruId: string;
   siswaList: SiswaDemo[];
@@ -263,9 +298,11 @@ export const BADGE_CATALOG: Record<string, Badge> = {
 export const DEFAULT_KELAS_ID = 'kls-5a-merdeka';
 export const DEFAULT_SISWA_ID = 'siswa-01';
 export const DEFAULT_GURU_ID = 'guru-demo';
+export const DEFAULT_SEKOLAH = 'SD Merdeka';
 export const DEFAULT_GURU_ACCOUNT = {
   id: DEFAULT_GURU_ID,
   nama: 'Ibu Sari',
+  sekolah: DEFAULT_SEKOLAH,
   defaultKelasId: DEFAULT_KELAS_ID,
 } as const;
 
@@ -281,6 +318,7 @@ interface AppStoreState {
   kelasMap: Map<string, KelasRecord>;
   siswaMap: Map<string, SiswaRecord>;
   jawabanKuis: QuizAnswerRecord[];
+  soalGuru: TeacherQuestionRecord[];
 }
 
 interface FirestoreRuntimeOverride {
@@ -313,6 +351,7 @@ function createInitialState(): AppStoreState {
       {
         id: DEFAULT_KELAS_ID,
         namaKelas: 'Kelas 5A — SD Merdeka',
+        sekolah: DEFAULT_SEKOLAH,
         kodeKelas: 'KLS123',
         guruId: DEFAULT_GURU_ID,
         guruNama: 'Ibu Sari',
@@ -490,7 +529,7 @@ function createInitialState(): AppStoreState {
   ];
 
   const siswaMap = new Map<string, SiswaRecord>(siswaList.map((s) => [s.id, s]));
-  return { kelasMap, siswaMap, jawabanKuis: [] };
+  return { kelasMap, siswaMap, jawabanKuis: [], soalGuru: [] };
 }
 
 function getMemoryStore(): AppStoreState {
@@ -548,6 +587,7 @@ function serializeKelasForFirestore(kelas: KelasRecord): Record<string, unknown>
   return {
     id: kelas.id,
     namaKelas: kelas.namaKelas,
+    sekolah: kelas.sekolah || DEFAULT_SEKOLAH,
     kodeKelas: kelas.kodeKelas,
     guruId: kelas.guruId,
     guruNama: kelas.guruNama,
@@ -557,9 +597,11 @@ function serializeKelasForFirestore(kelas: KelasRecord): Record<string, unknown>
 }
 
 function deserializeKelasFromFirestore(id: string, data: Record<string, unknown>): KelasRecord {
+  const sekolahRaw = typeof data.sekolah === 'string' ? data.sekolah.trim() : '';
   return {
     id: typeof data.id === 'string' && data.id ? data.id : id,
     namaKelas: typeof data.namaKelas === 'string' ? data.namaKelas : 'Kelas',
+    sekolah: sekolahRaw || DEFAULT_SEKOLAH,
     kodeKelas: typeof data.kodeKelas === 'string' ? data.kodeKelas : '',
     guruId: typeof data.guruId === 'string' ? data.guruId : DEFAULT_GURU_ID,
     guruNama: typeof data.guruNama === 'string' ? data.guruNama : 'Ibu Sari',
@@ -721,6 +763,7 @@ function serializeJawabanKuisForFirestore(entry: QuizAnswerRecord): Record<strin
     opsiDipilih: entry.opsiDipilih,
     benar: Boolean(entry.benar),
     timestamp: entry.timestamp,
+    sumber: entry.sumber ?? 'bawaan',
   };
 }
 
@@ -728,22 +771,147 @@ function deserializeJawabanKuisFromFirestore(
   id: string,
   data: Record<string, unknown>
 ): QuizAnswerRecord | null {
-  const questionId = typeof data.questionId === 'string' ? data.questionId : '';
-  const meta = getQuestionMeta(questionId);
-  if (!meta) return null;
+  const questionId = typeof data.questionId === 'string' ? data.questionId.trim() : '';
+  if (!questionId) return null;
 
-  const konsepRaw = typeof data.konsepId === 'string' ? (data.konsepId as KonsepId) : meta.soal.konsepId;
+  const meta = getQuestionMeta(questionId);
+  const rawKonsep = typeof data.konsepId === 'string' ? data.konsepId : '';
+  const konsepId: KonsepId | null = meta
+    ? meta.soal.konsepId
+    : isValidKonsepId(rawKonsep)
+      ? rawKonsep
+      : null;
+
+  const rawModul = typeof data.modulId === 'string' ? data.modulId : '';
+  const modulId =
+    rawModul === '1' ||
+    rawModul === '2' ||
+    rawModul === '3' ||
+    rawModul === '4' ||
+    rawModul === '5'
+      ? rawModul
+      : meta?.modulId ?? '';
+
+  if (!konsepId || !modulId) return null;
+
+  const sumber: 'bawaan' | 'guru' =
+    data.sumber === 'guru' ? 'guru' : meta ? 'bawaan' : 'guru';
+
   return {
     id: typeof data.id === 'string' && data.id ? data.id : id,
     attemptId: typeof data.attemptId === 'string' && data.attemptId ? data.attemptId : id,
     siswaId: typeof data.siswaId === 'string' ? data.siswaId : '',
     kelasId: typeof data.kelasId === 'string' ? data.kelasId : DEFAULT_KELAS_ID,
-    modulId: typeof data.modulId === 'string' && data.modulId ? data.modulId : meta.modulId,
+    modulId,
     questionId,
-    konsepId: konsepRaw || meta.soal.konsepId,
+    konsepId,
     opsiDipilih: typeof data.opsiDipilih === 'string' ? data.opsiDipilih : '',
     benar: Boolean(data.benar),
     timestamp: typeof data.timestamp === 'string' ? data.timestamp : new Date(0).toISOString(),
+    sumber,
+  };
+}
+
+function serializeTeacherQuestionForFirestore(q: TeacherQuestionRecord): Record<string, unknown> {
+  return {
+    id: q.id,
+    kelasId: q.kelasId,
+    guruId: q.guruId,
+    modulId: q.modulId,
+    konsepId: q.konsepId,
+    konsepLabel: q.konsepLabel,
+    pertanyaan: q.pertanyaan,
+    pilihan: q.pilihan.map((p) => ({ id: p.id, teks: p.teks })),
+    kunciJawaban: q.kunciJawaban,
+    penjelasan: q.penjelasan,
+    aktif: Boolean(q.aktif),
+    createdAt: q.createdAt,
+    updatedAt: q.updatedAt,
+  };
+}
+
+function deserializeTeacherQuestionFromFirestore(
+  id: string,
+  data: Record<string, unknown>
+): TeacherQuestionRecord | null {
+  const modulRaw = typeof data.modulId === 'string' ? data.modulId : '';
+  if (
+    modulRaw !== '1' &&
+    modulRaw !== '2' &&
+    modulRaw !== '3' &&
+    modulRaw !== '4' &&
+    modulRaw !== '5'
+  ) {
+    return null;
+  }
+
+  const konsepRaw = typeof data.konsepId === 'string' ? data.konsepId : '';
+  if (!isValidKonsepId(konsepRaw)) return null;
+
+  const pertanyaan = typeof data.pertanyaan === 'string' ? data.pertanyaan.trim() : '';
+  if (!pertanyaan) return null;
+
+  const validLetters: OptionLetter[] = ['A', 'B', 'C', 'D'];
+  const rawPilihan = Array.isArray(data.pilihan) ? data.pilihan : [];
+  const pilihanMap = new Map<OptionLetter, string>();
+  for (const item of rawPilihan) {
+    if (item && typeof item === 'object') {
+      const obj = item as Record<string, unknown>;
+      const optId = typeof obj.id === 'string' ? obj.id.toUpperCase() : '';
+      const teks = typeof obj.teks === 'string' ? obj.teks.trim() : '';
+      if (validLetters.includes(optId as OptionLetter) && teks) {
+        pilihanMap.set(optId as OptionLetter, teks);
+      }
+    }
+  }
+  if (pilihanMap.size !== 4) return null;
+
+  const kunciRaw =
+    typeof data.kunciJawaban === 'string' ? data.kunciJawaban.toUpperCase() : '';
+  if (!validLetters.includes(kunciRaw as OptionLetter)) return null;
+
+  const guide = KONSEP_CATALOG[konsepRaw];
+  const createdAt =
+    typeof data.createdAt === 'string' ? data.createdAt : new Date(0).toISOString();
+  const updatedAt =
+    typeof data.updatedAt === 'string' ? data.updatedAt : createdAt;
+
+  return {
+    id: typeof data.id === 'string' && data.id ? data.id : id,
+    kelasId: typeof data.kelasId === 'string' ? data.kelasId : DEFAULT_KELAS_ID,
+    guruId: typeof data.guruId === 'string' ? data.guruId : DEFAULT_GURU_ID,
+    modulId: modulRaw,
+    konsepId: konsepRaw,
+    konsepLabel:
+      typeof data.konsepLabel === 'string' && data.konsepLabel.trim()
+        ? data.konsepLabel.trim()
+        : guide.label,
+    pertanyaan,
+    pilihan: validLetters.map((letter) => ({
+      id: letter,
+      teks: pilihanMap.get(letter)!,
+    })),
+    kunciJawaban: kunciRaw as OptionLetter,
+    penjelasan:
+      typeof data.penjelasan === 'string' && data.penjelasan.trim()
+        ? data.penjelasan.trim()
+        : guide.penjelasanSingkat,
+    aktif: data.aktif !== false,
+    createdAt,
+    updatedAt,
+  };
+}
+
+function teacherQuestionToQuizQuestion(q: TeacherQuestionRecord): QuizQuestion {
+  return {
+    id: q.id,
+    konsepId: q.konsepId,
+    konsepLabel: q.konsepLabel,
+    pertanyaan: q.pertanyaan,
+    pilihan: q.pilihan.map((p) => ({ id: p.id, teks: p.teks })),
+    kunciJawaban: q.kunciJawaban,
+    penjelasan: q.penjelasan,
+    sumber: 'guru',
   };
 }
 
@@ -929,7 +1097,8 @@ function applyQuizAttempt(
   modulId: string,
   kuisId: string,
   jawaban: Array<{ soalId: string; jawabanDipilih: string }>,
-  durasiDetik: number
+  durasiDetik: number,
+  soalListOverride?: readonly QuizQuestion[]
 ): {
   success: boolean;
   skor: number;
@@ -941,7 +1110,13 @@ function applyQuizAttempt(
   answerRecords: QuizAnswerRecord[];
 } {
   const kuis = QUIZ_DATA[modulId];
-  if (!kuis) {
+  const soalList: QuizQuestion[] = soalListOverride
+    ? [...soalListOverride]
+    : kuis
+      ? kuis.soalList.map((s) => ({ ...s, sumber: s.sumber ?? 'bawaan' }))
+      : [];
+
+  if (soalList.length === 0) {
     return {
       success: false,
       skor: 0,
@@ -955,12 +1130,12 @@ function applyQuizAttempt(
 
   touchActivity(siswa);
 
-  // Verifikasi jawaban langsung di server terhadap QUIZ_DATA
+  // Verifikasi jawaban langsung di server terhadap soal bawaan + soal guru aktif untuk kelas ini
   const answerMap = new Map(jawaban.map((j) => [j.soalId, j.jawabanDipilih]));
   const attemptId = `qa-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
   const timestamp = new Date().toISOString();
 
-  const gradedAnswers = kuis.soalList.map((soal) => {
+  const gradedAnswers = soalList.map((soal) => {
     const chosen = answerMap.get(soal.id) ?? '';
     return {
       soalId: soal.id,
@@ -969,7 +1144,7 @@ function applyQuizAttempt(
     };
   });
 
-  const answerRecords: QuizAnswerRecord[] = kuis.soalList.map((soal) => {
+  const answerRecords: QuizAnswerRecord[] = soalList.map((soal) => {
     const chosen = answerMap.get(soal.id) ?? '';
     return {
       id: `${attemptId}-${soal.id}`,
@@ -982,10 +1157,11 @@ function applyQuizAttempt(
       opsiDipilih: chosen,
       benar: chosen === soal.kunciJawaban,
       timestamp,
+      sumber: soal.sumber ?? 'bawaan',
     };
   });
 
-  const totalSoal = kuis.soalList.length;
+  const totalSoal = soalList.length;
   const totalBenar = gradedAnswers.filter((a) => a.benar).length;
   const skor = totalSoal > 0 ? Math.round((totalBenar / totalSoal) * 100) : 0;
 
@@ -1412,6 +1588,7 @@ export async function getSiswaById(siswaId: string): Promise<SiswaRecord | null>
 export async function getGuruAccountInfo(guruId: string = DEFAULT_GURU_ID): Promise<{
   guruId: string;
   nama: string;
+  sekolah: string;
   kelasId: string;
   kelasIds: string[];
 }> {
@@ -1423,6 +1600,7 @@ export async function getGuruAccountInfo(guruId: string = DEFAULT_GURU_ID): Prom
   return {
     guruId,
     nama: primaryKelasRecord?.guruNama || DEFAULT_GURU_ACCOUNT.nama,
+    sekolah: primaryKelasRecord?.sekolah || DEFAULT_GURU_ACCOUNT.sekolah,
     kelasId: primaryKelasId,
     kelasIds: kelasIds.length > 0 ? kelasIds : [DEFAULT_GURU_ACCOUNT.defaultKelasId],
   };
@@ -1498,6 +1676,7 @@ function toKelasDemoFromMemory(kelas: KelasRecord): KelasDemo {
   return {
     id: kelas.id,
     namaKelas: kelas.namaKelas,
+    sekolah: kelas.sekolah || DEFAULT_SEKOLAH,
     kodeKelas: kelas.kodeKelas,
     guruId: kelas.guruId,
     siswaList,
@@ -1526,6 +1705,7 @@ async function toKelasDemoFromFirestore(db: FirestoreLike, kelas: KelasRecord): 
   return {
     id: kelas.id,
     namaKelas: kelas.namaKelas,
+    sekolah: kelas.sekolah || DEFAULT_SEKOLAH,
     kodeKelas: kelas.kodeKelas,
     guruId: kelas.guruId,
     siswaList: ordered.map(toSiswaDemo),
@@ -1556,7 +1736,13 @@ export async function getKelasByKode(kodeKelas: string): Promise<KelasDemo | und
   return toKelasDemoFromMemory(kelas);
 }
 
-export async function getAllKelas(guruId: string): Promise<KelasDemo[]> {
+export async function getAllKelas(
+  guruId: string,
+  allowedKelasIds?: readonly string[]
+): Promise<KelasDemo[]> {
+  const allowedSet =
+    allowedKelasIds && allowedKelasIds.length > 0 ? new Set(allowedKelasIds) : null;
+
   const db = getActiveFirestore();
   if (db) {
     await ensureFirestoreSeeded(db);
@@ -1565,28 +1751,49 @@ export async function getAllKelas(guruId: string): Promise<KelasDemo[]> {
       .where('guruId', '==', guruId)
       .get();
 
-    const kelasRecords = snap.docs.map((doc) => deserializeKelasFromFirestore(doc.id, doc.data()));
+    const kelasRecords = snap.docs
+      .map((doc) => deserializeKelasFromFirestore(doc.id, doc.data()))
+      .filter((k) => (!allowedSet ? true : allowedSet.has(k.id)));
     return Promise.all(kelasRecords.map((kelas) => toKelasDemoFromFirestore(db, kelas)));
   }
 
   const store = getMemoryStore();
   return [...store.kelasMap.values()]
-    .filter((k) => k.guruId === guruId)
+    .filter((k) => k.guruId === guruId && (!allowedSet || allowedSet.has(k.id)))
     .map(toKelasDemoFromMemory);
 }
 
-export async function createKelas(guruId: string, namaKelas: string): Promise<KelasDemo> {
+export async function createKelas(
+  guruId: string,
+  namaKelas: string,
+  sekolah?: string,
+  guruNama?: string
+): Promise<KelasDemo> {
   let kodeKelas: string;
   do {
     kodeKelas = genCode(6);
   } while (await getKelasByKode(kodeKelas));
 
+  let resolvedSekolah = (sekolah ?? '').trim();
+  let resolvedGuruNama = (guruNama ?? '').trim();
+  if (!resolvedSekolah || !resolvedGuruNama) {
+    const existing = await getAllKelas(guruId);
+    if (!resolvedSekolah) {
+      resolvedSekolah = existing[0]?.sekolah || DEFAULT_SEKOLAH;
+    }
+    if (!resolvedGuruNama) {
+      const firstRec = existing[0] ? await getKelasById(existing[0].id) : null;
+      resolvedGuruNama = firstRec?.guruNama || DEFAULT_GURU_ACCOUNT.nama;
+    }
+  }
+
   const kelas: KelasRecord = {
     id: `kls-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
     namaKelas: namaKelas.trim(),
+    sekolah: resolvedSekolah,
     kodeKelas,
     guruId,
-    guruNama: 'Ibu Sari',
+    guruNama: resolvedGuruNama,
     siswaIds: [],
   };
 
@@ -1600,6 +1807,7 @@ export async function createKelas(guruId: string, namaKelas: string): Promise<Ke
     return {
       id: kelas.id,
       namaKelas: kelas.namaKelas,
+      sekolah: kelas.sekolah,
       kodeKelas: kelas.kodeKelas,
       guruId: kelas.guruId,
       siswaList: [],
@@ -1623,16 +1831,18 @@ export async function deleteKelas(kelasId: string, guruId: string): Promise<bool
     const kelas = deserializeKelasFromFirestore(kelasSnap.id, kelasSnap.data() ?? {});
     if (kelas.guruId !== guruId) return false;
 
-    const [siswaSnap, pengukuranSnap, jawabanSnap] = await Promise.all([
+    const [siswaSnap, pengukuranSnap, jawabanSnap, soalGuruSnap] = await Promise.all([
       db.collection(FIRESTORE_COLLECTIONS.SISWA).where('kelasId', '==', kelasId).get(),
       db.collection(FIRESTORE_COLLECTIONS.PENGUKURAN).where('kelasId', '==', kelasId).get(),
       db.collection(FIRESTORE_COLLECTIONS.JAWABAN_KUIS).where('kelasId', '==', kelasId).get(),
+      db.collection(FIRESTORE_COLLECTIONS.SOAL_GURU).where('kelasId', '==', kelasId).get(),
     ]);
 
     await Promise.all([
       ...siswaSnap.docs.map((d) => d.ref.delete()),
       ...pengukuranSnap.docs.map((d) => d.ref.delete()),
       ...jawabanSnap.docs.map((d) => d.ref.delete()),
+      ...soalGuruSnap.docs.map((d) => d.ref.delete()),
       kelasRef.delete(),
     ]);
     return true;
@@ -1645,6 +1855,7 @@ export async function deleteKelas(kelasId: string, guruId: string): Promise<bool
     store.siswaMap.delete(siswaId);
   }
   store.jawabanKuis = store.jawabanKuis.filter((rec) => rec.kelasId !== kelasId);
+  store.soalGuru = store.soalGuru.filter((q) => q.kelasId !== kelasId);
   store.kelasMap.delete(kelasId);
   return true;
 }
@@ -2220,6 +2431,193 @@ export async function getJawabanKuisBySiswa(siswaId: string): Promise<QuizAnswer
     .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// BANK SOAL GURU (pulmoedu_soal_guru) & PENGGABUNGAN KUIS SISWA
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function getTeacherQuestionsByKelas(
+  kelasId: string,
+  options?: { modulId?: ModulId; activeOnly?: boolean }
+): Promise<TeacherQuestionRecord[]> {
+  const cleanKelasId = kelasId.trim();
+  if (!cleanKelasId) return [];
+
+  const filterAndSort = (items: TeacherQuestionRecord[]): TeacherQuestionRecord[] =>
+    items
+      .filter((q) => {
+        if (options?.modulId && q.modulId !== options.modulId) return false;
+        if (options?.activeOnly && !q.aktif) return false;
+        return true;
+      })
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    const snap = await db
+      .collection(FIRESTORE_COLLECTIONS.SOAL_GURU)
+      .where('kelasId', '==', cleanKelasId)
+      .get();
+    const list = snap.docs
+      .map((doc) => deserializeTeacherQuestionFromFirestore(doc.id, doc.data()))
+      .filter((q): q is TeacherQuestionRecord => Boolean(q));
+    return filterAndSort(list);
+  }
+
+  const list = getMemoryStore().soalGuru.filter((q) => q.kelasId === cleanKelasId);
+  return filterAndSort(list);
+}
+
+export async function createTeacherQuestion(
+  input: CreateTeacherQuestionInput
+): Promise<TeacherQuestionRecord> {
+  const guide = KONSEP_CATALOG[input.konsepId];
+  const nowIso = new Date().toISOString();
+  const validLetters: OptionLetter[] = ['A', 'B', 'C', 'D'];
+  const pilihanByLetter = new Map<OptionLetter, string>();
+  for (const opt of input.pilihan) {
+    pilihanByLetter.set(opt.id, opt.teks.trim());
+  }
+
+  const record: TeacherQuestionRecord = {
+    id: `sg-m${input.modulId}-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+    kelasId: input.kelasId.trim(),
+    guruId: input.guruId.trim(),
+    modulId: input.modulId,
+    konsepId: input.konsepId,
+    konsepLabel: guide.label,
+    pertanyaan: input.pertanyaan.trim(),
+    pilihan: validLetters.map((letter) => ({
+      id: letter,
+      teks: pilihanByLetter.get(letter) ?? '',
+    })),
+    kunciJawaban: input.kunciJawaban,
+    penjelasan: input.penjelasan?.trim() || guide.penjelasanSingkat,
+    aktif: true,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    await db
+      .collection(FIRESTORE_COLLECTIONS.SOAL_GURU)
+      .doc(record.id)
+      .set(serializeTeacherQuestionForFirestore(record));
+    return record;
+  }
+
+  getMemoryStore().soalGuru.unshift(record);
+  return record;
+}
+
+export async function setTeacherQuestionActive(
+  kelasId: string,
+  questionId: string,
+  guruId: string,
+  aktif: boolean
+): Promise<{ success: boolean; question?: TeacherQuestionRecord; error?: string }> {
+  const cleanKelasId = kelasId.trim();
+  const cleanQId = questionId.trim();
+  const nowIso = new Date().toISOString();
+
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    if (!isValidDocId(cleanKelasId) || !isValidDocId(cleanQId)) {
+      return { success: false, error: 'ID kelas atau soal tidak valid.' };
+    }
+
+    const kelasSnap = await db.collection(FIRESTORE_COLLECTIONS.KELAS).doc(cleanKelasId).get();
+    if (!kelasSnap.exists) return { success: false, error: 'Kelas tidak ditemukan.' };
+    const kelas = deserializeKelasFromFirestore(kelasSnap.id, kelasSnap.data() ?? {});
+    if (kelas.guruId !== guruId) {
+      return { success: false, error: 'Anda tidak memiliki izin mengelola bank soal kelas ini.' };
+    }
+
+    const docRef = db.collection(FIRESTORE_COLLECTIONS.SOAL_GURU).doc(cleanQId);
+    const snap = await docRef.get();
+    if (!snap.exists) return { success: false, error: 'Soal guru tidak ditemukan.' };
+    const existing = deserializeTeacherQuestionFromFirestore(snap.id, snap.data() ?? {});
+    if (!existing || existing.kelasId !== kelas.id) {
+      return { success: false, error: 'Soal guru tidak ditemukan di kelas ini.' };
+    }
+
+    const updated: TeacherQuestionRecord = {
+      ...existing,
+      aktif,
+      updatedAt: nowIso,
+    };
+    await docRef.set(serializeTeacherQuestionForFirestore(updated));
+    return { success: true, question: updated };
+  }
+
+  const store = getMemoryStore();
+  const kelas = store.kelasMap.get(cleanKelasId);
+  if (!kelas) return { success: false, error: 'Kelas tidak ditemukan.' };
+  if (kelas.guruId !== guruId) {
+    return { success: false, error: 'Anda tidak memiliki izin mengelola bank soal kelas ini.' };
+  }
+
+  const idx = store.soalGuru.findIndex(
+    (q) => q.id === cleanQId && q.kelasId === kelas.id
+  );
+  if (idx === -1) {
+    return { success: false, error: 'Soal guru tidak ditemukan di kelas ini.' };
+  }
+
+  const updated: TeacherQuestionRecord = {
+    ...store.soalGuru[idx],
+    aktif,
+    updatedAt: nowIso,
+  };
+  store.soalGuru[idx] = updated;
+  return { success: true, question: updated };
+}
+
+/**
+ * Menggabungkan bank soal bawaan (5 soal per modul) dengan soal buatan guru yang berstatus
+ * aktif untuk kelas siswa tersebut pada modul terkait.
+ */
+export async function getMergedQuizForStudent(
+  kelasId: string,
+  modulId: string
+): Promise<{ judulKuis: string; soalList: QuizQuestion[] } | null> {
+  const base = QUIZ_DATA[modulId];
+  if (!base) return null;
+
+  const builtInQuestions: QuizQuestion[] = base.soalList.map((s) => ({
+    ...s,
+    sumber: 'bawaan',
+  }));
+
+  if (
+    modulId !== '1' &&
+    modulId !== '2' &&
+    modulId !== '3' &&
+    modulId !== '4' &&
+    modulId !== '5'
+  ) {
+    return { judulKuis: base.judulKuis, soalList: builtInQuestions };
+  }
+
+  const teacherQuestions = await getTeacherQuestionsByKelas(kelasId, {
+    modulId,
+    activeOnly: true,
+  });
+
+  // Tampilkan soal guru berurutan dari yang lebih dulu dibuat agar urutan stabil saat dikerjakan siswa
+  const orderedTeacherQuestions = [...teacherQuestions]
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .map(teacherQuestionToQuizQuestion);
+
+  return {
+    judulKuis: base.judulKuis,
+    soalList: [...builtInQuestions, ...orderedTeacherQuestions],
+  };
+}
+
 export async function getKelasMisconceptionAnalytics(
   kelasId?: string
 ): Promise<KelasMisconceptionAnalytics & { kelas: KelasRecord }> {
@@ -2230,9 +2628,10 @@ export async function getKelasMisconceptionAnalytics(
       (await resolveTargetKelasFromFirestore(db, kelasId)) ||
       createInitialState().kelasMap.get(DEFAULT_KELAS_ID)!;
 
-    const [siswaSnap, jawabanSnap] = await Promise.all([
+    const [siswaSnap, jawabanSnap, soalGuruSnap] = await Promise.all([
       db.collection(FIRESTORE_COLLECTIONS.SISWA).where('kelasId', '==', kelas.id).get(),
       db.collection(FIRESTORE_COLLECTIONS.JAWABAN_KUIS).where('kelasId', '==', kelas.id).get(),
+      db.collection(FIRESTORE_COLLECTIONS.SOAL_GURU).where('kelasId', '==', kelas.id).get(),
     ]);
 
     const siswaList = siswaSnap.docs.map((doc) =>
@@ -2242,10 +2641,14 @@ export async function getKelasMisconceptionAnalytics(
     const records = jawabanSnap.docs
       .map((doc) => deserializeJawabanKuisFromFirestore(doc.id, doc.data()))
       .filter((item): item is QuizAnswerRecord => Boolean(item));
+    const extraQuestions: ExtraQuestionMeta[] = soalGuruSnap.docs
+      .map((doc) => deserializeTeacherQuestionFromFirestore(doc.id, doc.data()))
+      .filter((q): q is TeacherQuestionRecord => Boolean(q))
+      .map((q) => ({ modulId: q.modulId, soal: teacherQuestionToQuizQuestion(q) }));
 
     return {
       kelas,
-      ...aggregateKelasMisconceptions(records, orderedSiswa),
+      ...aggregateKelasMisconceptions(records, orderedSiswa, { extraQuestions }),
     };
   }
 
@@ -2259,10 +2662,13 @@ export async function getKelasMisconceptionAnalytics(
     .map((id) => store.siswaMap.get(id))
     .filter((s): s is SiswaRecord => Boolean(s));
   const records = store.jawabanKuis.filter((rec) => rec.kelasId === kelas.id);
+  const extraQuestions: ExtraQuestionMeta[] = store.soalGuru
+    .filter((q) => q.kelasId === kelas.id)
+    .map((q) => ({ modulId: q.modulId, soal: teacherQuestionToQuizQuestion(q) }));
 
   return {
     kelas,
-    ...aggregateKelasMisconceptions(records, siswaList),
+    ...aggregateKelasMisconceptions(records, siswaList, { extraQuestions }),
   };
 }
 
@@ -2333,7 +2739,15 @@ export async function recordQuizAttempt(
       };
     }
 
-    const result = applyQuizAttempt(siswa, modulId, kuisId, jawaban, durasiDetik);
+    const mergedQuiz = await getMergedQuizForStudent(siswa.kelasId, modulId);
+    const result = applyQuizAttempt(
+      siswa,
+      modulId,
+      kuisId,
+      jawaban,
+      durasiDetik,
+      mergedQuiz?.soalList
+    );
     if (result.success) {
       await Promise.all([
         db
@@ -2364,7 +2778,15 @@ export async function recordQuizAttempt(
       xpTotal: siswa?.xpTotal ?? 0,
     };
   }
-  const result = applyQuizAttempt(siswa, modulId, kuisId, jawaban, durasiDetik);
+  const mergedQuiz = await getMergedQuizForStudent(siswa.kelasId, modulId);
+  const result = applyQuizAttempt(
+    siswa,
+    modulId,
+    kuisId,
+    jawaban,
+    durasiDetik,
+    mergedQuiz?.soalList
+  );
   if (result.success && result.answerRecords.length > 0) {
     store.jawabanKuis.push(...result.answerRecords);
   }

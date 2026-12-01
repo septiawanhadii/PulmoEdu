@@ -1,0 +1,86 @@
+---
+import LayoutGuru from '@/layouts/LayoutGuru.astro';
+import Button from '@/components/ui/Button.astro';
+import BankSoalGuruIsland from '@/components/islands/BankSoalGuruIsland';
+import {
+  DEFAULT_KELAS_ID,
+  getAllKelas,
+  getKelasById,
+  getTeacherQuestionsByKelas,
+} from '@/lib/app-store';
+import { resolveTeacherSelectedKelasId } from '@/lib/auth-guard';
+
+const session = Astro.locals.session;
+if (!session || session.role !== 'guru') {
+  return Astro.redirect('/login-guru');
+}
+
+const guruId = session.guruId || session.uid;
+const resolved = resolveTeacherSelectedKelasId(
+  session,
+  Astro.url.searchParams.get('kelasId'),
+  DEFAULT_KELAS_ID
+);
+if (!resolved.ok) {
+  return resolved.response;
+}
+
+const kelasListRaw = await getAllKelas(guruId, resolved.allowedKelasIds);
+const activeKelas =
+  kelasListRaw.find((k) => k.id === resolved.kelasId) ||
+  kelasListRaw[0] ||
+  (await getKelasById(resolved.kelasId));
+
+const activeKelasId = activeKelas?.id || resolved.kelasId;
+const initialSoalList = await getTeacherQuestionsByKelas(activeKelasId);
+
+const kelasOptions = kelasListRaw.map((k) => ({
+  id: k.id,
+  namaKelas: k.namaKelas,
+  sekolah: k.sekolah,
+  kodeKelas: k.kodeKelas,
+}));
+---
+
+<LayoutGuru
+  title="Bank Soal Guru — Portal Guru | Pulmo Edu"
+  guruNama={session.nama}
+  kelasNama={activeKelas?.namaKelas}
+  sekolahNama={activeKelas?.sekolah}
+>
+  <div class="space-y-6 max-w-4xl">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2 text-xs font-semibold text-plm-text-muted">
+          <a href="/guru/dashboard" class="hover:text-plm-accent">Dashboard Guru</a>
+          <span>/</span>
+          <span class="text-plm-text">Bank Soal Guru</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text flex items-center gap-2">
+          <span>📝</span> Bank Soal Guru
+        </h1>
+        <p class="text-sm text-plm-text-muted leading-relaxed">
+          Tambahkan soal pilihan ganda khusus untuk kelas Anda. Soal aktif otomatis digabungkan dengan soal bawaan modul dan ikut dianalisis pada halaman Analitik Miskonsepsi.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <a href={`/guru/analitik?kelasId=${encodeURIComponent(activeKelasId)}`}>
+          <Button variant="secondary" size="sm">🧠 Lihat Analitik</Button>
+        </a>
+        <a href={`/guru/dashboard?kelasId=${encodeURIComponent(activeKelasId)}`}>
+          <Button variant="secondary" size="sm">← Dashboard</Button>
+        </a>
+      </div>
+    </div>
+
+    <!-- React Island Bank Soal Guru -->
+    <BankSoalGuruIsland
+      client:load
+      initialKelasId={activeKelasId}
+      kelasList={kelasOptions}
+      initialSoalList={initialSoalList}
+    />
+  </div>
+</LayoutGuru>

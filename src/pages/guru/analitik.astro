@@ -3,17 +3,35 @@ import LayoutGuru from '@/layouts/LayoutGuru.astro';
 import Card from '@/components/ui/Card.astro';
 import Badge from '@/components/ui/Badge.astro';
 import Button from '@/components/ui/Button.astro';
-import { DEFAULT_KELAS_ID, getKelasMisconceptionAnalytics } from '@/lib/app-store';
+import {
+  DEFAULT_KELAS_ID,
+  getAllKelas,
+  getKelasMisconceptionAnalytics,
+} from '@/lib/app-store';
+import { resolveTeacherSelectedKelasId } from '@/lib/auth-guard';
 
 const session = Astro.locals.session;
 if (!session || session.role !== 'guru') {
   return Astro.redirect('/login-guru');
 }
 
-const kelasId = session.kelasId || DEFAULT_KELAS_ID;
-const analytics = await getKelasMisconceptionAnalytics(kelasId);
+const guruId = session.guruId || session.uid;
+const resolved = resolveTeacherSelectedKelasId(
+  session,
+  Astro.url.searchParams.get('kelasId'),
+  DEFAULT_KELAS_ID
+);
+if (!resolved.ok) {
+  return resolved.response;
+}
+
+const [kelasList, analytics] = await Promise.all([
+  getAllKelas(guruId, resolved.allowedKelasIds),
+  getKelasMisconceptionAnalytics(resolved.kelasId),
+]);
 const guruNama = session.nama || analytics.kelas.guruNama;
 const kelasNama = analytics.kelas.namaKelas;
+const sekolahNama = analytics.kelas.sekolah;
 
 const isLowSample =
   analytics.totalPercobaanTerekam > 0 && analytics.totalPercobaanTerekam < 5;
@@ -30,8 +48,27 @@ function getErrorBadgeVariant(rate: number | null): 'info' | 'success' | 'warnin
   title="Analitik Miskonsepsi Kelas — Portal Guru | Pulmo Edu"
   guruNama={guruNama}
   kelasNama={kelasNama}
+  sekolahNama={sekolahNama}
 >
   <div class="space-y-8">
+    {kelasList.length > 1 && (
+      <div class="bg-plm-surface border border-plm-accent-muted/20 rounded-2xl px-4 py-3 flex items-center gap-2 flex-wrap">
+        <span class="text-xs font-bold text-plm-text-muted mr-1">🏫 Pilih Kelas:</span>
+        {kelasList.map((k) => (
+          <a
+            href={`/guru/analitik?kelasId=${encodeURIComponent(k.id)}`}
+            class:list={[
+              'text-xs font-bold px-3 py-1.5 rounded-xl border transition',
+              k.id === analytics.kelas.id
+                ? 'bg-plm-accent text-white border-plm-accent'
+                : 'bg-plm-bg text-plm-text border-plm-accent-muted/25 hover:border-plm-accent/50',
+            ]}
+          >
+            {k.namaKelas} ({k.kodeKelas})
+          </a>
+        ))}
+      </div>
+    )}
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div class="space-y-1">
@@ -318,14 +355,14 @@ function getErrorBadgeVariant(rate: number | null): 'info' | 'success' | 'warnin
       </div>
     </section>
 
-    <!-- Bagian 4: Tingkat Kesalahan per Soal (25 Soal Bank Kuis) -->
+    <!-- Bagian 4: Tingkat Kesalahan per Soal (Soal Bawaan + Soal Guru) -->
     <section class="space-y-4">
       <div>
         <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
-          <span>📋</span> Tingkat Kesalahan per Soal (25 Soal)
+          <span>📋</span> Tingkat Kesalahan per Soal ({analytics.perSoal.length} Soal)
         </h2>
         <p class="text-xs text-plm-text-muted mt-0.5">
-          Diurutkan dari tingkat kesalahan tertinggi. Soal yang belum memiliki jawaban terekam ditampilkan di bagian bawah.
+          Diurutkan dari tingkat kesalahan tertinggi (mencakup 25 soal bawaan dan soal buatan guru kelas ini). Soal yang belum memiliki jawaban terekam ditampilkan di bagian bawah.
         </p>
       </div>
 
@@ -345,11 +382,16 @@ function getErrorBadgeVariant(rate: number | null): 'info' | 'success' | 'warnin
               {analytics.perSoal.map((q) => (
                 <tr class="border-b border-plm-accent-muted/10 last:border-b-0 hover:bg-plm-bg/60 transition">
                   <td class="py-3 px-4 max-w-md">
-                    <div class="flex items-center gap-2 mb-0.5">
+                    <div class="flex items-center gap-2 mb-0.5 flex-wrap">
                       <span class="font-mono text-[11px] font-bold text-plm-accent bg-plm-accent/10 px-2 py-0.5 rounded">
                         {q.questionId}
                       </span>
                       <span class="text-[11px] text-plm-text-muted">Modul {q.modulId}</span>
+                      {q.sumber === 'guru' && (
+                        <span class="text-[10px] font-bold text-plm-accent bg-plm-warning/20 px-2 py-0.5 rounded-full">
+                          👩‍🏫 Soal Guru
+                        </span>
+                      )}
                     </div>
                     <p class="text-xs text-plm-text leading-snug">{q.pertanyaan}</p>
                   </td>
