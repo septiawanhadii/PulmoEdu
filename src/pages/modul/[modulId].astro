@@ -4,9 +4,12 @@ import Card from '@/components/ui/Card.astro';
 import Button from '@/components/ui/Button.astro';
 import Badge from '@/components/ui/Badge.astro';
 import Model3DViewer from '@/components/ui/Model3DViewer.astro';
+import ModuleStepMap from '@/components/ui/ModuleStepMap.astro';
+import PakAlviGuide from '@/components/ui/PakAlviGuide.astro';
 import BacakanMateriIsland from '@/components/islands/BacakanMateriIsland';
 import { getCollection } from 'astro:content';
 import { OFFICIAL_MODULES } from '@/lib/api';
+import { buildModuleStepMap } from '@/lib/modul-step-map';
 
 const { modulId } = Astro.params;
 const modul = OFFICIAL_MODULES.find((m) => m.id === modulId);
@@ -20,12 +23,26 @@ if (!siswa) {
   return Astro.redirect('/login-siswa');
 }
 const completedTopics = siswa.completedTopics[modul.id] || [];
+const quizCompleted =
+  siswa.quizAttempts.some((a) => a.modulId === modul.id) ||
+  (modul.id === '5' && Boolean(siswa.proyekAkhir));
 
-// Ambil materi untuk modul ini dari Content Collection
+// Ambil materi untuk modul ini dari Content Collection, terurut berdasarkan order
 const allMateri = await getCollection('materi');
 const materiModul = allMateri
   .filter((m) => m.data.modulId === modul.id)
   .sort((a, b) => a.data.order - b.data.order);
+
+const stepMap = buildModuleStepMap(
+  materiModul.map((m) => ({
+    topicId: m.data.topicId,
+    title: m.data.title,
+    order: m.data.order,
+    description: m.data.description,
+    estimatedMinutes: m.data.estimatedMinutes,
+  })),
+  completedTopics
+);
 
 const teksBacaModul = [
   modul.deskripsi,
@@ -79,40 +96,70 @@ const teksBacaModul = [
       />
     )}
 
+    {/* Panduan Pak Alvi + Peta Langkah Modul (berbasis completedTopics asli) */}
+    <PakAlviGuide modulId={modul.id} allTopicsDone={stepMap.allTopicsDone} />
+
+    <ModuleStepMap
+      modulId={modul.id}
+      stepMap={stepMap}
+      quizCompleted={quizCompleted}
+    />
+
     <!-- Daftar Topik Materi -->
     <div class="space-y-4">
       <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
         <span>📖</span> Daftar Topik Pembelajaran
       </h2>
 
-      {materiModul.length > 0 ? (
+      {stepMap.steps.length > 0 ? (
         <div class="space-y-3">
-          {materiModul.map((item, index) => {
-            const isTopicDone = completedTopics.includes(item.data.topicId);
+          {stepMap.steps.map((step) => {
+            const isTopicDone = step.status === 'selesai';
+            const isCurrent = step.status === 'saat_ini';
             return (
-              <Card variant="surface" class="flex items-center justify-between gap-4 hover:border-plm-accent transition">
+              <Card
+                variant="surface"
+                class={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition ${
+                  step.canOpen
+                    ? 'hover:border-plm-accent'
+                    : 'opacity-80 bg-plm-bg/60 border-dashed'
+                }`}
+              >
                 <div class="flex items-center gap-3">
                   <div class={`w-8 h-8 rounded-xl font-bold text-xs flex items-center justify-center shrink-0 ${
                     isTopicDone
                       ? 'bg-plm-success/20 text-plm-success'
-                      : 'bg-plm-accent/15 text-plm-accent'
+                      : isCurrent
+                      ? 'bg-plm-accent text-white'
+                      : 'bg-plm-accent-muted/25 text-plm-text-muted'
                   }`}>
-                    {isTopicDone ? '✓' : index + 1}
+                    {isTopicDone ? '✓' : step.canOpen ? step.stepNumber : '🔒'}
                   </div>
                   <div>
                     <div class="flex items-center gap-2 flex-wrap">
-                      <h3 class="text-base font-bold font-display text-plm-text">{item.data.title}</h3>
+                      <h3 class="text-base font-bold font-display text-plm-text">{step.title}</h3>
                       {isTopicDone && <Badge variant="success">Selesai</Badge>}
+                      {isCurrent && <Badge variant="accent">Saat Ini</Badge>}
+                      {!step.canOpen && <Badge variant="info">Terkunci Berikutnya</Badge>}
                     </div>
-                    <p class="text-xs text-plm-text-muted mt-0.5">{item.data.description}</p>
+                    <p class="text-xs text-plm-text-muted mt-0.5">{step.description}</p>
                   </div>
                 </div>
 
-                <a href={`/modul/${modul.id}/materi/${item.data.topicId}`} class="shrink-0">
-                  <Button variant="secondary" size="sm">
-                    {isTopicDone ? 'Baca Lagi ➔' : 'Baca Materi ➔'}
-                  </Button>
-                </a>
+                {step.canOpen ? (
+                  <a href={`/modul/${modul.id}/materi/${step.topicId}`} class="shrink-0">
+                    <Button variant={isCurrent ? 'primary' : 'secondary'} size="sm">
+                      {isTopicDone ? 'Baca Lagi ➔' : 'Baca Materi ➔'}
+                    </Button>
+                  </a>
+                ) : (
+                  <span
+                    aria-disabled="true"
+                    class="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold text-plm-text-muted bg-plm-surface border border-plm-accent-muted/30 px-3.5 py-2 rounded-xl"
+                  >
+                    🔒 Selesaikan topik sebelumnya
+                  </span>
+                )}
               </Card>
             );
           })}

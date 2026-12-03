@@ -1,12 +1,23 @@
 ---
 import LayoutSiswa from '@/layouts/LayoutSiswa.astro';
 import Card from '@/components/ui/Card.astro';
+import Badge from '@/components/ui/Badge.astro';
 import BacakanMateriIsland from '@/components/islands/BacakanMateriIsland';
+import FlashcardMateriIsland from '@/components/islands/FlashcardMateriIsland';
+import DoDontKesehatanIsland from '@/components/islands/DoDontKesehatanIsland';
+import LungModelBuilderIsland from '@/components/islands/LungModelBuilderIsland';
 import TombolTandaiSelesaiIsland from '@/components/islands/TombolTandaiSelesaiIsland';
 import { getCollection } from 'astro:content';
 import { OFFICIAL_MODULES } from '@/lib/api';
+import { buildFlashcardsFromMateriEntries } from '@/lib/materi-flashcards';
+import { buildModuleStepMap } from '@/lib/modul-step-map';
 
 const { modulId, topicId } = Astro.params;
+const siswa = Astro.locals.activeSiswa;
+if (!siswa) {
+  return Astro.redirect('/login-siswa');
+}
+
 const allMateri = await getCollection('materi');
 
 const materi = allMateri.find(
@@ -27,12 +38,41 @@ const sortedMateri = allMateri
   .filter((m) => m.data.modulId === modulId)
   .sort((a, b) => a.data.order - b.data.order);
 
+const completedTopics = siswa.completedTopics[modulId] || [];
+const isTopicCompleted = completedTopics.includes(topicId);
+
+const stepMap = buildModuleStepMap(
+  sortedMateri.map((m) => ({
+    topicId: m.data.topicId,
+    title: m.data.title,
+    order: m.data.order,
+    description: m.data.description,
+    estimatedMinutes: m.data.estimatedMinutes,
+  })),
+  completedTopics
+);
+
+const flashcards = buildFlashcardsFromMateriEntries(
+  sortedMateri.map((m) => ({
+    modulId: m.data.modulId,
+    topicId: m.data.topicId,
+    title: m.data.title,
+    description: m.data.description,
+    body: m.body,
+    order: m.data.order,
+  })),
+  topicId
+);
+
 const currentIndex = sortedMateri.findIndex((m) => m.data.topicId === topicId);
 const nextMateri = sortedMateri[currentIndex + 1];
 const isLastTopic = currentIndex === sortedMateri.length - 1;
 const nextUrl = nextMateri
   ? `/modul/${modulId}/materi/${nextMateri.data.topicId}`
   : `/modul/${modulId}/kuis`;
+
+const showLungModelBuilder = modulId === '5' && topicId === 'proyek-stem-paru';
+const showDoDontActivity = modulId === '4' && topicId === 'kesehatan-pernapasan';
 ---
 
 <LayoutSiswa title={`${materi.data.title} — Modul ${modulId} Pulmo Edu`} transparentHeader={true}>
@@ -47,10 +87,15 @@ const nextUrl = nextMateri
         <span class="text-plm-text">{materi.data.title}</span>
       </div>
 
-      <div class="flex items-center justify-between gap-4 pt-2">
-        <span class="text-xs font-bold text-plm-accent uppercase tracking-wider bg-plm-accent/15 px-3 py-1 rounded-full">
-          {modulInfo.icon} Modul {modulId} • Topik {currentIndex + 1} dari {sortedMateri.length}
-        </span>
+      <div class="flex items-center justify-between gap-3 flex-wrap pt-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-xs font-bold text-plm-accent uppercase tracking-wider bg-plm-accent/15 px-3 py-1 rounded-full">
+            {modulInfo.icon} Modul {modulId} • Topik {currentIndex + 1} dari {sortedMateri.length}
+          </span>
+          {isTopicCompleted && (
+            <Badge variant="success">✓ Sudah Selesai ({stepMap.completedCount}/{stepMap.totalCount})</Badge>
+          )}
+        </div>
         <span class="text-xs font-mono text-plm-text-muted">
           ⏱️ Estimasi {materi.data.estimatedMinutes} Menit
         </span>
@@ -74,6 +119,39 @@ const nextUrl = nextMateri
       <div class="prose prose-slate max-w-none font-sans text-plm-text leading-relaxed space-y-4">
         <Content />
       </div>
+
+      <!-- Mode Flashcard dari Poin Kunci Materi Modul -->
+      {flashcards.length > 0 && (
+        <FlashcardMateriIsland
+          client:load
+          cards={flashcards}
+          modulJudul={modulInfo.judul}
+          currentTopicId={topicId}
+        />
+      )}
+
+      <!-- Aktivitas Drag & Drop Do & Don't khusus Topik Kesehatan Pernapasan (Modul 4) -->
+      {showDoDontActivity && (
+        <DoDontKesehatanIsland client:load />
+      )}
+
+      <!-- Aktivitas Model Paru-Paru Virtual khusus Topik Proyek STEM (Modul 5) -->
+      {showLungModelBuilder && (
+        <section
+          aria-label="Aktivitas Model Paru-Paru Virtual"
+          class="space-y-4 pt-2 border-t border-plm-accent-muted/20"
+        >
+          <div class="space-y-1">
+            <h2 class="text-lg sm:text-xl font-bold font-display text-plm-text flex items-center gap-2">
+              <span>🔬</span> Rakit Model Paru-Paru Virtual (Proyek STEM)
+            </h2>
+            <p class="text-xs sm:text-sm text-plm-text-muted leading-relaxed">
+              Setelah mempelajari flashcard di atas, rakit komponen botol, sedotan Y, balon, dan karet diafragma di bawah ini lalu simulasikan kerjanya!
+            </p>
+          </div>
+          <LungModelBuilderIsland client:load />
+        </section>
+      )}
 
       <!-- Tombol Island -->
       <TombolTandaiSelesaiIsland

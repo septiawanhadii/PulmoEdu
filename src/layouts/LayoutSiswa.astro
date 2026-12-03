@@ -4,6 +4,7 @@ import Header from '@/components/layout/Header.astro';
 import BottomNavSiswa from '@/components/layout/BottomNavSiswa.astro';
 import Footer from '@/components/layout/Footer.astro';
 import PWAStatusBarIsland from '@/components/islands/PWAStatusBarIsland';
+import FloatingTutorDrawerIsland from '@/components/islands/FloatingTutorDrawerIsland';
 
 export interface Props {
   title?: string;
@@ -78,10 +79,11 @@ const currentPath = Astro.url.pathname;
       transparent={transparentHeader}
     />
     <PWAStatusBarIsland client:load isStudentLoggedIn={Boolean(activeSiswa)} />
-    <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 pb-24 sm:pb-12">
+    <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 pb-28 sm:pb-20">
       <slot />
     </main>
     <Footer />
+    <FloatingTutorDrawerIsland client:load />
     <BottomNavSiswa currentPath={currentPath} />
   </body>
 </html>

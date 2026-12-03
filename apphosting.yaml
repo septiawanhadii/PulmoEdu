@@ -1,0 +1,13 @@
+# Konfigurasi runtime Firebase App Hosting untuk PulmoEdu (Astro SSR @astrojs/node standalone).
+# Seluruh environment variable dan secret diatur terpisah melalui Firebase Console / Secret Manager.
+
+scripts:
+  buildCommand: npm run build
+  runCommand: node ./dist/server/entry.mjs
+
+runConfig:
+  minInstances: 0
+  maxInstances: 4
+  concurrency: 80
+  cpu: 1
+  memoryMiB: 512

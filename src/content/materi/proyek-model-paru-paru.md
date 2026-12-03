@@ -2,7 +2,7 @@
 title: "Merakit Model Paru-Paru Sederhana (Proyek STEM)"
 modulId: "5"
 topicId: "proyek-model-paru-paru"
-order: 1
+order: 2
 description: "Memahami cara kerja sistem pernapasan melalui simulasi model paru-paru buatan dari botol dan balon."
 estimatedMinutes: 5
 ---

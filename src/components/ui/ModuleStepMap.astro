@@ -1,0 +1,139 @@
+---
+import Card from '@/components/ui/Card.astro';
+import Badge from '@/components/ui/Badge.astro';
+import type { ModuleStepMapResult } from '@/lib/modul-step-map';
+
+export interface Props {
+  modulId: string;
+  stepMap: ModuleStepMapResult;
+  quizCompleted?: boolean;
+}
+
+const { modulId, stepMap, quizCompleted = false } = Astro.props;
+---
+
+<Card variant="surface" class="space-y-4 border-plm-accent-muted/30">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <h2 class="text-base font-bold font-display text-plm-text flex items-center gap-2">
+        <span>🗺️</span> Peta Langkah Modul {modulId}
+      </h2>
+      <p class="text-xs text-plm-text-muted mt-0.5">
+        Ikuti urutan topik belajar. Topik yang sudah selesai selalu bisa dibuka kembali.
+      </p>
+    </div>
+    <Badge variant={stepMap.allTopicsDone ? 'success' : 'accent'}>
+      {stepMap.completedCount}/{stepMap.totalCount} Topik Selesai
+    </Badge>
+  </div>
+
+  {stepMap.steps.length > 0 && (
+    <ol
+      aria-label={`Peta langkah Modul ${modulId}`}
+      class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+    >
+      {stepMap.steps.map((step) => {
+        const isDone = step.status === 'selesai';
+
+        return (
+          <li>
+            {step.canOpen ? (
+              <a
+                href={`/modul/${modulId}/materi/${step.topicId}`}
+                class:list={[
+                  'block h-full rounded-xl border-2 p-3.5 transition space-y-2',
+                  isDone
+                    ? 'bg-plm-success/10 border-plm-success/40 hover:border-plm-success'
+                    : 'bg-plm-accent/10 border-plm-accent shadow-sm hover:bg-plm-accent/15',
+                ]}
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span
+                    class:list={[
+                      'w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center shrink-0',
+                      isDone
+                        ? 'bg-plm-success text-white'
+                        : 'bg-plm-accent text-white',
+                    ]}
+                  >
+                    {isDone ? '✓' : step.stepNumber}
+                  </span>
+                  <Badge variant={isDone ? 'success' : 'accent'}>
+                    {isDone ? 'Selesai' : 'Saat Ini'}
+                  </Badge>
+                </div>
+                <div>
+                  <span class="text-sm font-bold font-display text-plm-text block leading-snug">
+                    {step.title}
+                  </span>
+                  <span class="text-[11px] font-semibold text-plm-accent mt-1 block">
+                    {isDone ? 'Buka kembali ➔' : 'Pelajari sekarang ➔'}
+                  </span>
+                </div>
+              </a>
+            ) : (
+              <div
+                aria-disabled="true"
+                class="h-full rounded-xl border-2 border-dashed border-plm-accent-muted/35 bg-plm-bg/70 p-3.5 space-y-2 opacity-75"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 bg-plm-accent-muted/25 text-plm-text-muted">
+                    🔒
+                  </span>
+                  <Badge variant="info">Terkunci Berikutnya</Badge>
+                </div>
+                <div>
+                  <span class="text-sm font-bold font-display text-plm-text-muted block leading-snug">
+                    {step.title}
+                  </span>
+                  <span class="text-[11px] text-plm-text-muted mt-1 block">
+                    Selesaikan langkah sebelumnya dulu
+                  </span>
+                </div>
+              </div>
+            )}
+          </li>
+        );
+      })}
+
+      {/* Langkah Evaluasi Kuis Akhir Modul */}
+      <li>
+        <a
+          href={`/modul/${modulId}/kuis`}
+          class:list={[
+            'block h-full rounded-xl border-2 p-3.5 transition space-y-2',
+            quizCompleted
+              ? 'bg-plm-success/10 border-plm-success/40 hover:border-plm-success'
+              : stepMap.allTopicsDone
+              ? 'bg-plm-warning/20 border-plm-warning hover:bg-plm-warning/30'
+              : 'bg-plm-surface border-plm-accent-muted/30 hover:border-plm-accent',
+          ]}
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span
+              class:list={[
+                'w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center shrink-0',
+                quizCompleted
+                  ? 'bg-plm-success text-white'
+                  : 'bg-plm-warning/30 text-plm-text',
+              ]}
+            >
+              {quizCompleted ? '✓' : '📝'}
+            </span>
+            <Badge variant={quizCompleted ? 'success' : stepMap.allTopicsDone ? 'warning' : 'info'}>
+              {quizCompleted ? 'Kuis Selesai' : stepMap.allTopicsDone ? 'Siap Kuis' : 'Evaluasi'}
+            </Badge>
+          </div>
+          <div>
+            <span class="text-sm font-bold font-display text-plm-text block leading-snug">
+              Kuis Modul {modulId}
+            </span>
+            <span class="text-[11px] font-semibold text-plm-accent mt-1 block">
+              {quizCompleted ? 'Ulangi / lihat kuis ➔' : 'Kerjakan kuis ➔'}
+            </span>
+          </div>
+        </a>
+      </li>
+    </ol>
+  )}
+</Card>

@@ -1,0 +1,74 @@
+---
+import Card from '@/components/ui/Card.astro';
+import Badge from '@/components/ui/Badge.astro';
+
+export interface Props {
+  modulId: string;
+  allTopicsDone?: boolean;
+}
+
+const { modulId, allTopicsDone = false } = Astro.props;
+
+const TIPS_BY_MODUL: Record<string, { judul: string; tip: string }> = {
+  '1': {
+    judul: 'Tips Pak Alvi — Jelajahi Jalur Udara',
+    tip: 'Urutkan organ dari hidung hingga alveolus, lalu putar model 3D agar kamu hafal fungsi tiap bagian!',
+  },
+  '2': {
+    judul: 'Tips Pak Alvi — Pahami Gerak Diafragma',
+    tip: 'Ingat kata kunci: saat inspirasi diafragma turun dan paru mengembang; bandingkan juga kapasitas paru-paru di Simulasi Napas.',
+  },
+  '3': {
+    judul: 'Tips Pak Alvi — Hitung & Baca Piktogram',
+    tip: 'Ukur laju napas saat santai dan setelah bergerak, lalu baca skala tiap ikon pada piktogram dengan teliti.',
+  },
+  '4': {
+    judul: 'Tips Pak Alvi — Jaga Paru-Paru Tetap Sehat',
+    tip: 'Coba aktivitas Do & Don’t di topik Kesehatan Pernapasan untuk membedakan kebiasaan baik dan bahaya asap rokok/polusi.',
+  },
+  '5': {
+    judul: 'Tips Pak Alvi — Rakit & Uji Model Botol-Balon',
+    tip: 'Gunakan Flashcard untuk menghafal padanan botol-balon, lalu rakit langsung Model Paru-Paru Virtual di topik pertama!',
+  },
+};
+
+const tipData = TIPS_BY_MODUL[modulId] || {
+  judul: 'Tips Belajar Pak Alvi',
+  tip: 'Baca materi langkah demi langkah, gunakan Flashcard, dan tanyakan ke Pak Alvi bila ada yang membingungkan.',
+};
+---
+
+<Card
+  variant="surface"
+  class="bg-plm-accent/5 border-plm-accent/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+>
+  <div class="flex items-start gap-3">
+    <div
+      class="w-11 h-11 rounded-2xl bg-plm-accent/15 border border-plm-accent/25 flex items-center justify-center text-2xl shrink-0"
+      aria-hidden="true"
+    >
+      🧑‍🏫
+    </div>
+    <div class="space-y-1">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-sm font-bold font-display text-plm-text">{tipData.judul}</span>
+        <Badge variant="accent">Pak Alvi</Badge>
+      </div>
+      <p class="text-xs text-plm-text-muted leading-relaxed">
+        {tipData.tip}
+        {allTopicsDone && (
+          <span class="font-semibold text-plm-success">
+            {' '}Semua topik modul ini sudah tuntas — kamu siap mengerjakan kuis!
+          </span>
+        )}
+      </p>
+    </div>
+  </div>
+
+  <a
+    href="/tutor"
+    class="inline-flex items-center justify-center gap-1.5 bg-plm-accent hover:bg-plm-accent-muted text-white text-xs font-bold px-4 py-2.5 rounded-xl transition shadow-sm shrink-0 min-h-[42px]"
+  >
+    💬 Tanya Pak Alvi ➔
+  </a>
+</Card>

@@ -5,6 +5,7 @@ import {
   OPENAI_CHAT_COMPLETIONS_URL,
   PROVIDER_MODELS,
   askPakAlvi,
+  parseOpenAICompatibleResponseText,
   type TutorLogger,
 } from '@/lib/ai-tutor-providers';
 
@@ -45,9 +46,14 @@ describe('Pak Alvi multi-provider fallback', () => {
           calledUrls.push(String(url));
           const headers = init?.headers as Record<string, string>;
           assert.equal(headers.Authorization, 'Bearer test-ninerouter-key');
-          const body = JSON.parse(String(init?.body)) as { model: string; messages: unknown[] };
+          const body = JSON.parse(String(init?.body)) as {
+            model: string;
+            messages: unknown[];
+            stream?: boolean;
+          };
           assert.equal(body.model, 'custom-tutor-model');
           assert.equal(body.messages.length, 3);
+          assert.equal(body.stream, false);
           return new Response(
             JSON.stringify({
               choices: [{ message: { content: 'Jawaban dari 9Router untuk alveolus!' } }],
@@ -65,6 +71,93 @@ describe('Pak Alvi multi-provider fallback', () => {
     assert.equal(result.isDemo, false);
     assert.equal(result.jawaban, 'Jawaban dari 9Router untuk alveolus!');
     assert.ok(logs.some((l) => l.includes('Dijawab oleh provider: 9router (custom-tutor-model)')));
+  });
+
+  it('mengurai respons SSE (text/event-stream) dari 9Router dengan beberapa potongan delta dan baris [DONE]', async () => {
+    const { logger } = createMemoryLogger();
+    let geminiCalled = false;
+
+    const sseBody = [
+      ': komentar sse',
+      'data: {"id":"chatcmpl-1","choices":[{"index":0,"delta":{"role":"assistant"}}]}',
+      '',
+      'data: {"id":"chatcmpl-1","choices":[{"index":0,"delta":{"content":"Saat berlari, "}}]}',
+      'data: {"id":"chatcmpl-1","choices":[{"index":0,"delta":{"content":"otot membutuhkan "}}]}',
+      'data: {"id":"chatcmpl-1","choices":[{"index":0,"delta":{"content":"lebih banyak oksigen!"}}]}',
+      'data: [DONE]',
+      '',
+    ].join('\n');
+
+    const result = await askPakAlvi(
+      'Pak Alvi, kenapa kita bernapas lebih cepat setelah berlari?',
+      [],
+      {
+        env: {
+          ninerouterBaseUrl: 'https://router.example.test/v1',
+          ninerouterApiKey: 'test-ninerouter-key',
+          ninerouterModel: 'custom-tutor-model',
+          geminiApiKey: 'test-gemini-key',
+        },
+        logger,
+        geminiCaller: async () => {
+          geminiCalled = true;
+          return 'Tidak boleh jatuh ke Gemini';
+        },
+        fetchImpl: (async (_url, init) => {
+          const body = JSON.parse(String(init?.body)) as { stream?: boolean };
+          assert.equal(body.stream, false);
+          return new Response(sseBody, {
+            status: 200,
+            headers: { 'Content-Type': 'text/event-stream; charset=utf-8' },
+          });
+        }) as typeof fetch,
+      }
+    );
+
+    assert.equal(geminiCalled, false);
+    assert.equal(result.provider, '9router');
+    assert.equal(result.model, 'custom-tutor-model');
+    assert.equal(result.isDemo, false);
+    assert.equal(result.jawaban, 'Saat berlari, otot membutuhkan lebih banyak oksigen!');
+  });
+
+  it('mengurai potongan SSE berisi choices[0].message.content serta menolak SSE kosong agar fallback tetap berjalan', async () => {
+    const sseWithMessage = [
+      'data: {"choices":[{"message":{"content":"Paru-paru mengembang saat inspirasi."}}]}',
+      'data: [DONE]',
+    ].join('\n');
+    assert.equal(
+      parseOpenAICompatibleResponseText(sseWithMessage, '9Router'),
+      'Paru-paru mengembang saat inspirasi.'
+    );
+
+    const jsonBody = JSON.stringify({
+      choices: [{ message: { content: '  Diafragma bergerak ke bawah.  ' } }],
+    });
+    assert.equal(
+      parseOpenAICompatibleResponseText(jsonBody, '9Router'),
+      'Diafragma bergerak ke bawah.'
+    );
+
+    // SSE hanya berisi [DONE] tanpa konten -> harus fallback ke provider berikutnya (Gemini)
+    const result = await askPakAlvi('Apa itu diafragma?', [], {
+      env: {
+        ninerouterBaseUrl: 'https://router.example.test/v1',
+        ninerouterApiKey: 'test-ninerouter-key',
+        ninerouterModel: 'custom-model',
+        geminiApiKey: 'test-gemini-key',
+      },
+      fetchImpl: (async () =>
+        new Response('data: [DONE]\n\n', {
+          status: 200,
+          headers: { 'Content-Type': 'text/event-stream' },
+        })) as typeof fetch,
+      geminiCaller: async () => 'Fallback dari Gemini setelah SSE kosong!',
+    });
+
+    assert.equal(result.provider, 'gemini');
+    assert.equal(result.isDemo, false);
+    assert.equal(result.jawaban, 'Fallback dari Gemini setelah SSE kosong!');
   });
 
   it('melewati 9Router secara diam-diam jika salah satu env NINEROUTER_* kosong', async () => {

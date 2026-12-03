@@ -213,10 +213,99 @@ export async function callGeminiProvider(ctx: ProviderCallContext): Promise<stri
   return text;
 }
 
+interface OpenAICompatibleChunk {
+  choices?: Array<{
+    delta?: { content?: string | null };
+    message?: { content?: string | null };
+  }>;
+  error?: { message?: string };
+}
+
+export function parseOpenAICompatibleResponseText(
+  rawBody: string,
+  providerLabel: string
+): string {
+  const trimmed = rawBody.trim();
+  if (!trimmed) {
+    throw new Error(`Respons kosong dari ${providerLabel}`);
+  }
+
+  // 1. Coba urai sebagai JSON biasa terlebih dahulu
+  try {
+    const data = JSON.parse(trimmed) as OpenAICompatibleChunk;
+    const content =
+      data.choices?.[0]?.message?.content ??
+      data.choices?.[0]?.delta?.content ??
+      '';
+    const text = typeof content === 'string' ? content.trim() : '';
+    if (!text) {
+      if (data.error?.message) {
+        throw new Error(`Error dari ${providerLabel}: ${data.error.message}`);
+      }
+      throw new Error(`Respons kosong dari ${providerLabel}`);
+    }
+    return text;
+  } catch (err) {
+    // Jika memang JSON valid tetapi isinya kosong/error, lempar langsung
+    if (err instanceof Error && !err.message.includes('JSON')) {
+      const hasSseData = /(?:^|\r?\n)\s*data:/i.test(rawBody);
+      if (!hasSseData) {
+        throw err;
+      }
+    }
+  }
+
+  // 2. Urai sebagai respons SSE (text/event-stream) berisi baris "data: ..." dan "data: [DONE]"
+  const parts: string[] = [];
+  let sawSseDataLine = false;
+  let sseErrorMessage: string | undefined;
+
+  for (const rawLine of rawBody.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith(':')) continue;
+    if (!/^data:/i.test(line)) continue;
+
+    sawSseDataLine = true;
+    const payloadStr = line.slice(5).trim();
+    if (!payloadStr || payloadStr === '[DONE]') {
+      continue;
+    }
+
+    try {
+      const chunk = JSON.parse(payloadStr) as OpenAICompatibleChunk;
+      if (chunk.error?.message) {
+        sseErrorMessage = chunk.error.message;
+      }
+      const choice = chunk.choices?.[0];
+      if (typeof choice?.delta?.content === 'string') {
+        parts.push(choice.delta.content);
+      } else if (typeof choice?.message?.content === 'string') {
+        parts.push(choice.message.content);
+      }
+    } catch {
+      // Abaikan baris data SSE yang bukan JSON valid (mis. heartbeat/komentar)
+    }
+  }
+
+  if (!sawSseDataLine) {
+    throw new Error(`Format respons tidak dikenal dari ${providerLabel}`);
+  }
+
+  const combined = parts.join('').trim();
+  if (!combined) {
+    if (sseErrorMessage) {
+      throw new Error(`Error dari ${providerLabel}: ${sseErrorMessage}`);
+    }
+    throw new Error(`Respons kosong dari ${providerLabel}`);
+  }
+  return combined;
+}
+
 export async function callOpenAICompatibleProvider(
   endpointUrl: string,
   providerLabel: string,
-  ctx: ProviderCallContext
+  ctx: ProviderCallContext,
+  options: { explicitStreamFalse?: boolean } = {}
 ): Promise<string> {
   const messages = [
     { role: 'system', content: PAK_ALVI_SYSTEM_PROMPT },
@@ -224,18 +313,23 @@ export async function callOpenAICompatibleProvider(
     { role: 'user', content: ctx.pesan },
   ];
 
+  const requestBody: Record<string, unknown> = {
+    model: ctx.model,
+    messages,
+    max_tokens: 512,
+    temperature: 0.7,
+  };
+  if (options.explicitStreamFalse) {
+    requestBody.stream = false;
+  }
+
   const res = await ctx.fetchImpl(endpointUrl, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${ctx.apiKey}`,
     },
-    body: JSON.stringify({
-      model: ctx.model,
-      messages,
-      max_tokens: 512,
-      temperature: 0.7,
-    }),
+    body: JSON.stringify(requestBody),
     signal: ctx.signal,
   });
 
@@ -243,15 +337,8 @@ export async function callOpenAICompatibleProvider(
     throw new Error(`HTTP ${res.status} dari ${providerLabel}`);
   }
 
-  const data = (await res.json()) as {
-    choices?: Array<{ message?: { content?: string | null } }>;
-  };
-
-  const text = data.choices?.[0]?.message?.content?.trim();
-  if (!text) {
-    throw new Error(`Respons kosong dari ${providerLabel}`);
-  }
-  return text;
+  const rawText = await res.text();
+  return parseOpenAICompatibleResponseText(rawText, providerLabel);
 }
 
 function summarizeError(err: unknown): string {
@@ -284,15 +371,20 @@ export async function askPakAlvi(
     try {
       const jawaban = await runWithTimeout(
         (signal) =>
-          callOpenAICompatibleProvider(nineRouterEndpoint, '9Router', {
-            apiKey: env.ninerouterApiKey!,
-            model: env.ninerouterModel!,
-            pesan,
-            riwayat,
-            signal,
-            timeoutMs,
-            fetchImpl,
-          }),
+          callOpenAICompatibleProvider(
+            nineRouterEndpoint,
+            '9Router',
+            {
+              apiKey: env.ninerouterApiKey!,
+              model: env.ninerouterModel!,
+              pesan,
+              riwayat,
+              signal,
+              timeoutMs,
+              fetchImpl,
+            },
+            { explicitStreamFalse: true }
+          ),
         timeoutMs,
         '9router'
       );

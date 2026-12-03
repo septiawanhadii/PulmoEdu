@@ -1,0 +1,15 @@
+{
+  "apphosting": {
+    "backendId": "pulmoedu",
+    "rootDir": "/",
+    "ignore": [
+      "node_modules",
+      ".git",
+      ".astro",
+      "dist",
+      "firebase-debug.log",
+      "firebase-debug.*.log",
+      "functions"
+    ]
+  }
+}
