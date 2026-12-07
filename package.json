@@ -10,7 +10,8 @@
     "preview": "astro preview --host 0.0.0.0 --port 3000",
     "astro": "astro",
     "check": "astro check",
-    "lint": "astro check"
+    "lint": "astro check",
+    "test": "tsx --test src/lib/*.test.ts"
   },
   "dependencies": {
     "@astrojs/node": "^8.3.4",
@@ -37,6 +38,7 @@
     "@types/node": "^26.3.0",
     "@types/react": "^18.3.4",
     "@types/react-dom": "^18.3.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.5.4"
   }
 }

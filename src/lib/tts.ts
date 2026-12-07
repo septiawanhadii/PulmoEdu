@@ -327,7 +327,7 @@ class SpeechQueueController {
     // Batalkan ucapan lama terlebih dahulu
     this.sessionToken += 1;
     const token = this.sessionToken;
-    this.activeUtterance = null;
+    this.clearActiveUtterance();
     try {
       window.speechSynthesis.cancel();
     } catch {
@@ -469,7 +469,7 @@ class SpeechQueueController {
 
   stop(): void {
     this.sessionToken += 1;
-    this.activeUtterance = null;
+    this.clearActiveUtterance();
     this.chunks = [];
     if (isSpeechSynthesisSupported()) {
       try {
@@ -493,8 +493,16 @@ class SpeechQueueController {
     }
   }
 
+  private clearActiveUtterance(): void {
+    if (this.activeUtterance) {
+      this.activeUtterance.onend = null;
+      this.activeUtterance.onerror = null;
+      this.activeUtterance = null;
+    }
+  }
+
   private resetToIdle(errorMessage: string | null): void {
-    this.activeUtterance = null;
+    this.clearActiveUtterance();
     this.chunks = [];
     this.emit({
       status: 'idle',

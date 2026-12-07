@@ -4,7 +4,7 @@
  * materi, kuis, dan simulasi), serta pengklasifikasi strategi caching Service Worker.
  */
 
-export const PWA_CACHE_VERSION = 'v1';
+export const PWA_CACHE_VERSION = 'v2';
 
 export const PWA_CACHE_NAMES = {
   static: `pulmoedu-static-${PWA_CACHE_VERSION}`,
@@ -26,8 +26,11 @@ export interface MateriRouteEntry {
 export const MATERI_TOPIC_ROUTES: readonly MateriRouteEntry[] = [
   { modulId: '1', topicId: 'organ-pernapasan' },
   { modulId: '2', topicId: 'proses-inspirasi-ekspirasi' },
+  { modulId: '2', topicId: 'kapasitas-paru' },
   { modulId: '3', topicId: 'napas-dan-aktivitas' },
+  { modulId: '3', topicId: 'piktogram-napas' },
   { modulId: '4', topicId: 'kesehatan-pernapasan' },
+  { modulId: '5', topicId: 'proyek-stem-paru' },
   { modulId: '5', topicId: 'proyek-model-paru-paru' },
 ] as const;
 

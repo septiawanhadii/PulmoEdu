@@ -39,7 +39,7 @@ export const OFFICIAL_MODULES: ModulInfo[] = [
     judul: 'Organ Pernapasan Manusia',
     deskripsi: 'Mengenal bagian hidung, tenggorokan, trakea, bronkus, dan alveolus.',
     icon: '🫁',
-    jumlahMateri: 3,
+    jumlahMateri: 1,
     adaKuis: true,
   },
   {
@@ -64,7 +64,7 @@ export const OFFICIAL_MODULES: ModulInfo[] = [
     judul: 'Menjaga Kesehatan Pernapasan',
     deskripsi: 'Cara dan kebiasaan baik merawat paru-paru serta menghindari polusi.',
     icon: '🌿',
-    jumlahMateri: 2,
+    jumlahMateri: 1,
     adaKuis: true,
   },
   {
@@ -72,7 +72,7 @@ export const OFFICIAL_MODULES: ModulInfo[] = [
     judul: 'Proyek STEM Paru-Paru Virtual',
     deskripsi: 'Merakit simulasi model paru-paru virtual dan refleksi kinerja.',
     icon: '🔬',
-    jumlahMateri: 1,
+    jumlahMateri: 2,
     adaKuis: true,
     isSpecialModule: true,
   },

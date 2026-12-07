@@ -7,5 +7,6 @@
     "paths": {
       "@/*": ["src/*"]
     }
-  }
+  },
+  "exclude": ["dist", ".vercel", ".astro", "node_modules"]
 }

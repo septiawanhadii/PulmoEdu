@@ -541,4 +541,22 @@ describe('Autentikasi sesi berbasis role & proteksi RBAC (Roadmap Langkah 6)', (
     assert.match(setCookie, /pulmo_session=;/);
     assert.match(setCookie, /Max-Age=0/i);
   });
+
+  it('membatasi /api/leaderboard ke kelas siswa sendiri dan menolak lintas kelas guru', async () => {
+    const { locals: studentLocals } = await loginAsStudent('KLS123', 'C3D4');
+    const otherClassRes = await getLeaderboardRoute({
+      url: new URL('http://127.0.0.1:3000/api/leaderboard?kelasId=kelas-lain-ilegal'),
+      locals: studentLocals,
+    } as unknown as Parameters<typeof getLeaderboardRoute>[0]);
+    assert.equal(otherClassRes.status, 200);
+    const otherBody = (await otherClassRes.json()) as { kelasId: string };
+    assert.equal(otherBody.kelasId, DEFAULT_KELAS_ID);
+
+    const { locals: teacherLocals } = await loginAsTeacher(TEST_TEACHER_CODE);
+    const forbiddenGuruRes = await getLeaderboardRoute({
+      url: new URL('http://127.0.0.1:3000/api/leaderboard?kelasId=kelas-lain-ilegal'),
+      locals: teacherLocals,
+    } as unknown as Parameters<typeof getLeaderboardRoute>[0]);
+    assert.equal(forbiddenGuruRes.status, 403);
+  });
 });

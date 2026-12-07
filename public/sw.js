@@ -12,7 +12,7 @@
  *   RBAC, dan AI Tutor (9Router) tidak pernah melayani data palsu dari cache.
  */
 
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const STATIC_CACHE = `pulmoedu-static-${CACHE_VERSION}`;
 const MATERI_CACHE = `pulmoedu-materi-${CACHE_VERSION}`;
 const PAGES_CACHE = `pulmoedu-pages-${CACHE_VERSION}`;
