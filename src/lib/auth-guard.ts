@@ -36,6 +36,8 @@ const STUDENT_ONLY_API_PREFIXES = [
 
 const SHARED_AUTH_API_PREFIXES = ['/api/leaderboard', '/api/ai-tutor'] as const;
 
+const ADMIN_API_PREFIXES = ['/api/admin'] as const;
+
 function normalizePathname(pathname: string): string {
   if (!pathname || pathname === '/') return '/';
   return pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
@@ -43,6 +45,16 @@ function normalizePathname(pathname: string): string {
 
 function matchesPrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
+export function isAdminPagePath(pathname: string): boolean {
+  const normalized = normalizePathname(pathname);
+  return matchesPrefix(normalized, '/admin') && normalized !== '/admin/login';
+}
+
+export function isAdminApiPath(pathname: string): boolean {
+  const normalized = normalizePathname(pathname);
+  return ADMIN_API_PREFIXES.some((prefix) => matchesPrefix(normalized, prefix));
 }
 
 export function isTeacherPagePath(pathname: string): boolean {
@@ -90,22 +102,46 @@ function jsonError(status: 401 | 403, error: string): Response {
  * data halaman target sama sekali.
  */
 export function buildForbiddenPageResponse(
-  requiredRole: 'guru' | 'siswa',
-  currentRole: 'guru' | 'siswa'
+  requiredRole: 'guru' | 'siswa' | 'admin',
+  currentRole: 'guru' | 'siswa' | 'admin'
 ): Response {
   const isTeacherArea = requiredRole === 'guru';
-  const title = isTeacherArea ? 'Akses Ditolak — Portal Guru' : 'Akses Ditolak — Area Siswa';
-  const heading = isTeacherArea
-    ? 'Halaman Ini Khusus untuk Guru'
-    : 'Halaman Ini Khusus untuk Siswa';
-  const description = isTeacherArea
-    ? 'Kamu sedang masuk sebagai Siswa, sehingga tidak memiliki izin untuk membuka Portal Guru maupun melihat data kelas.'
-    : 'Anda sedang masuk sebagai Guru. Halaman aktivitas belajar ini ditujukan khusus untuk akun Siswa.';
-  const backHref = currentRole === 'guru' ? '/guru/dashboard' : '/dashboard';
+  const isAdminArea = requiredRole === 'admin';
+  const title = isAdminArea
+    ? 'Akses Ditolak — Super Admin'
+    : isTeacherArea
+      ? 'Akses Ditolak — Portal Guru'
+      : 'Akses Ditolak — Area Siswa';
+  const heading = isAdminArea
+    ? 'Halaman Ini Khusus untuk Super Admin'
+    : isTeacherArea
+      ? 'Halaman Ini Khusus untuk Guru'
+      : 'Halaman Ini Khusus untuk Siswa';
+  const currentLabel =
+    currentRole === 'admin' ? 'Super Admin' : currentRole === 'guru' ? 'Guru' : 'Siswa';
+  const description = isAdminArea
+    ? `Anda sedang masuk sebagai ${currentLabel}, sehingga tidak memiliki izin untuk membuka area Super Admin.`
+    : isTeacherArea
+      ? `Anda sedang masuk sebagai ${currentLabel}, sehingga tidak memiliki izin untuk membuka Portal Guru maupun melihat data kelas.`
+      : `Anda sedang masuk sebagai ${currentLabel}. Halaman aktivitas belajar ini ditujukan khusus untuk akun Siswa.`;
+  const backHref =
+    currentRole === 'admin'
+      ? '/admin/dashboard'
+      : currentRole === 'guru'
+        ? '/guru/dashboard'
+        : '/dashboard';
   const backLabel =
-    currentRole === 'guru' ? '← Kembali ke Dashboard Guru' : '← Kembali ke Dashboard Siswa';
-  const switchHref = isTeacherArea ? '/login-guru' : '/login-siswa';
-  const switchLabel = isTeacherArea ? 'Masuk sebagai Guru' : 'Masuk sebagai Siswa';
+    currentRole === 'admin'
+      ? '← Kembali ke Dashboard Super Admin'
+      : currentRole === 'guru'
+        ? '← Kembali ke Dashboard Guru'
+        : '← Kembali ke Dashboard Siswa';
+  const switchHref = isAdminArea ? '/admin/login' : isTeacherArea ? '/login-guru' : '/login-siswa';
+  const switchLabel = isAdminArea
+    ? 'Masuk sebagai Super Admin'
+    : isTeacherArea
+      ? 'Masuk sebagai Guru'
+      : 'Masuk sebagai Siswa';
 
   const html = `<!DOCTYPE html>
 <html lang="id">
@@ -215,6 +251,37 @@ export function evaluateRequestAccess(
   session: UserSession | null,
   activeSiswa: SiswaRecord | null
 ): AccessDecision {
+  // 0a. Halaman khusus Super Admin (/admin/* selain /admin/login yang publik)
+  if (isAdminPagePath(pathname)) {
+    if (!session) {
+      return { action: 'redirect', location: '/admin/login' };
+    }
+    if (session.role !== 'admin') {
+      return {
+        action: 'response',
+        response: buildForbiddenPageResponse('admin', session.role),
+      };
+    }
+    return { action: 'allow' };
+  }
+
+  // 0b. API khusus Super Admin (/api/admin/*)
+  if (isAdminApiPath(pathname)) {
+    if (!session) {
+      return {
+        action: 'response',
+        response: jsonError(401, 'Autentikasi super admin diperlukan. Silakan masuk sebagai super admin terlebih dahulu.'),
+      };
+    }
+    if (session.role !== 'admin') {
+      return {
+        action: 'response',
+        response: jsonError(403, 'Akses ditolak. Endpoint ini khusus untuk Super Admin.'),
+      };
+    }
+    return { action: 'allow' };
+  }
+
   // 1. Halaman khusus Guru (/guru, /guru/*)
   if (isTeacherPagePath(pathname)) {
     if (!session) {
@@ -268,6 +335,12 @@ export function evaluateRequestAccess(
     if (!session) {
       return { action: 'redirect', location: '/login-siswa' };
     }
+    if (session.role === 'admin') {
+      return {
+        action: 'response',
+        response: buildForbiddenPageResponse('siswa', session.role),
+      };
+    }
     if (session.role === 'siswa' && !activeSiswa) {
       return { action: 'redirect', location: '/login-siswa' };
     }
@@ -305,6 +378,12 @@ export function evaluateRequestAccess(
         response: jsonError(401, 'Autentikasi diperlukan. Silakan masuk terlebih dahulu.'),
       };
     }
+    if (session.role === 'admin') {
+      return {
+        action: 'response',
+        response: jsonError(403, 'Akses ditolak. Endpoint ini khusus untuk Siswa dan Guru.'),
+      };
+    }
     if (session.role === 'siswa' && !activeSiswa) {
       return {
         action: 'response',
@@ -314,7 +393,7 @@ export function evaluateRequestAccess(
     return { action: 'allow' };
   }
 
-  // 7. Rute publik (/, /login-siswa, /login-guru, /api/session, aset statis)
+  // 7. Rute publik (/, /login-siswa, /login-guru, /admin/login, /api/session, aset statis)
   return { action: 'allow' };
 }
 
@@ -343,6 +422,25 @@ export function requireGuruApi(
     session,
     guruId: session.guruId || session.uid,
   };
+}
+
+export function requireAdminApi(
+  locals: Pick<App.Locals, 'session'>
+): { ok: true; session: UserSession; adminId: string } | { ok: false; response: Response } {
+  const session = locals.session;
+  if (!session) {
+    return {
+      ok: false,
+      response: jsonError(401, 'Autentikasi super admin diperlukan. Silakan masuk sebagai super admin terlebih dahulu.'),
+    };
+  }
+  if (session.role !== 'admin') {
+    return {
+      ok: false,
+      response: jsonError(403, 'Akses ditolak. Endpoint ini khusus untuk Super Admin.'),
+    };
+  }
+  return { ok: true, session, adminId: session.adminId || session.uid };
 }
 
 export function requireSiswaApi(
@@ -387,6 +485,12 @@ export function requireAnyAuthApi(
     return {
       ok: false,
       response: jsonError(401, 'Autentikasi diperlukan. Silakan masuk terlebih dahulu.'),
+    };
+  }
+  if (session.role === 'admin') {
+    return {
+      ok: false,
+      response: jsonError(403, 'Akses ditolak. Endpoint ini khusus untuk Siswa dan Guru.'),
     };
   }
   if (session.role === 'siswa') {
@@ -575,6 +679,10 @@ export function resolveTeacherSelectedKelasId(
 ): { ok: true; kelasId: string; allowedKelasIds: string[] } | { ok: false; response: Response } {
   const allowedKelasIds = getAllowedKelasIdsForSession(session);
   const cleanRequested = (requestedKelasId ?? '').trim();
+
+  if (allowedKelasIds.length === 0) {
+    return { ok: false, response: buildForbiddenKelasPageResponse() };
+  }
 
   if (cleanRequested) {
     if (!isGuruAuthorizedForKelas(session, cleanRequested)) {

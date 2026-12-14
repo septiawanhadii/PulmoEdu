@@ -1,0 +1,96 @@
+---
+import '@/styles/global.css';
+import { Image } from 'astro:assets';
+import logoImage from '@/assets/Logo.png';
+
+const session = Astro.locals.session;
+if (session?.role === 'admin') {
+  return Astro.redirect('/admin/dashboard');
+}
+---
+
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Masuk Super Admin — Pulmo Edu</title>
+  </head>
+  <body class="bg-plm-bg text-plm-text min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
+    <a href="/" class="flex items-center gap-3 mb-6 group">
+      <Image src={logoImage} alt="Pulmo Edu Logo" class="w-10 h-10 object-contain group-hover:scale-105 transition" width={80} height={80} />
+      <span class="font-display font-bold text-2xl text-plm-text">Pulmo<span class="text-plm-accent">Edu</span></span>
+    </a>
+
+    <main class="w-full max-w-md bg-plm-surface border border-plm-accent-muted/25 rounded-3xl p-6 sm:p-8 shadow-sm space-y-5">
+      <div class="text-center space-y-1">
+        <span class="text-4xl block">🛡️</span>
+        <h1 class="text-xl font-bold font-display">Masuk Super Admin</h1>
+        <p class="text-xs text-plm-text-muted">
+          Area pengelolaan guru, murid, monitoring, dan prediksi Naive Bayes.
+          Masukkan kode akses super admin yang dikonfigurasi di server.
+        </p>
+      </div>
+
+      <form id="form-login-admin" class="space-y-4">
+        <label class="block space-y-1">
+          <span class="text-xs font-bold text-plm-text-muted">Kode Akses Super Admin</span>
+          <input
+            id="kode-akses-admin"
+            type="password"
+            autocomplete="current-password"
+            required
+            placeholder="••••••••"
+            class="w-full rounded-xl border border-plm-accent-muted/40 bg-plm-bg px-4 py-3 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-plm-accent/50"
+          />
+        </label>
+        <p id="pesan-error" class="hidden text-xs font-bold text-plm-error bg-plm-error/10 border border-plm-error/30 rounded-xl px-3 py-2"></p>
+        <button
+          type="submit"
+          id="tombol-masuk"
+          class="w-full rounded-xl bg-plm-accent text-white font-bold text-sm py-3 hover:opacity-90 transition disabled:opacity-50"
+        >
+          Masuk ke Dashboard Super Admin
+        </button>
+      </form>
+    </main>
+
+    <p class="text-xs text-plm-text-muted mt-6 text-center space-x-3">
+      <a href="/login-guru" class="text-plm-accent font-bold hover:underline">Masuk Portal Guru</a>
+      <span>·</span>
+      <a href="/login-siswa" class="text-plm-accent font-bold hover:underline">Masuk Portal Siswa</a>
+    </p>
+
+    <script>
+      const form = document.getElementById('form-login-admin');
+      const input = document.getElementById('kode-akses-admin') as HTMLInputElement;
+      const pesan = document.getElementById('pesan-error') as HTMLParagraphElement;
+      const tombol = document.getElementById('tombol-masuk') as HTMLButtonElement;
+
+      form?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        pesan.classList.add('hidden');
+        tombol.disabled = true;
+        tombol.textContent = 'Memverifikasi…';
+        try {
+          const res = await fetch('/api/session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ role: 'admin', kodeAksesAdmin: input.value }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(data.error || 'Gagal masuk. Coba lagi.');
+          }
+          window.location.href = '/admin/dashboard?tab=monitoring';
+        } catch (err) {
+          pesan.textContent = err instanceof Error ? err.message : 'Gagal masuk. Coba lagi.';
+          pesan.classList.remove('hidden');
+          tombol.disabled = false;
+          tombol.textContent = 'Masuk ke Dashboard Super Admin';
+        }
+      });
+    </script>
+  </body>
+</html>

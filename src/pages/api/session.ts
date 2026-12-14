@@ -4,7 +4,7 @@
  *
  * GET    /api/session?kodeKelas=XXX → Cek apakah kode kelas valid, kembalikan namaKelas (publik)
  * GET    /api/session               → Kembalikan sesi terverifikasi saat ini (401 jika belum login)
- * POST   /api/session               → Login siswa (kodeKelas + kodeAkses) ATAU login guru (role: 'guru' + kodeAksesGuru)
+ * POST   /api/session               → Login siswa, guru (role: 'guru'), atau super admin (role: 'admin' + kodeAksesAdmin)
  * DELETE /api/session               → Logout (hapus cookie sesi)
  */
 import type { APIRoute } from 'astro';
@@ -12,6 +12,7 @@ import { z } from 'zod';
 import { adminAuth } from '@/lib/firebase-admin';
 import {
   DEFAULT_GURU_ID,
+  findGuruByAccessCode,
   findSiswaByKodeAkses,
   getGuruAccountInfo,
   getKelasByKode,
@@ -21,6 +22,7 @@ import {
   buildClearSessionCookieHeader,
   buildSessionSetCookieHeader,
   isValidSameOriginRequest,
+  verifyAdminAccessCode,
   verifyTeacherAccessCode,
 } from '@/lib/session-cookie';
 import type { UserSession } from '@/types';
@@ -58,6 +60,21 @@ export const GET: APIRoute = async ({ url, locals }) => {
     const session = locals.session;
     if (!session) {
       return json({ authenticated: false, error: 'Belum masuk.' }, 401);
+    }
+
+    if (session.role === 'admin') {
+      return json(
+        {
+          authenticated: true,
+          session,
+          admin: {
+            uid: session.uid,
+            adminId: session.adminId || session.uid,
+            nama: session.nama,
+          },
+        },
+        200
+      );
     }
 
     if (session.role === 'guru') {
@@ -130,6 +147,7 @@ export const POST: APIRoute = async ({ request, url }) => {
       kodeKelas?: string;
       kodeAkses?: string;
       kodeAksesGuru?: string;
+      kodeAksesAdmin?: string;
       accessCode?: string;
     } = {};
 
@@ -144,6 +162,43 @@ export const POST: APIRoute = async ({ request, url }) => {
       }
     } catch {
       // Abaikan parse error jika payload dikirim via query params
+    }
+
+    const isAdminLogin =
+      body.role === 'admin' ||
+      roleParam === 'admin' ||
+      typeof body.kodeAksesAdmin === 'string';
+
+    // ── Cabang 0: Login Super Admin berbasis ADMIN_ACCESS_CODE ──
+    if (isAdminLogin) {
+      const parsedAdmin = teacherLoginSchema.safeParse({
+        kodeAksesGuru: body.kodeAksesAdmin ?? body.accessCode ?? '',
+      });
+      if (!parsedAdmin.success) {
+        return json({ error: 'Kode akses super admin wajib diisi.' }, 400);
+      }
+      const verification = verifyAdminAccessCode(parsedAdmin.data.kodeAksesGuru);
+      if (!verification.configured) {
+        return json(
+          { error: 'Kode akses super admin belum dikonfigurasi di server (ADMIN_ACCESS_CODE).' },
+          503
+        );
+      }
+      if (!verification.ok) {
+        return json({ error: 'Kode akses super admin salah. Periksa kembali lalu coba lagi.' }, 401);
+      }
+      const sessionPayload: UserSession = {
+        uid: 'super-admin',
+        adminId: 'super-admin',
+        nama: 'Super Admin',
+        role: 'admin',
+        isLoggedIn: true,
+      };
+      return json(
+        { success: true, role: 'admin', admin: { uid: 'super-admin', nama: 'Super Admin' } },
+        200,
+        { 'Set-Cookie': buildSessionSetCookieHeader(sessionPayload, request, url) }
+      );
     }
 
     const isTeacherLogin =
@@ -166,14 +221,46 @@ export const POST: APIRoute = async ({ request, url }) => {
       }
 
       const verification = verifyTeacherAccessCode(parsedTeacher.data.kodeAksesGuru);
-      if (!verification.configured) {
-        return json(
-          { error: 'Kode akses guru belum dikonfigurasi di server. Hubungi administrator.' },
-          503
-        );
-      }
 
+      // Jalur kode akses pribadi guru (hasil CRUD super admin). Dicoba bila
+      // kode bersama TEACHER_ACCESS_CODE tidak cocok / belum dikonfigurasi.
       if (!verification.ok) {
+        const guruPribadi = await findGuruByAccessCode(parsedTeacher.data.kodeAksesGuru);
+        if (guruPribadi) {
+          const infoPribadi = await getGuruAccountInfo(guruPribadi.id);
+          const sessionPribadi: UserSession = {
+            uid: guruPribadi.id,
+            guruId: guruPribadi.id,
+            nama: guruPribadi.nama,
+            sekolah: guruPribadi.sekolah,
+            role: 'guru',
+            kelasId: infoPribadi.kelasId,
+            kelasIds: infoPribadi.kelasIds,
+            isLoggedIn: true,
+          };
+          return json(
+            {
+              success: true,
+              role: 'guru',
+              guru: {
+                uid: guruPribadi.id,
+                guruId: guruPribadi.id,
+                nama: guruPribadi.nama,
+                sekolah: guruPribadi.sekolah,
+                kelasId: infoPribadi.kelasId,
+                kelasIds: infoPribadi.kelasIds,
+              },
+            },
+            200,
+            { 'Set-Cookie': buildSessionSetCookieHeader(sessionPribadi, request, url) }
+          );
+        }
+        if (!verification.configured) {
+          return json(
+            { error: 'Kode akses guru belum dikonfigurasi di server. Hubungi administrator.' },
+            503
+          );
+        }
         return json(
           { error: 'Kode akses guru salah. Periksa kembali lalu coba lagi.' },
           401

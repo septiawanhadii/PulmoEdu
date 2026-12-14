@@ -66,11 +66,11 @@ function sha256Buffer(value: string): Buffer {
  * menggunakan perbandingan constant-time (SHA-256 + timingSafeEqual).
  * Tidak pernah mencatat atau mengembalikan nilai secret.
  */
-export function verifyTeacherAccessCode(inputCode: string): {
-  ok: boolean;
-  configured: boolean;
-} {
-  const expected = readEnvValue('TEACHER_ACCESS_CODE');
+function verifyAccessCodeAgainstEnv(
+  envKey: string,
+  inputCode: string
+): { ok: boolean; configured: boolean } {
+  const expected = readEnvValue(envKey);
   if (!expected) {
     return { ok: false, configured: false };
   }
@@ -86,6 +86,25 @@ export function verifyTeacherAccessCode(inputCode: string): {
   return { ok, configured: true };
 }
 
+export function verifyTeacherAccessCode(inputCode: string): {
+  ok: boolean;
+  configured: boolean;
+} {
+  return verifyAccessCodeAgainstEnv('TEACHER_ACCESS_CODE', inputCode);
+}
+
+/**
+ * Memverifikasi kode akses super admin terhadap environment variable
+ * `ADMIN_ACCESS_CODE` (constant-time, sama seperti kode guru).
+ * Tidak pernah mencatat atau mengembalikan nilai secret.
+ */
+export function verifyAdminAccessCode(inputCode: string): {
+  ok: boolean;
+  configured: boolean;
+} {
+  return verifyAccessCodeAgainstEnv('ADMIN_ACCESS_CODE', inputCode);
+}
+
 export function encodeSessionCookieValue(session: UserSession, issuedAtMs?: number): string {
   const payloadObj: SignedSessionPayload = {
     uid: session.uid,
@@ -94,6 +113,7 @@ export function encodeSessionCookieValue(session: UserSession, issuedAtMs?: numb
     isLoggedIn: true,
     ...(session.role === 'siswa' ? { siswaId: session.siswaId || session.uid } : {}),
     ...(session.role === 'guru' ? { guruId: session.guruId || session.uid } : {}),
+    ...(session.role === 'admin' ? { adminId: session.adminId || session.uid } : {}),
     ...(typeof session.kelasId === 'string' && session.kelasId.trim()
       ? { kelasId: session.kelasId.trim() }
       : {}),
@@ -137,7 +157,7 @@ function decodeSignedSessionInternal(
       !parsed.uid.trim() ||
       typeof parsed.nama !== 'string' ||
       !parsed.nama.trim() ||
-      (parsed.role !== 'siswa' && parsed.role !== 'guru')
+      (parsed.role !== 'siswa' && parsed.role !== 'guru' && parsed.role !== 'admin')
     ) {
       return null;
     }
@@ -147,11 +167,14 @@ function decodeSignedSessionInternal(
 
     // Validasi konsistensi klaim identitas sesuai role
     if (parsed.role === 'siswa') {
-      if (parsed.guruId !== undefined) return null;
+      if (parsed.guruId !== undefined || parsed.adminId !== undefined) return null;
       if (parsed.siswaId !== undefined && parsed.siswaId !== uid) return null;
-    } else {
-      if (parsed.siswaId !== undefined) return null;
+    } else if (parsed.role === 'guru') {
+      if (parsed.siswaId !== undefined || parsed.adminId !== undefined) return null;
       if (parsed.guruId !== undefined && parsed.guruId !== uid) return null;
+    } else {
+      if (parsed.siswaId !== undefined || parsed.guruId !== undefined) return null;
+      if (parsed.adminId !== undefined && parsed.adminId !== uid) return null;
     }
 
     const decoded: UserSession = {
@@ -159,7 +182,11 @@ function decodeSignedSessionInternal(
       nama,
       role: parsed.role,
       isLoggedIn: true,
-      ...(parsed.role === 'siswa' ? { siswaId: uid } : { guruId: uid }),
+      ...(parsed.role === 'siswa'
+        ? { siswaId: uid }
+        : parsed.role === 'guru'
+          ? { guruId: uid }
+          : { adminId: uid }),
     };
 
     if (typeof parsed.kelasId === 'string' && parsed.kelasId.trim()) {

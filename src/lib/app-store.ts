@@ -12,6 +12,7 @@
  * - Otomatis fallback ke store in-memory (globalThis) saat Admin SDK belum siap,
  *   sehingga seluruh fitur tetap berjalan tanpa Firestore.
  */
+import crypto from 'node:crypto';
 import { QUIZ_DATA, type KonsepId, type QuizQuestion } from '@/content/quizData';
 import { adminDb, isAdminReady } from '@/lib/firebase-admin';
 import {
@@ -41,6 +42,7 @@ export const FIRESTORE_COLLECTIONS = {
   PENGUKURAN: 'pulmoedu_pengukuran',
   JAWABAN_KUIS: 'pulmoedu_jawaban_kuis',
   SOAL_GURU: 'pulmoedu_soal_guru',
+  GURU: 'pulmoedu_guru',
 } as const;
 
 export type { KelasMisconceptionAnalytics, QuizAnswerRecord, StudentRemedialItem };
@@ -108,6 +110,38 @@ export interface KelasRecord {
   guruId: string;
   guruNama: string;
   siswaIds: string[];
+}
+
+/**
+ * Profil guru sebagai entitas tersendiri (koleksi `pulmoedu_guru`).
+ * Sebelumnya guru hanya akun demo tunggal (guru-demo/Ibu Sari) + kelas.guruId;
+ * record ini membuat profil guru bisa di-CRUD super admin. Kode akses guru
+ * TIDAK disimpan apa adanya — hanya hash SHA-256-nya (`kodeAksesHash`),
+ * kode polos hanya ditampilkan sekali saat dibuat/direset.
+ * `kelasIds` adalah turunan dari kelas yang guruId-nya menunjuk guru ini
+ * (sumber kebenaran assignment tetap KelasRecord.guruId).
+ */
+export interface GuruRecord {
+  id: string;
+  nama: string;
+  sekolah: string;
+  kodeAksesHash: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GuruAdminView {
+  id: string;
+  nama: string;
+  sekolah: string;
+  isActive: boolean;
+  kelasIds: string[];
+  kelasList: Array<{ id: string; namaKelas: string; sekolah: string; kodeKelas: string; jumlahSiswa: number }>;
+  punyaKodeAkses: boolean;
+  isDefault: boolean;
+  createdAt: string | null;
+  updatedAt: string | null;
 }
 
 export interface SiswaDemo {
@@ -317,6 +351,7 @@ export const XP_RULES = {
 interface AppStoreState {
   kelasMap: Map<string, KelasRecord>;
   siswaMap: Map<string, SiswaRecord>;
+  guruMap: Map<string, GuruRecord>;
   jawabanKuis: QuizAnswerRecord[];
   soalGuru: TeacherQuestionRecord[];
 }
@@ -529,7 +564,21 @@ function createInitialState(): AppStoreState {
   ];
 
   const siswaMap = new Map<string, SiswaRecord>(siswaList.map((s) => [s.id, s]));
-  return { kelasMap, siswaMap, jawabanKuis: [], soalGuru: [] };
+  const guruMap = new Map<string, GuruRecord>([
+    [
+      DEFAULT_GURU_ID,
+      {
+        id: DEFAULT_GURU_ID,
+        nama: DEFAULT_GURU_ACCOUNT.nama,
+        sekolah: DEFAULT_GURU_ACCOUNT.sekolah,
+        kodeAksesHash: null, // guru lama login via TEACHER_ACCESS_CODE
+        isActive: true,
+        createdAt: new Date(now).toISOString(),
+        updatedAt: new Date(now).toISOString(),
+      },
+    ],
+  ]);
+  return { kelasMap, siswaMap, guruMap, jawabanKuis: [], soalGuru: [] };
 }
 
 function getMemoryStore(): AppStoreState {
@@ -1594,15 +1643,28 @@ export async function getGuruAccountInfo(guruId: string = DEFAULT_GURU_ID): Prom
 }> {
   const kelasList = await getAllKelas(guruId);
   const kelasIds = kelasList.map((k) => k.id);
-  const primaryKelasId = kelasIds[0] || DEFAULT_GURU_ACCOUNT.defaultKelasId;
-  const primaryKelasRecord = await getKelasById(primaryKelasId);
+  // Guru bawaan lama tetap menunjuk kelas demo; guru hasil CRUD admin yang
+  // belum diampu kelas TIDAK boleh otomatis mewarisi kelas demo.
+  const isDefaultGuru = guruId === DEFAULT_GURU_ID;
+  const primaryKelasId =
+    kelasIds[0] || (isDefaultGuru ? DEFAULT_GURU_ACCOUNT.defaultKelasId : '');
+  const primaryKelasRecord = primaryKelasId
+    ? await getKelasById(primaryKelasId)
+    : null;
+  const guruRecord = (await loadAllGuruRecords()).find((g) => g.id === guruId);
 
   return {
     guruId,
-    nama: primaryKelasRecord?.guruNama || DEFAULT_GURU_ACCOUNT.nama,
-    sekolah: primaryKelasRecord?.sekolah || DEFAULT_GURU_ACCOUNT.sekolah,
+    nama: guruRecord?.nama || primaryKelasRecord?.guruNama || DEFAULT_GURU_ACCOUNT.nama,
+    sekolah:
+      guruRecord?.sekolah || primaryKelasRecord?.sekolah || DEFAULT_GURU_ACCOUNT.sekolah,
     kelasId: primaryKelasId,
-    kelasIds: kelasIds.length > 0 ? kelasIds : [DEFAULT_GURU_ACCOUNT.defaultKelasId],
+    kelasIds:
+      kelasIds.length > 0
+        ? kelasIds
+        : isDefaultGuru
+          ? [DEFAULT_GURU_ACCOUNT.defaultKelasId]
+          : [],
   };
 }
 
@@ -2866,4 +2928,426 @@ export async function recordProyekAkhir(
     return { success: false, xpGained: 0, xpTotal: 0 };
   }
   return applyProyekAkhir(siswa, komponenTerpasang, refleksi);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SUPER ADMIN: CRUD GURU (pulmoedu_guru), CRUD SISWA LINTAS KELAS, MONITORING
+// ─────────────────────────────────────────────────────────────────────────────
+
+function hashGuruAccessCode(code: string): string {
+  return crypto.createHash('sha256').update(code.trim(), 'utf-8').digest('hex');
+}
+
+function serializeGuruForFirestore(guru: GuruRecord): Record<string, unknown> {
+  return {
+    id: guru.id,
+    nama: guru.nama,
+    sekolah: guru.sekolah,
+    kodeAksesHash: guru.kodeAksesHash,
+    isActive: guru.isActive !== false,
+    createdAt: guru.createdAt,
+    updatedAt: guru.updatedAt,
+  };
+}
+
+function deserializeGuruFromFirestore(
+  id: string,
+  data: Record<string, unknown>
+): GuruRecord {
+  const nowIso = new Date().toISOString();
+  return {
+    id: typeof data.id === 'string' && data.id ? data.id : id,
+    nama: typeof data.nama === 'string' && data.nama.trim() ? data.nama : 'Guru',
+    sekolah:
+      typeof data.sekolah === 'string' && data.sekolah.trim()
+        ? data.sekolah
+        : DEFAULT_SEKOLAH,
+    kodeAksesHash:
+      typeof data.kodeAksesHash === 'string' && data.kodeAksesHash
+        ? data.kodeAksesHash
+        : null,
+    isActive: data.isActive !== false,
+    createdAt: typeof data.createdAt === 'string' ? data.createdAt : nowIso,
+    updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : nowIso,
+  };
+}
+
+async function loadAllKelasRecords(): Promise<KelasRecord[]> {
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    const snap = await db.collection(FIRESTORE_COLLECTIONS.KELAS).get();
+    return snap.docs.map((doc) => deserializeKelasFromFirestore(doc.id, doc.data()));
+  }
+  return [...getMemoryStore().kelasMap.values()];
+}
+
+async function loadAllGuruRecords(): Promise<GuruRecord[]> {
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    const snap = await db.collection(FIRESTORE_COLLECTIONS.GURU).get();
+    return snap.docs.map((doc) => deserializeGuruFromFirestore(doc.id, doc.data()));
+  }
+  return [...getMemoryStore().guruMap.values()];
+}
+
+async function persistGuruRecord(guru: GuruRecord): Promise<void> {
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    await db
+      .collection(FIRESTORE_COLLECTIONS.GURU)
+      .doc(guru.id)
+      .set(serializeGuruForFirestore(guru));
+    return;
+  }
+  getMemoryStore().guruMap.set(guru.id, guru);
+}
+
+async function persistKelasRecord(kelas: KelasRecord): Promise<void> {
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    await db
+      .collection(FIRESTORE_COLLECTIONS.KELAS)
+      .doc(kelas.id)
+      .set(serializeKelasForFirestore(kelas));
+    return;
+  }
+  getMemoryStore().kelasMap.set(kelas.id, kelas);
+}
+
+async function persistSiswaRecord(siswa: SiswaRecord): Promise<void> {
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    await db
+      .collection(FIRESTORE_COLLECTIONS.SISWA)
+      .doc(siswa.id)
+      .set(serializeSiswaForFirestore(siswa));
+    return;
+  }
+  getMemoryStore().siswaMap.set(siswa.id, siswa);
+}
+
+/**
+ * Daftar guru untuk super admin. Menggabungkan record `pulmoedu_guru`
+ * dengan guru turunan dari kelas yang sudah ada (mis. guru-demo/Ibu Sari
+ * dari data lama yang belum punya record), agar tidak ada guru yang hilang
+ * dari daftar hanya karena koleksi barunya masih kosong.
+ */
+export async function getAllGuruAdmin(): Promise<GuruAdminView[]> {
+  const [guruRecords, kelasList, siswaList] = await Promise.all([
+    loadAllGuruRecords(),
+    loadAllKelasRecords(),
+    getAllSiswaAdmin(),
+  ]);
+  const jumlahSiswaByKelas = new Map<string, number>();
+  for (const siswa of siswaList) {
+    jumlahSiswaByKelas.set(siswa.kelasId, (jumlahSiswaByKelas.get(siswa.kelasId) ?? 0) + 1);
+  }
+
+  const byId = new Map<string, GuruRecord>();
+  for (const guru of guruRecords) byId.set(guru.id, guru);
+  for (const kelas of kelasList) {
+    if (!byId.has(kelas.guruId)) {
+      byId.set(kelas.guruId, {
+        id: kelas.guruId,
+        nama: kelas.guruNama || DEFAULT_GURU_ACCOUNT.nama,
+        sekolah: kelas.sekolah || DEFAULT_SEKOLAH,
+        kodeAksesHash: null,
+        isActive: true,
+        createdAt: '',
+        updatedAt: '',
+      });
+    }
+  }
+  if (!byId.has(DEFAULT_GURU_ID)) {
+    byId.set(DEFAULT_GURU_ID, {
+      id: DEFAULT_GURU_ID,
+      nama: DEFAULT_GURU_ACCOUNT.nama,
+      sekolah: DEFAULT_GURU_ACCOUNT.sekolah,
+      kodeAksesHash: null,
+      isActive: true,
+      createdAt: '',
+      updatedAt: '',
+    });
+  }
+
+  return [...byId.values()]
+    .map((guru) => {
+      const kelasDiampu = kelasList.filter((k) => k.guruId === guru.id);
+      return {
+        id: guru.id,
+        nama: guru.nama,
+        sekolah: guru.sekolah,
+        isActive: guru.isActive !== false,
+        kelasIds: kelasDiampu.map((k) => k.id),
+        kelasList: kelasDiampu.map((k) => ({
+          id: k.id,
+          namaKelas: k.namaKelas,
+          sekolah: k.sekolah,
+          kodeKelas: k.kodeKelas,
+          jumlahSiswa: jumlahSiswaByKelas.get(k.id) ?? k.siswaIds.length,
+        })),
+        punyaKodeAkses: Boolean(guru.kodeAksesHash),
+        isDefault: guru.id === DEFAULT_GURU_ID,
+        createdAt: guru.createdAt || null,
+        updatedAt: guru.updatedAt || null,
+      } satisfies GuruAdminView;
+    })
+    .sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
+}
+
+async function applyGuruKelasAssignment(
+  guru: GuruRecord,
+  kelasIds: string[]
+): Promise<void> {
+  const kelasList = await loadAllKelasRecords();
+  const targetIds = new Set(kelasIds);
+  const writes: Promise<void>[] = [];
+  for (const kelas of kelasList) {
+    if (targetIds.has(kelas.id) && kelas.guruId !== guru.id) {
+      kelas.guruId = guru.id;
+      kelas.guruNama = guru.nama;
+      writes.push(persistKelasRecord(kelas));
+    } else if (targetIds.has(kelas.id) && kelas.guruNama !== guru.nama) {
+      kelas.guruNama = guru.nama;
+      writes.push(persistKelasRecord(kelas));
+    } else if (!targetIds.has(kelas.id) && kelas.guruId === guru.id && guru.id !== DEFAULT_GURU_ID) {
+      // Kelas yang dilepas dari guru ini kembali ke guru bawaan agar tidak
+      // yatim (tetap bisa diakses portal guru lama).
+      kelas.guruId = DEFAULT_GURU_ID;
+      kelas.guruNama = DEFAULT_GURU_ACCOUNT.nama;
+      writes.push(persistKelasRecord(kelas));
+    }
+  }
+  await Promise.all(writes);
+}
+
+export async function createGuruAdmin(input: {
+  nama: string;
+  sekolah: string;
+  kelasIds: string[];
+}): Promise<{ guru: GuruAdminView; kodeAkses: string }> {
+  const nowIso = new Date().toISOString();
+  const kodeAkses = `GURU-${genCode(6)}`;
+  const guru: GuruRecord = {
+    id: `guru-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+    nama: input.nama.trim(),
+    sekolah: input.sekolah.trim() || DEFAULT_SEKOLAH,
+    kodeAksesHash: hashGuruAccessCode(kodeAkses),
+    isActive: true,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+  await persistGuruRecord(guru);
+  await applyGuruKelasAssignment(guru, input.kelasIds);
+  const view = (await getAllGuruAdmin()).find((g) => g.id === guru.id)!;
+  return { guru: view, kodeAkses };
+}
+
+export async function updateGuruAdmin(
+  guruId: string,
+  input: { nama: string; sekolah: string; kelasIds: string[]; isActive: boolean }
+): Promise<GuruAdminView | null> {
+  const existing = (await loadAllGuruRecords()).find((g) => g.id === guruId);
+  const nowIso = new Date().toISOString();
+  const guru: GuruRecord = existing
+    ? { ...existing }
+    : {
+        // Guru turunan data lama (belum ada record): materialisasi sekarang.
+        id: guruId,
+        nama: input.nama.trim(),
+        sekolah: input.sekolah.trim() || DEFAULT_SEKOLAH,
+        kodeAksesHash: null,
+        isActive: true,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+  guru.nama = input.nama.trim();
+  guru.sekolah = input.sekolah.trim() || DEFAULT_SEKOLAH;
+  guru.isActive = input.isActive;
+  guru.updatedAt = nowIso;
+  await persistGuruRecord(guru);
+  await applyGuruKelasAssignment(guru, input.kelasIds);
+  return (await getAllGuruAdmin()).find((g) => g.id === guruId) ?? null;
+}
+
+export async function deleteGuruAdmin(
+  guruId: string
+): Promise<{ success: boolean; error?: string }> {
+  if (guruId === DEFAULT_GURU_ID) {
+    return {
+      success: false,
+      error: 'Guru bawaan (Ibu Sari) tidak dapat dihapus karena menjadi penampung kelas lama. Nonaktifkan saja bila perlu.',
+    };
+  }
+  const kelasList = await loadAllKelasRecords();
+  const writes: Promise<void>[] = [];
+  for (const kelas of kelasList) {
+    if (kelas.guruId === guruId) {
+      kelas.guruId = DEFAULT_GURU_ID;
+      kelas.guruNama = DEFAULT_GURU_ACCOUNT.nama;
+      writes.push(persistKelasRecord(kelas));
+    }
+  }
+  await Promise.all(writes);
+
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    if (isValidDocId(guruId)) {
+      await db.collection(FIRESTORE_COLLECTIONS.GURU).doc(guruId).delete();
+    }
+  } else {
+    getMemoryStore().guruMap.delete(guruId);
+  }
+  return { success: true };
+}
+
+export async function resetGuruAccessCodeAdmin(
+  guruId: string
+): Promise<{ success: boolean; kodeAkses?: string; error?: string }> {
+  if (guruId === DEFAULT_GURU_ID) {
+    return {
+      success: false,
+      error: 'Kode akses guru bawaan diatur lewat TEACHER_ACCESS_CODE di server, bukan dari panel ini.',
+    };
+  }
+  const existing = (await loadAllGuruRecords()).find((g) => g.id === guruId);
+  if (!existing) return { success: false, error: 'Guru tidak ditemukan.' };
+  const kodeAkses = `GURU-${genCode(6)}`;
+  existing.kodeAksesHash = hashGuruAccessCode(kodeAkses);
+  existing.updatedAt = new Date().toISOString();
+  await persistGuruRecord(existing);
+  return { success: true, kodeAkses };
+}
+
+/**
+ * Mencari guru aktif berdasarkan kode akses pribadinya (hasil CRUD admin).
+ * Dipakai login guru selain jalur lama TEACHER_ACCESS_CODE.
+ */
+export async function findGuruByAccessCode(
+  kodeAkses: string
+): Promise<GuruRecord | null> {
+  const candidate = kodeAkses.trim();
+  if (!candidate) return null;
+  const hash = hashGuruAccessCode(candidate);
+  const guruList = await loadAllGuruRecords();
+  const found = guruList.find(
+    (g) => g.kodeAksesHash && g.kodeAksesHash === hash && g.isActive !== false
+  );
+  return found ?? null;
+}
+
+export async function getAllKelasAdmin(): Promise<KelasRecord[]> {
+  const kelasList = await loadAllKelasRecords();
+  return kelasList.sort((a, b) => a.namaKelas.localeCompare(b.namaKelas, 'id'));
+}
+
+/** Seluruh siswa lintas kelas/sekolah (dengan riwayat pengukuran) untuk admin. */
+export async function getAllSiswaAdmin(): Promise<SiswaRecord[]> {
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    const [siswaSnap, pengukuranSnap] = await Promise.all([
+      db.collection(FIRESTORE_COLLECTIONS.SISWA).get(),
+      db.collection(FIRESTORE_COLLECTIONS.PENGUKURAN).get(),
+    ]);
+    const pengukuranBySiswa = new Map<string, PengukuranNapas[]>();
+    for (const doc of pengukuranSnap.docs) {
+      const entry = deserializePengukuranFromFirestore(doc.id, doc.data());
+      const list = pengukuranBySiswa.get(entry.siswaId) ?? [];
+      list.push(entry);
+      pengukuranBySiswa.set(entry.siswaId, list);
+    }
+    return siswaSnap.docs
+      .map((doc) =>
+        deserializeSiswaFromFirestore(
+          doc.id,
+          doc.data(),
+          sortPengukuranNewestFirst(pengukuranBySiswa.get(doc.id) ?? [])
+        )
+      )
+      .sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
+  }
+  return [...getMemoryStore().siswaMap.values()].sort((a, b) =>
+    a.nama.localeCompare(b.nama, 'id')
+  );
+}
+
+export async function getAllJawabanKuisAdmin(): Promise<QuizAnswerRecord[]> {
+  const db = getActiveFirestore();
+  if (db) {
+    await ensureFirestoreSeeded(db);
+    const snap = await db.collection(FIRESTORE_COLLECTIONS.JAWABAN_KUIS).get();
+    return snap.docs
+      .map((doc) => deserializeJawabanKuisFromFirestore(doc.id, doc.data()))
+      .filter((item): item is QuizAnswerRecord => Boolean(item))
+      .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+  }
+  return [...getMemoryStore().jawabanKuis].sort((a, b) =>
+    a.timestamp.localeCompare(b.timestamp)
+  );
+}
+
+export async function updateSiswaAdmin(
+  siswaId: string,
+  input: { nama: string; kelasId: string; kodeAkses: string; isActive: boolean }
+): Promise<{ success: boolean; siswa?: SiswaRecord; error?: string }> {
+  const siswa = await getSiswaById(siswaId);
+  if (!siswa) return { success: false, error: 'Siswa tidak ditemukan.' };
+  const kelasList = await loadAllKelasRecords();
+  const targetKelas = kelasList.find((k) => k.id === input.kelasId);
+  if (!targetKelas) return { success: false, error: 'Kelas tujuan tidak ditemukan.' };
+
+  const kodeAkses = input.kodeAkses.trim().toUpperCase();
+  const semuaSiswa = await getAllSiswaAdmin();
+  const bentrok = semuaSiswa.some(
+    (s) =>
+      s.id !== siswaId &&
+      s.kelasId === targetKelas.id &&
+      s.kodeAkses.toUpperCase() === kodeAkses
+  );
+  if (bentrok) {
+    return { success: false, error: 'Kode siswa sudah dipakai siswa lain di kelas tujuan.' };
+  }
+
+  const kelasLama = kelasList.find((k) => k.id === siswa.kelasId);
+  siswa.nama = input.nama.trim();
+  siswa.kodeAkses = kodeAkses;
+  siswa.isActive = input.isActive;
+  siswa.status = input.isActive
+    ? siswa.lastActiveAt
+      ? 'aktif'
+      : 'belum-login'
+    : 'nonaktif';
+
+  const writes: Promise<void>[] = [];
+  if (kelasLama && kelasLama.id !== targetKelas.id) {
+    kelasLama.siswaIds = kelasLama.siswaIds.filter((id) => id !== siswaId);
+    writes.push(persistKelasRecord(kelasLama));
+  }
+  if (!targetKelas.siswaIds.includes(siswaId)) {
+    targetKelas.siswaIds.push(siswaId);
+    writes.push(persistKelasRecord(targetKelas));
+  }
+  siswa.kelasId = targetKelas.id;
+  writes.push(persistSiswaRecord(siswa));
+  await Promise.all(writes);
+  return { success: true, siswa };
+}
+
+export async function setSiswaActiveAdmin(
+  siswaId: string,
+  isActive: boolean
+): Promise<{ success: boolean; error?: string }> {
+  const siswa = await getSiswaById(siswaId);
+  if (!siswa) return { success: false, error: 'Siswa tidak ditemukan.' };
+  siswa.isActive = isActive;
+  siswa.status = isActive ? (siswa.lastActiveAt ? 'aktif' : 'belum-login') : 'nonaktif';
+  await persistSiswaRecord(siswa);
+  return { success: true };
 }

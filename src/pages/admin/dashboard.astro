@@ -1,0 +1,882 @@
+---
+import '@/styles/global.css';
+import Card from '@/components/ui/Card.astro';
+import ProgressBar from '@/components/ui/ProgressBar.astro';
+import { countModulSelesai, getAllGuruAdmin } from '@/lib/app-store';
+import { bangunDetailMonitoring, muatDataAdminLengkap } from '@/lib/admin-monitoring';
+import { LABEL_KESESIAPAN_TEKS, rataSkorKuis } from '@/lib/naive-bayes';
+
+const session = Astro.locals.session;
+if (!session || session.role !== 'admin') {
+  return Astro.redirect('/admin/login');
+}
+
+const tabParam = Astro.url.searchParams.get('tab') || 'ringkasan';
+const tab = ['ringkasan', 'guru', 'murid', 'monitoring', 'naive-bayes'].includes(tabParam)
+  ? tabParam
+  : 'ringkasan';
+const siswaIdParam = Astro.url.searchParams.get('siswaId') || '';
+const filterKelasId = Astro.url.searchParams.get('kelasId') || '';
+const pencarian = (Astro.url.searchParams.get('q') || '').toLowerCase();
+
+const [data, guruList] = await Promise.all([muatDataAdminLengkap(), getAllGuruAdmin()]);
+const kelasById = new Map(data.kelasList.map((k) => [k.id, k]));
+const detail = siswaIdParam ? bangunDetailMonitoring(data, siswaIdParam) : null;
+
+const totalSiap = data.siswaList.filter(
+  (s) => data.prediksiBySiswaId.get(s.id)?.hasil.label === 'siap-lanjut'
+).length;
+const totalPerlu = data.siswaList.length - totalSiap;
+const muridBerisiko = data.siswaList
+  .map((siswa) => ({ siswa, prediksi: data.prediksiBySiswaId.get(siswa.id) }))
+  .filter(
+    ({ prediksi }) =>
+      prediksi &&
+      (prediksi.hasil.label === 'perlu-pendampingan' || prediksi.hasil.keyakinan < 0.65)
+  )
+  .sort(
+    (a, b) =>
+      (a.prediksi?.hasil.probabilitas['siap-lanjut'] ?? 0) -
+      (b.prediksi?.hasil.probabilitas['siap-lanjut'] ?? 0)
+  );
+
+const distribusiPerKelas = data.kelasList.map((kelas) => {
+  const siswaKelas = data.siswaList.filter((s) => s.kelasId === kelas.id);
+  const siap = siswaKelas.filter(
+    (s) => data.prediksiBySiswaId.get(s.id)?.hasil.label === 'siap-lanjut'
+  ).length;
+  return { kelas, total: siswaKelas.length, siap, perlu: siswaKelas.length - siap };
+});
+
+const muridTerfilter = data.siswaList
+  .filter((s) => !filterKelasId || s.kelasId === filterKelasId)
+  .filter(
+    (s) =>
+      !pencarian ||
+      s.nama.toLowerCase().includes(pencarian) ||
+      s.kodeAkses.toLowerCase().includes(pencarian)
+  );
+
+const tabs = [
+  { id: 'ringkasan', label: '📊 Ringkasan' },
+  { id: 'guru', label: '👩‍🏫 Guru' },
+  { id: 'murid', label: '🧒 Murid' },
+  { id: 'monitoring', label: '🔍 Monitoring' },
+  { id: 'naive-bayes', label: '🤖 Naive Bayes' },
+];
+
+const persen = (v: number) => (v >= 0.995 ? '>99%' : v <= 0.005 ? '<1%' : `${Math.round(v * 100)}%`);
+const tanggal = (iso: string | null) =>
+  iso
+    ? new Date(iso).toLocaleString('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : '—';
+const inputCls =
+  'w-full rounded-xl border border-plm-accent-muted/40 bg-plm-bg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-plm-accent/50';
+const btnCls =
+  'rounded-xl bg-plm-accent text-white text-xs font-bold px-4 py-2 hover:opacity-90 transition';
+const btnGhostCls =
+  'rounded-xl border border-plm-accent-muted/40 text-xs font-bold px-3 py-1.5 hover:border-plm-accent/60 transition';
+---
+
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard Super Admin — Pulmo Edu</title>
+  </head>
+  <body class="bg-plm-bg text-plm-text min-h-screen antialiased">
+    <header class="bg-plm-surface border-b border-plm-accent-muted/20 sticky top-0 z-10">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold font-display">
+            🛡️ Super Admin <span class="text-plm-accent">PulmoEdu</span>
+          </h1>
+          <p class="text-xs text-plm-text-muted">
+            Kelola guru &amp; murid, monitoring mendetail, dan prediksi kesiapan Naive Bayes.
+          </p>
+        </div>
+        <button id="tombol-keluar" class={btnGhostCls}>Keluar</button>
+      </div>
+      <nav class="max-w-6xl mx-auto px-4 sm:px-6 pb-3 flex flex-wrap gap-2">
+        {tabs.map((t) => (
+          <a
+            href={`/admin/dashboard?tab=${t.id}`}
+            class:list={[
+              'text-xs font-bold px-4 py-2 rounded-xl border transition',
+              tab === t.id
+                ? 'bg-plm-accent text-white border-plm-accent'
+                : 'bg-plm-bg border-plm-accent-muted/30 hover:border-plm-accent/60',
+            ]}
+          >
+            {t.label}
+          </a>
+        ))}
+      </nav>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <p id="pesan-admin" class="hidden text-sm font-bold rounded-2xl px-4 py-3 border"></p>
+
+      {tab === 'ringkasan' && (
+        <section class="space-y-6">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            {[
+              { label: 'Total Guru', value: guruList.length, icon: '👩‍🏫' },
+              { label: 'Total Kelas', value: data.kelasList.length, icon: '🏫' },
+              { label: 'Total Murid', value: data.siswaList.length, icon: '🧒' },
+              { label: 'Murid Berisiko (NB)', value: muridBerisiko.length, icon: '⚠️' },
+              { label: 'Prediksi Siap Lanjut', value: totalSiap, icon: '✅' },
+              { label: 'Perlu Pendampingan', value: totalPerlu, icon: '🤝' },
+              { label: 'Jawaban Kuis Terekam', value: data.jawabanList.length, icon: '📝' },
+              {
+                label: 'Pengukuran Laju Napas',
+                value: data.siswaList.reduce((sum, s) => sum + s.pengukuranNapas.length, 0),
+                icon: '🫁',
+              },
+            ].map((stat) => (
+              <Card variant="surface" class="text-center p-5 space-y-1">
+                <span class="text-3xl block">{stat.icon}</span>
+                <span class="text-2xl font-bold font-mono block">{stat.value}</span>
+                <span class="text-[11px] text-plm-text-muted leading-tight block">{stat.label}</span>
+              </Card>
+            ))}
+          </div>
+
+          <Card variant="surface" class="p-5 space-y-3">
+            <h2 class="font-bold font-display">Distribusi Prediksi per Kelas</h2>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="text-left text-xs text-plm-text-muted border-b border-plm-accent-muted/20">
+                    <th class="py-2 pr-3">Kelas</th><th class="py-2 pr-3">Sekolah</th>
+                    <th class="py-2 pr-3">Guru</th><th class="py-2 pr-3">Murid</th>
+                    <th class="py-2 pr-3">Siap Lanjut</th><th class="py-2">Perlu Pendampingan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {distribusiPerKelas.map(({ kelas, total, siap, perlu }) => (
+                    <tr class="border-b border-plm-accent-muted/10">
+                      <td class="py-2 pr-3 font-bold">{kelas.namaKelas}</td>
+                      <td class="py-2 pr-3">{kelas.sekolah}</td>
+                      <td class="py-2 pr-3">{kelas.guruNama}</td>
+                      <td class="py-2 pr-3 font-mono">{total}</td>
+                      <td class="py-2 pr-3 font-mono text-plm-success">{siap}</td>
+                      <td class="py-2 font-mono text-plm-warning">{perlu}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <a href="/admin/dashboard?tab=naive-bayes" class="text-xs font-bold text-plm-accent hover:underline">
+              Lihat detail model Naive Bayes ➔
+            </a>
+          </Card>
+        </section>
+      )}
+
+      {tab === 'guru' && (
+        <section class="space-y-6">
+          <Card variant="surface" class="p-5 space-y-4">
+            <h2 class="font-bold font-display">➕ Tambah Guru</h2>
+            <form id="form-tambah-guru" class="grid sm:grid-cols-3 gap-3">
+              <input name="nama" required minlength="2" placeholder="Nama guru" class={inputCls} />
+              <input name="sekolah" required minlength="2" placeholder="Sekolah" class={inputCls} />
+              <button type="submit" class={btnCls}>Tambah &amp; Buat Kode Akses</button>
+              <fieldset class="sm:col-span-3 space-y-1">
+                <legend class="text-xs font-bold text-plm-text-muted">Kelas yang diampu (boleh kosong, bisa diatur nanti)</legend>
+                <div class="flex flex-wrap gap-2">
+                  {data.kelasList.map((kelas) => (
+                    <label class="text-xs font-bold border border-plm-accent-muted/30 rounded-xl px-3 py-1.5 flex items-center gap-2 cursor-pointer">
+                      <input type="checkbox" name="kelasIds" value={kelas.id} />
+                      {kelas.namaKelas} ({kelas.sekolah})
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </form>
+            <p class="text-[11px] text-plm-text-muted">
+              Kode akses pribadi guru ditampilkan sekali setelah dibuat dan dipakai login di Portal Guru.
+              Guru bawaan Ibu Sari tetap login memakai kode bersama dari server.
+            </p>
+          </Card>
+
+          <div class="space-y-4">
+            {guruList.map((guru) => (
+              <Card variant="surface" class="p-5 space-y-3">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h3 class="font-bold font-display">
+                      {guru.nama}
+                      {guru.isDefault && <span class="text-[10px] align-middle ml-2 bg-plm-accent/15 text-plm-accent rounded-full px-2 py-0.5">GURU BAWAAN</span>}
+                      {!guru.isActive && <span class="text-[10px] align-middle ml-2 bg-plm-error/15 text-plm-error rounded-full px-2 py-0.5">NONAKTIF</span>}
+                    </h3>
+                    <p class="text-xs text-plm-text-muted">
+                      {guru.sekolah} · {guru.kelasList.length} kelas ·{' '}
+                      {guru.punyaKodeAkses ? 'punya kode akses pribadi' : 'login via kode bersama server'}
+                    </p>
+                    {guru.kelasList.length > 0 && (
+                      <p class="text-xs mt-1">
+                        {guru.kelasList.map((k) => `${k.namaKelas} (${k.jumlahSiswa} murid)`).join(' · ')}
+                      </p>
+                    )}
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    {!guru.isDefault && (
+                      <button class={btnGhostCls} data-aksi-guru="reset-kode" data-guru-id={guru.id} data-guru-nama={guru.nama}>
+                        Reset Kode Akses
+                      </button>
+                    )}
+                    <button class={btnGhostCls} data-aksi-guru="toggle-aktif" data-guru-id={guru.id} data-aktif={String(guru.isActive)}>
+                      {guru.isActive ? 'Nonaktifkan' : 'Aktifkan'}
+                    </button>
+                    {!guru.isDefault && (
+                      <button class="rounded-xl border border-plm-error/50 text-plm-error text-xs font-bold px-3 py-1.5 hover:bg-plm-error/10 transition" data-aksi-guru="hapus" data-guru-id={guru.id} data-guru-nama={guru.nama}>
+                        Hapus
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <details>
+                  <summary class="text-xs font-bold text-plm-accent cursor-pointer">Edit profil &amp; kelas diampu</summary>
+                  <form class="form-edit-guru grid sm:grid-cols-3 gap-3 mt-3" data-guru-id={guru.id}>
+                    <input name="nama" required minlength="2" value={guru.nama} class={inputCls} />
+                    <input name="sekolah" required minlength="2" value={guru.sekolah} class={inputCls} />
+                    <button type="submit" class={btnCls}>Simpan Perubahan</button>
+                    <fieldset class="sm:col-span-3 space-y-1">
+                      <legend class="text-xs font-bold text-plm-text-muted">Kelas diampu</legend>
+                      <div class="flex flex-wrap gap-2">
+                        {data.kelasList.map((kelas) => (
+                          <label class="text-xs font-bold border border-plm-accent-muted/30 rounded-xl px-3 py-1.5 flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" name="kelasIds" value={kelas.id} checked={guru.kelasIds.includes(kelas.id)} />
+                            {kelas.namaKelas} ({kelas.sekolah})
+                          </label>
+                        ))}
+                      </div>
+                      <p class="text-[11px] text-plm-text-muted">
+                        Kelas yang dicentang berpindah ke guru ini. Kelas yang dilepas kembali ke guru bawaan.
+                      </p>
+                    </fieldset>
+                  </form>
+                </details>
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {tab === 'murid' && (
+        <section class="space-y-6">
+          <Card variant="surface" class="p-5 space-y-4">
+            <h2 class="font-bold font-display">➕ Tambah Murid</h2>
+            <form id="form-tambah-murid" class="grid sm:grid-cols-3 gap-3">
+              <input name="nama" required minlength="2" placeholder="Nama murid" class={inputCls} />
+              <select name="kelasId" required class={inputCls}>
+                {data.kelasList.map((kelas) => (
+                  <option value={kelas.id}>{kelas.namaKelas} — {kelas.sekolah}</option>
+                ))}
+              </select>
+              <button type="submit" class={btnCls}>Tambah Murid</button>
+            </form>
+          </Card>
+
+          <form method="get" class="flex flex-wrap gap-2">
+            <input type="hidden" name="tab" value="murid" />
+            <select name="kelasId" class={`${inputCls} sm:w-64`}>
+              <option value="">Semua kelas</option>
+              {data.kelasList.map((kelas) => (
+                <option value={kelas.id} selected={filterKelasId === kelas.id}>
+                  {kelas.namaKelas} — {kelas.sekolah}
+                </option>
+              ))}
+            </select>
+            <input name="q" value={Astro.url.searchParams.get('q') || ''} placeholder="Cari nama / kode siswa…" class={`${inputCls} sm:w-64`} />
+            <button type="submit" class={btnCls}>Filter</button>
+          </form>
+
+          <div class="space-y-3">
+            {muridTerfilter.map((siswa) => {
+              const kelas = kelasById.get(siswa.kelasId);
+              const prediksi = data.prediksiBySiswaId.get(siswa.id);
+              return (
+                <Card variant="surface" class="p-4 space-y-3">
+                  <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 class="font-bold">
+                        {siswa.nama}
+                        {!siswa.isActive && <span class="text-[10px] align-middle ml-2 bg-plm-error/15 text-plm-error rounded-full px-2 py-0.5">NONAKTIF</span>}
+                      </h3>
+                      <p class="text-xs text-plm-text-muted">
+                        {kelas?.namaKelas ?? siswa.kelasId} · {kelas?.sekolah ?? ''} · Kode{' '}
+                        <strong class="font-mono">{siswa.kodeAkses}</strong> · {countModulSelesai(siswa)}/5 modul · {siswa.xpTotal} XP
+                        {prediksi && <> · NB: <strong>{prediksi.hasil.labelTeks}</strong> ({persen(prediksi.hasil.keyakinan)})</>}
+                      </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                      <a class={btnGhostCls} href={`/admin/dashboard?tab=monitoring&siswaId=${encodeURIComponent(siswa.id)}`}>Monitoring</a>
+                      <button class={btnGhostCls} data-aksi-murid="toggle-aktif" data-siswa-id={siswa.id} data-aktif={String(siswa.isActive)}>
+                        {siswa.isActive ? 'Nonaktifkan' : 'Aktifkan'}
+                      </button>
+                      <button class={btnGhostCls} data-aksi-murid="reset-progres" data-siswa-id={siswa.id} data-siswa-nama={siswa.nama}>
+                        Reset Progres
+                      </button>
+                      <button class="rounded-xl border border-plm-error/50 text-plm-error text-xs font-bold px-3 py-1.5 hover:bg-plm-error/10 transition" data-aksi-murid="hapus" data-siswa-id={siswa.id} data-siswa-nama={siswa.nama}>
+                        Hapus
+                      </button>
+                    </div>
+                  </div>
+                  <details>
+                    <summary class="text-xs font-bold text-plm-accent cursor-pointer">Edit profil / pindah kelas</summary>
+                    <form class="form-edit-murid grid sm:grid-cols-4 gap-3 mt-3" data-siswa-id={siswa.id}>
+                      <input name="nama" required minlength="2" value={siswa.nama} class={inputCls} />
+                      <select name="kelasId" required class={inputCls}>
+                        {data.kelasList.map((kelas) => (
+                          <option value={kelas.id} selected={siswa.kelasId === kelas.id}>
+                            {kelas.namaKelas} — {kelas.sekolah}
+                          </option>
+                        ))}
+                      </select>
+                      <input name="kodeAkses" required minlength="2" maxlength="20" value={siswa.kodeAkses} class={`${inputCls} font-mono uppercase`} />
+                      <button type="submit" class={btnCls}>Simpan</button>
+                    </form>
+                  </details>
+                </Card>
+              );
+            })}
+            {muridTerfilter.length === 0 && (
+              <p class="text-sm text-plm-text-muted">Tidak ada murid yang cocok dengan filter.</p>
+            )}
+          </div>
+        </section>
+      )}
+
+      {tab === 'monitoring' && (
+        <section class="space-y-6">
+          <Card variant="surface" class="p-5 space-y-3">
+            <h2 class="font-bold font-display">🔍 Monitoring Semua Murid</h2>
+            <p class="text-xs text-plm-text-muted">
+              Klik nama murid untuk detail lengkap: progres modul, riwayat jawaban &amp; miskonsepsi,
+              pengukuran laju napas, proyek akhir, sertifikat, dan prediksi Naive Bayes.
+            </p>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="text-left text-xs text-plm-text-muted border-b border-plm-accent-muted/20">
+                    <th class="py-2 pr-3">Murid</th><th class="py-2 pr-3">Kelas</th>
+                    <th class="py-2 pr-3">Modul</th><th class="py-2 pr-3">Rata Kuis</th>
+                    <th class="py-2 pr-3">XP</th><th class="py-2 pr-3">Terakhir Aktif</th>
+                    <th class="py-2">Prediksi NB</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.siswaList.map((siswa) => {
+                    const prediksi = data.prediksiBySiswaId.get(siswa.id);
+                    return (
+                      <tr class="border-b border-plm-accent-muted/10">
+                        <td class="py-2 pr-3">
+                          <a class="font-bold text-plm-accent hover:underline" href={`/admin/dashboard?tab=monitoring&siswaId=${encodeURIComponent(siswa.id)}`}>
+                            {siswa.nama}
+                          </a>
+                          {!siswa.isActive && <span class="text-[10px] ml-1 text-plm-error font-bold">NONAKTIF</span>}
+                        </td>
+                        <td class="py-2 pr-3">{kelasById.get(siswa.kelasId)?.namaKelas ?? siswa.kelasId}</td>
+                        <td class="py-2 pr-3 font-mono">{countModulSelesai(siswa)}/5</td>
+                        <td class="py-2 pr-3 font-mono">{siswa.quizAttempts.length ? Math.round(rataSkorKuis(siswa)) : '—'}</td>
+                        <td class="py-2 pr-3 font-mono">{siswa.xpTotal}</td>
+                        <td class="py-2 pr-3 text-xs">{tanggal(siswa.lastActiveAt)}</td>
+                        <td class="py-2">
+                          {prediksi && (
+                            <span class:list={[
+                              'text-[11px] font-bold rounded-full px-2 py-0.5',
+                              prediksi.hasil.label === 'siap-lanjut'
+                                ? 'bg-plm-success/15 text-plm-success'
+                                : 'bg-plm-warning/15 text-plm-warning',
+                            ]}>
+                              {prediksi.hasil.labelTeks} · {persen(prediksi.hasil.keyakinan)}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+
+          {detail && (
+            <div class="space-y-4" id="detail-murid">
+              <h2 class="text-xl font-bold font-display">
+                Detail: {detail.siswa.nama}
+                <span class="text-sm font-normal text-plm-text-muted">
+                  {' '}· {detail.kelas?.namaKelas} · {detail.kelas?.sekolah} · Kode {detail.siswa.kodeAkses}
+                </span>
+              </h2>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                {[
+                  { label: 'XP Total', value: detail.siswa.xpTotal, icon: '⚡' },
+                  { label: 'Streak', value: `${detail.siswa.streakCount} hari`, icon: '🔥' },
+                  { label: 'Modul Selesai', value: `${detail.modulSelesai}/5`, icon: '📚' },
+                  { label: 'Materi Dibaca', value: detail.materiDibaca, icon: '📖' },
+                  { label: 'Rata-rata Skor Kuis', value: detail.rataSkorKuis ?? '—', icon: '📝' },
+                  { label: 'Akurasi Jawaban', value: detail.akurasiJawabanPersen !== null ? `${detail.akurasiJawabanPersen}%` : '—', icon: '🎯' },
+                  { label: 'Rata Laju Napas', value: detail.rataNapas !== null ? `${detail.rataNapas}/mnt` : '—', icon: '🫁' },
+                  { label: 'Sertifikat', value: detail.sertifikat.eligible ? 'Layak ✅' : 'Belum', icon: '🏅' },
+                ].map((stat) => (
+                  <Card variant="surface" class="text-center p-4 space-y-1">
+                    <span class="text-2xl block">{stat.icon}</span>
+                    <span class="text-lg font-bold font-mono block">{stat.value}</span>
+                    <span class="text-[11px] text-plm-text-muted block">{stat.label}</span>
+                  </Card>
+                ))}
+              </div>
+
+              {detail.prediksi && (
+                <Card variant="surface" class="p-5 space-y-3 border-l-4 border-l-plm-accent">
+                  <h3 class="font-bold font-display">
+                    🤖 Prediksi Naive Bayes: {detail.prediksi.hasil.labelTeks}
+                    <span class="text-sm font-normal text-plm-text-muted">
+                      {' '}· keyakinan {persen(detail.prediksi.hasil.keyakinan)} ·
+                      P(Siap) {persen(detail.prediksi.hasil.probabilitas['siap-lanjut'])} ·
+                      P(Perlu) {persen(detail.prediksi.hasil.probabilitas['perlu-pendampingan'])}
+                    </span>
+                  </h3>
+                  <ProgressBar value={Math.round(detail.prediksi.hasil.probabilitas['siap-lanjut'] * 100)} />
+                  <ul class="text-xs space-y-1">
+                    {detail.prediksi.hasil.kontribusiTeratas.map((k) => (
+                      <li>
+                        <strong>{k.label}</strong>: {Math.round(k.nilai * 10) / 10} —{' '}
+                        {k.arah === 'mendukung-siap'
+                          ? 'mendukung Siap Lanjut'
+                          : k.arah === 'mendukung-perlu'
+                            ? 'mendukung Perlu Pendampingan'
+                            : 'netral'}
+                        {' '}(kontribusi log {k.kontribusi >= 0 ? '+' : ''}{k.kontribusi.toFixed(2)})
+                      </li>
+                    ))}
+                  </ul>
+                  <p class="text-[11px] text-plm-text-muted">
+                    Label pembanding ambang kurikulum: {LABEL_KESESIAPAN_TEKS[detail.prediksi.labelAmbang]}.
+                    Prediksi bersifat bantuan intervensi, bukan penilaian resmi.
+                  </p>
+                </Card>
+              )}
+
+              <Card variant="surface" class="p-5 space-y-3">
+                <h3 class="font-bold font-display">Progres 5 Modul</h3>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-sm">
+                    <thead>
+                      <tr class="text-left text-xs text-plm-text-muted border-b border-plm-accent-muted/20">
+                        <th class="py-2 pr-3">Modul</th><th class="py-2 pr-3">Status</th>
+                        <th class="py-2 pr-3">Topik Selesai</th><th class="py-2 pr-3">Skor Terbaik</th>
+                        <th class="py-2 pr-3">Rata Skor</th><th class="py-2">Percobaan</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {detail.modul.map((m) => (
+                        <tr class="border-b border-plm-accent-muted/10">
+                          <td class="py-2 pr-3 font-bold">Modul {m.modulId} — {m.judul}</td>
+                          <td class="py-2 pr-3">{m.status}</td>
+                          <td class="py-2 pr-3 text-xs">{m.topikSelesai.join(', ') || '—'}</td>
+                          <td class="py-2 pr-3 font-mono">{m.skorTerbaik ?? '—'}</td>
+                          <td class="py-2 pr-3 font-mono">{m.rataSkor ?? '—'}</td>
+                          <td class="py-2 font-mono">{m.jumlahPercobaan}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p class="text-xs">
+                  <strong>Badge:</strong> {detail.badgeNama.join(', ') || 'belum ada'} ·
+                  <strong> Proyek akhir:</strong>{' '}
+                  {detail.proyekAkhir
+                    ? `terkumpul ${tanggal(detail.proyekAkhir.submittedAt)} — refleksi: “${detail.proyekAkhir.refleksi}”`
+                    : 'belum terkumpul'} ·
+                  <strong> Sertifikat:</strong>{' '}
+                  {detail.sertifikat.eligible
+                    ? `layak, nomor ${detail.sertifikat.certificateNumber}`
+                    : detail.sertifikat.missingReasons.join('; ') || 'belum layak'}
+                </p>
+              </Card>
+
+              <div class="grid lg:grid-cols-2 gap-4">
+                <Card variant="surface" class="p-5 space-y-3">
+                  <h3 class="font-bold font-display">
+                    Miskonsepsi ({detail.miskonsepsi.length} konsep)
+                  </h3>
+                  {detail.miskonsepsi.length === 0 && (
+                    <p class="text-xs text-plm-text-muted">Tidak ada miskonsepsi berulang terdeteksi dari jawaban terekam.</p>
+                  )}
+                  {detail.miskonsepsi.map((m) => (
+                    <div class="text-xs border-b border-plm-accent-muted/10 pb-2">
+                      <strong>{m.label}</strong> — salah {m.jumlahSalah}/{m.totalJawaban} ({m.tingkatKesalahanPersen}%)
+                      {m.berulang && <span class="text-plm-error font-bold"> · berulang</span>}
+                      <p class="text-plm-text-muted mt-0.5">💡 {m.tipsIngat}</p>
+                    </div>
+                  ))}
+                </Card>
+
+                <Card variant="surface" class="p-5 space-y-3">
+                  <h3 class="font-bold font-display">
+                    Riwayat Pengukuran Laju Napas ({detail.pengukuran.length})
+                  </h3>
+                  {detail.pengukuran.length === 0 && (
+                    <p class="text-xs text-plm-text-muted">Belum ada pengukuran tercatat.</p>
+                  )}
+                  {detail.pengukuran.slice(0, 15).map((p) => (
+                    <p class="text-xs border-b border-plm-accent-muted/10 pb-1">
+                      {tanggal(p.createdAt)} · {p.kondisi} ·{' '}
+                      <strong class="font-mono">{p.jumlahNapasPerMenit}/menit</strong>
+                    </p>
+                  ))}
+                </Card>
+              </div>
+
+              <Card variant="surface" class="p-5 space-y-3">
+                <h3 class="font-bold font-display">
+                  Riwayat Jawaban per Soal ({detail.totalBenar}/{detail.totalJawaban} benar)
+                </h3>
+                {detail.jawaban.length === 0 && (
+                  <p class="text-xs text-plm-text-muted">Belum ada jawaban kuis terekam untuk murid ini.</p>
+                )}
+                <div class="overflow-x-auto max-h-96 overflow-y-auto">
+                  <table class="w-full text-xs">
+                    <thead>
+                      <tr class="text-left text-plm-text-muted border-b border-plm-accent-muted/20">
+                        <th class="py-2 pr-3">Waktu</th><th class="py-2 pr-3">Modul</th>
+                        <th class="py-2 pr-3">Soal</th><th class="py-2 pr-3">Konsep</th>
+                        <th class="py-2 pr-3">Pilihan</th><th class="py-2">Hasil</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {detail.jawaban.map((j) => (
+                        <tr class="border-b border-plm-accent-muted/10">
+                          <td class="py-1.5 pr-3 whitespace-nowrap">{tanggal(j.timestamp)}</td>
+                          <td class="py-1.5 pr-3">{j.modulId}</td>
+                          <td class="py-1.5 pr-3">{j.pertanyaan}</td>
+                          <td class="py-1.5 pr-3">{j.konsepLabel}</td>
+                          <td class="py-1.5 pr-3 font-mono">{j.opsiDipilih}</td>
+                          <td class:list={['py-1.5 font-bold', j.benar ? 'text-plm-success' : 'text-plm-error']}>
+                            {j.benar ? 'Benar' : 'Salah'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            </div>
+          )}
+        </section>
+      )}
+
+      {tab === 'naive-bayes' && (
+        <section class="space-y-6">
+          <Card variant="surface" class="p-5 space-y-3">
+            <h2 class="font-bold font-display">🤖 Model Gaussian Naive Bayes — Kesiapan Murid</h2>
+            <p class="text-sm">
+              Mode model:{' '}
+              <strong>
+                {data.model.mode === 'data-siswa'
+                  ? 'dilatih dari data murid yang ada'
+                  : 'parameter referensi (data murid belum cukup)'}
+              </strong>{' '}
+              · data latih {data.model.jumlahDataLatih} murid ·
+              label Siap Lanjut {data.model.distribusiLabel['siap-lanjut']} ·
+              Perlu Pendampingan {data.model.distribusiLabel['perlu-pendampingan']}
+              {data.model.konsistensiLeaveOneOut !== null && (
+                <> · konsistensi leave-one-out {persen(data.model.konsistensiLeaveOneOut)}</>
+              )}
+            </p>
+            <div class="text-xs text-plm-text-muted space-y-1">
+              <p>
+                <strong>Cara kerja:</strong> label latih adalah label turunan ambang kurikulum yang
+                transparan — “Siap Lanjut” bila rata-rata skor kuis ≥ 70 dan modul selesai ≥ 3.
+                Gaussian Naive Bayes mengestimasi prior, mean, dan varians tiap fitur per kelas,
+                lalu mengubah profil murid menjadi probabilitas kesiapan beserta kontribusi fitur.
+              </p>
+              <p>
+                <strong>Keterbatasan:</strong> ini bukan akurasi terhadap kesiapan nyata — labelnya
+                berasal dari ambang, bukan observasi guru. Konsistensi leave-one-out hanya mengukur
+                kesesuaian model terhadap label ambang itu sendiri. Probabilitas Naive Bayes juga
+                cenderung ekstrem (mendekati 0%/100%) karena fitur-fitur belajar saling berkorelasi;
+                yang paling informatif adalah urutan risiko dan kontribusi fiturnya. Gunakan sebagai
+                alat bantu prioritas intervensi, bukan penilaian resmi murid.
+              </p>
+              {data.model.mode === 'parameter-referensi' && (
+                <p>
+                  <strong>Catatan:</strong> data saat ini belum cukup (perlu ≥ 4 murid dan ≥ 2 per
+                  kelas label), jadi parameter mean/varians di bawah adalah parameter referensi
+                  terdokumentasi di kode, bukan hasil estimasi data.
+                </p>
+              )}
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead>
+                  <tr class="text-left text-plm-text-muted border-b border-plm-accent-muted/20">
+                    <th class="py-2 pr-3">Fitur</th>
+                    <th class="py-2 pr-3">Mean Siap</th><th class="py-2 pr-3">Varians Siap</th>
+                    <th class="py-2 pr-3">Mean Perlu</th><th class="py-2">Varians Perlu</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.model.fitur.map((fitur, i) => {
+                    const siap = data.model.kelas.find((k) => k.label === 'siap-lanjut');
+                    const perlu = data.model.kelas.find((k) => k.label === 'perlu-pendampingan');
+                    return (
+                      <tr class="border-b border-plm-accent-muted/10">
+                        <td class="py-1.5 pr-3 font-bold">{fitur.label} <span class="font-normal text-plm-text-muted">({fitur.satuan})</span></td>
+                        <td class="py-1.5 pr-3 font-mono">{siap?.mean[i]?.toFixed(1)}</td>
+                        <td class="py-1.5 pr-3 font-mono">{siap?.varians[i]?.toFixed(1)}</td>
+                        <td class="py-1.5 pr-3 font-mono">{perlu?.mean[i]?.toFixed(1)}</td>
+                        <td class="py-1.5 font-mono">{perlu?.varians[i]?.toFixed(1)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p class="text-xs text-plm-text-muted">
+              Prior: Siap Lanjut {persen(data.model.kelas.find((k) => k.label === 'siap-lanjut')?.prior ?? 0)} ·
+              Perlu Pendampingan {persen(data.model.kelas.find((k) => k.label === 'perlu-pendampingan')?.prior ?? 0)}
+            </p>
+          </Card>
+
+          <Card variant="surface" class="p-5 space-y-3">
+            <h3 class="font-bold font-display">Distribusi Prediksi per Kelas</h3>
+            {distribusiPerKelas.map(({ kelas, total, siap, perlu }) => (
+              <div class="space-y-1">
+                <p class="text-xs font-bold">
+                  {kelas.namaKelas} ({kelas.sekolah}) — {total} murid · ✅ {siap} siap · 🤝 {perlu} perlu pendampingan
+                </p>
+                <ProgressBar value={total ? Math.round((siap / total) * 100) : 0} />
+              </div>
+            ))}
+          </Card>
+
+          <Card variant="surface" class="p-5 space-y-3">
+            <h3 class="font-bold font-display">
+              ⚠️ Daftar Murid Berisiko untuk Intervensi ({muridBerisiko.length})
+            </h3>
+            <p class="text-xs text-plm-text-muted">
+              Murid dengan prediksi Perlu Pendampingan atau keyakinan model rendah (&lt; 65%),
+              diurutkan dari probabilitas Siap Lanjut terendah.
+            </p>
+            {muridBerisiko.length === 0 && (
+              <p class="text-sm">Tidak ada murid berisiko saat ini. 🎉</p>
+            )}
+            <div class="space-y-3">
+              {muridBerisiko.map(({ siswa, prediksi }) => (
+                <div class="border-b border-plm-accent-muted/10 pb-3 space-y-1">
+                  <p class="text-sm">
+                    <a class="font-bold text-plm-accent hover:underline" href={`/admin/dashboard?tab=monitoring&siswaId=${encodeURIComponent(siswa.id)}`}>
+                      {siswa.nama}
+                    </a>
+                    <span class="text-xs text-plm-text-muted">
+                      {' '}· {kelasById.get(siswa.kelasId)?.namaKelas} · {countModulSelesai(siswa)}/5 modul · {siswa.xpTotal} XP ·
+                      terakhir aktif {tanggal(siswa.lastActiveAt)}
+                    </span>
+                  </p>
+                  {prediksi && (
+                    <>
+                      <p class="text-xs">
+                        <strong>{prediksi.hasil.labelTeks}</strong> · keyakinan {persen(prediksi.hasil.keyakinan)} ·
+                        P(Siap) {persen(prediksi.hasil.probabilitas['siap-lanjut'])}
+                      </p>
+                      <ul class="text-xs text-plm-text-muted list-disc pl-5">
+                        {prediksi.hasil.kontribusiTeratas.map((k) => (
+                          <li>
+                            {k.label}: {Math.round(k.nilai * 10) / 10} (
+                            {k.arah === 'mendukung-siap'
+                              ? 'mendukung siap'
+                              : k.arah === 'mendukung-perlu'
+                                ? 'mendukung perlu pendampingan'
+                                : 'netral'}
+                            )
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </div>
+              ))}
+            </div>
+          </Card>
+        </section>
+      )}
+    </main>
+
+    <script>
+      const pesan = document.getElementById('pesan-admin') as HTMLParagraphElement;
+
+      function tampilkanPesan(teks: string, sukses: boolean) {
+        pesan.textContent = teks;
+        pesan.className = sukses
+          ? 'text-sm font-bold rounded-2xl px-4 py-3 border text-plm-success bg-plm-success/10 border-plm-success/40'
+          : 'text-sm font-bold rounded-2xl px-4 py-3 border text-plm-error bg-plm-error/10 border-plm-error/40';
+        pesan.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      async function panggilApi(url: string, method: string, body?: unknown) {
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Permintaan gagal.');
+        return data;
+      }
+
+      function muatUlangSetelah(pesanSukses: string) {
+        tampilkanPesan(pesanSukses, true);
+        setTimeout(() => window.location.reload(), 900);
+      }
+
+      document.getElementById('tombol-keluar')?.addEventListener('click', async () => {
+        await fetch('/api/session', { method: 'DELETE', credentials: 'same-origin' }).catch(() => {});
+        window.location.href = '/admin/login';
+      });
+
+      document.getElementById('form-tambah-guru')?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const form = event.target as HTMLFormElement;
+        const dataForm = new FormData(form);
+        try {
+          const hasil = await panggilApi('/api/admin/guru', 'POST', {
+            nama: dataForm.get('nama'),
+            sekolah: dataForm.get('sekolah'),
+            kelasIds: dataForm.getAll('kelasIds'),
+          });
+          tampilkanPesan(
+            `Guru ${hasil.guru.nama} ditambahkan. Kode akses pribadinya: ${hasil.kodeAkses} — simpan sekarang, hanya ditampilkan sekali.`,
+            true
+          );
+          form.reset();
+          setTimeout(() => window.location.reload(), 4000);
+        } catch (err) {
+          tampilkanPesan(err instanceof Error ? err.message : 'Gagal menambah guru.', false);
+        }
+      });
+
+      document.querySelectorAll('.form-edit-guru').forEach((formEl) => {
+        formEl.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          const form = event.target as HTMLFormElement;
+          const dataForm = new FormData(form);
+          try {
+            await panggilApi('/api/admin/guru', 'PATCH', {
+              guruId: form.dataset.guruId,
+              aksi: 'edit',
+              nama: dataForm.get('nama'),
+              sekolah: dataForm.get('sekolah'),
+              kelasIds: dataForm.getAll('kelasIds'),
+            });
+            muatUlangSetelah('Profil guru berhasil diperbarui.');
+          } catch (err) {
+            tampilkanPesan(err instanceof Error ? err.message : 'Gagal mengedit guru.', false);
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-aksi-guru]').forEach((tombolEl) => {
+        tombolEl.addEventListener('click', async () => {
+          const tombol = tombolEl as HTMLButtonElement;
+          const guruId = tombol.dataset.guruId || '';
+          const nama = tombol.dataset.guruNama || 'guru ini';
+          try {
+            if (tombol.dataset.aksiGuru === 'reset-kode') {
+              if (!confirm(`Reset kode akses ${nama}? Kode lama tidak berlaku lagi.`)) return;
+              const hasil = await panggilApi('/api/admin/guru', 'PATCH', { guruId, aksi: 'reset-kode' });
+              tampilkanPesan(`Kode akses baru ${nama}: ${hasil.kodeAkses} — simpan sekarang, hanya ditampilkan sekali.`, true);
+            } else if (tombol.dataset.aksiGuru === 'toggle-aktif') {
+              const aktif = tombol.dataset.aktif === 'true';
+              await panggilApi('/api/admin/guru', 'PATCH', { guruId, aksi: 'edit', isActive: !aktif });
+              muatUlangSetelah(aktif ? 'Guru dinonaktifkan.' : 'Guru diaktifkan kembali.');
+            } else if (tombol.dataset.aksiGuru === 'hapus') {
+              if (!confirm(`Hapus guru ${nama}? Kelas yang diampunya kembali ke guru bawaan. Tindakan ini tidak bisa dibatalkan.`)) return;
+              await panggilApi(`/api/admin/guru?guruId=${encodeURIComponent(guruId)}`, 'DELETE');
+              muatUlangSetelah(`Guru ${nama} berhasil dihapus.`);
+            }
+          } catch (err) {
+            tampilkanPesan(err instanceof Error ? err.message : 'Permintaan gagal.', false);
+          }
+        });
+      });
+
+      document.getElementById('form-tambah-murid')?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const form = event.target as HTMLFormElement;
+        const dataForm = new FormData(form);
+        try {
+          const hasil = await panggilApi('/api/admin/siswa', 'POST', {
+            nama: dataForm.get('nama'),
+            kelasId: dataForm.get('kelasId'),
+          });
+          muatUlangSetelah(`Murid ${hasil.siswa.nama} ditambahkan dengan kode siswa ${hasil.siswa.kodeAkses}.`);
+        } catch (err) {
+          tampilkanPesan(err instanceof Error ? err.message : 'Gagal menambah murid.', false);
+        }
+      });
+
+      document.querySelectorAll('.form-edit-murid').forEach((formEl) => {
+        formEl.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          const form = event.target as HTMLFormElement;
+          const dataForm = new FormData(form);
+          try {
+            await panggilApi('/api/admin/siswa', 'PATCH', {
+              siswaId: form.dataset.siswaId,
+              aksi: 'edit',
+              nama: dataForm.get('nama'),
+              kelasId: dataForm.get('kelasId'),
+              kodeAkses: dataForm.get('kodeAkses'),
+            });
+            muatUlangSetelah('Profil murid berhasil diperbarui.');
+          } catch (err) {
+            tampilkanPesan(err instanceof Error ? err.message : 'Gagal mengedit murid.', false);
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-aksi-murid]').forEach((tombolEl) => {
+        tombolEl.addEventListener('click', async () => {
+          const tombol = tombolEl as HTMLButtonElement;
+          const siswaId = tombol.dataset.siswaId || '';
+          const nama = tombol.dataset.siswaNama || 'murid ini';
+          try {
+            if (tombol.dataset.aksiMurid === 'toggle-aktif') {
+              const aktif = tombol.dataset.aktif === 'true';
+              await panggilApi('/api/admin/siswa', 'PATCH', {
+                siswaId,
+                aksi: 'set-aktif',
+                isActive: !aktif,
+              });
+              muatUlangSetelah(aktif ? 'Murid dinonaktifkan.' : 'Murid diaktifkan kembali.');
+            } else if (tombol.dataset.aksiMurid === 'reset-progres') {
+              if (!confirm(`Reset seluruh progres ${nama}? XP, kuis, pengukuran, dan badge akan dikosongkan.`)) return;
+              await panggilApi('/api/admin/siswa', 'PATCH', { siswaId, aksi: 'reset-progres' });
+              muatUlangSetelah(`Progres ${nama} berhasil direset.`);
+            } else if (tombol.dataset.aksiMurid === 'hapus') {
+              if (!confirm(`Hapus murid ${nama} beserta seluruh riwayat belajarnya? Tindakan ini tidak bisa dibatalkan.`)) return;
+              await panggilApi(`/api/admin/siswa?siswaId=${encodeURIComponent(siswaId)}`, 'DELETE');
+              muatUlangSetelah(`Murid ${nama} berhasil dihapus.`);
+            }
+          } catch (err) {
+            tampilkanPesan(err instanceof Error ? err.message : 'Permintaan gagal.', false);
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

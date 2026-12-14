@@ -188,6 +188,7 @@ describe('Pak Alvi multi-provider fallback', () => {
 
     const result = await askPakAlvi('Apa itu diafragma?', [], {
       timeoutMs: 40,
+      localTimeoutMs: 40,
       env: {
         ninerouterBaseUrl: 'https://router.example.test/v1',
         ninerouterApiKey: 'test-ninerouter-key',

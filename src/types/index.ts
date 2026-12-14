@@ -113,9 +113,10 @@ export interface ProyekAkhirPayload {
 export interface UserSession {
   uid: string;
   nama: string;
-  role: 'siswa' | 'guru';
+  role: 'siswa' | 'guru' | 'admin';
   siswaId?: string;
   guruId?: string;
+  adminId?: string;
   kelasId?: string;
   kelasIds?: string[];
   sekolah?: string;
