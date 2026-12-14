@@ -52,12 +52,19 @@ export interface ProviderCallContext {
 export interface AskPakAlviOptions {
   env?: ProviderEnv;
   timeoutMs?: number;
+  localTimeoutMs?: number;
   fetchImpl?: typeof fetch;
   logger?: TutorLogger;
   geminiCaller?: (ctx: ProviderCallContext) => Promise<string>;
 }
 
 export const PROVIDER_TIMEOUT_MS = 12_000;
+
+// Pak Alvi lokal (Colab T4) memproses request satu per satu; antrean satu
+// kelas bisa mencapai ±45 detik (uji beban 30 paralel, 14 Des 2026).
+// Timeout panjang hanya untuk provider lokal — fallback tetap 12 detik
+// supaya tidak ikut menunggu lama saat server lokal mati.
+export const LOCAL_PROVIDER_TIMEOUT_MS = 60_000;
 
 export const PROVIDER_MODELS = {
   gemini: 'gemini-2.5-flash',
@@ -355,6 +362,7 @@ export async function askPakAlvi(
 ): Promise<AiTutorResult> {
   const env = resolveProviderEnv(options.env);
   const timeoutMs = options.timeoutMs ?? PROVIDER_TIMEOUT_MS;
+  const localTimeoutMs = options.localTimeoutMs ?? LOCAL_PROVIDER_TIMEOUT_MS;
   const fetchImpl = options.fetchImpl ?? fetch;
   const logger: TutorLogger = options.logger ?? {
     info: (msg) => console.info(msg),
@@ -380,12 +388,12 @@ export async function askPakAlvi(
               pesan,
               riwayat,
               signal,
-              timeoutMs,
+              timeoutMs: localTimeoutMs,
               fetchImpl,
             },
             { explicitStreamFalse: true }
           ),
-        timeoutMs,
+        localTimeoutMs,
         '9router'
       );
 
