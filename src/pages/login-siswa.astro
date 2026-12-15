@@ -20,7 +20,7 @@ import LoginSiswaFormIsland from '@/components/islands/LoginSiswaFormIsland';
       <div class="max-w-6xl mx-auto px-5 sm:px-8 py-3 flex items-center justify-between gap-3">
         <a href="/" class="flex items-center gap-2.5 shrink-0" aria-label="PulmoEdu — Beranda">
           <img src="/icon.svg" alt="" class="w-9 h-9 rounded-xl" />
-          <span class="font-bold font-display text-plm-text text-lg">Pulmo<span class="text-plm-accent">Edu</span></span>
+          <span class="font-bold font-display text-plm-text text-lg">Pulmo<span class="text-[rgb(var(--plm-accent-strong))]">Edu</span></span>
         </a>
         <a href="/" class="btn-pill btn-outline btn-sm">← Kembali ke Beranda</a>
       </div>
@@ -29,11 +29,11 @@ import LoginSiswaFormIsland from '@/components/islands/LoginSiswaFormIsland';
     <main class="flex-1 w-full max-w-6xl mx-auto px-5 sm:px-8 py-10 sm:py-14 grid items-center gap-12 lg:grid-cols-2">
       <!-- Maskot dalam lingkaran pastel + gelembung ucapan -->
       <div class="relative mx-auto w-full max-w-md lg:max-w-none">
-        <div class="relative mx-auto flex aspect-square w-[min(78vw,340px)] sm:w-[min(60vw,420px)] items-end justify-center rounded-full bg-plm-accent-muted/25">
+        <div class="relative mx-auto flex aspect-square w-[min(46vw,180px)] sm:w-[min(60vw,420px)] items-end justify-center rounded-full bg-plm-accent-muted/25">
           <div class="absolute inset-6 rounded-full bg-plm-warning/20" aria-hidden="true"></div>
           <picture class="contents"><source media="(prefers-reduced-motion: reduce)" srcset="/mascot/pak-alvi-thinking.png" /><img src="/mascot/pak-alvi-thinking.webp" alt="Pak Alvi, maskot paru-paru PulmoEdu berkacamata dan berjas, sedang berpikir lalu menemukan ide" width="394" height="406" loading="eager" fetchpriority="high" class="relative w-[min(80%,320px)] sm:w-[min(80%,360px)] h-auto" /></picture>
         </div>
-        <div class="speech-bubble">
+        <div class="speech-bubble hidden sm:block">
           <p class="text-sm font-semibold text-plm-text">Hmm… kode kelasmu apa ya? 🤔 Yuk masuk, kita belajar bareng!</p>
         </div>
       </div>
@@ -41,8 +41,8 @@ import LoginSiswaFormIsland from '@/components/islands/LoginSiswaFormIsland';
       <!-- Kartu form -->
       <div class="w-full max-w-md mx-auto lg:mx-0 lg:justify-self-end">
         <LoginSiswaFormIsland client:load />
-        <p class="text-sm text-plm-text-muted mt-6 text-center">
-          Apakah kamu seorang Guru? <a href="/login-guru" class="login-link text-plm-accent font-bold hover:underline">Masuk sebagai Guru</a>
+        <p class="text-sm text-plm-text-muted mt-4 text-center">
+          <a href="/login-guru" class="login-link text-[rgb(var(--plm-accent-strong))] font-bold hover:underline inline-flex items-center min-h-[44px] px-2">Masuk sebagai Guru</a>
         </p>
       </div>
     </main>
@@ -55,7 +55,7 @@ import LoginSiswaFormIsland from '@/components/islands/LoginSiswaFormIsland';
   .btn-pill { display:inline-flex; align-items:center; justify-content:center; gap:.5rem; border-radius:9999px; font-weight:600; line-height:1.2; padding:.8rem 1.6rem; min-height:48px; transition:transform 150ms cubic-bezier(.2,0,0,1), background-color 150ms; }
   .btn-pill:hover { transform:translateY(-2px); }
   .btn-pill:focus-visible, .login-link:focus-visible { outline:3px solid rgb(var(--plm-accent) / .55); outline-offset:2px; }
-  .btn-outline { background:rgb(var(--plm-surface)); color:rgb(var(--plm-accent)); border:1.5px solid rgb(var(--plm-accent) / .45); }
+  .btn-outline { background:rgb(var(--plm-surface)); color:rgb(var(--plm-accent-strong)); border:1.5px solid rgb(var(--plm-accent) / .45); }
   .btn-outline:hover { background:rgb(var(--plm-accent) / .08); }
   .btn-sm { padding:.55rem 1.15rem; min-height:44px; font-size:.875rem; }
   .speech-bubble { position:absolute; left:50%; bottom:-1.1rem; transform:translateX(-50%); width:max-content; max-width:94%; background:rgb(var(--plm-surface)); border:1px solid rgb(var(--plm-accent-muted) / .35); border-radius:20px; padding:.75rem 1.1rem; text-align:center; box-shadow:0 8px 24px -8px rgba(37,24,24,.14); }
