@@ -1,7 +1,4 @@
 ---
-import { Image } from 'astro:assets';
-import logoImage from '@/assets/Logo.png';
-import Badge from '@/components/ui/Badge.astro';
 import AksesibilitasToolbarIsland from '@/components/islands/AksesibilitasToolbarIsland';
 import PWAInstallButtonIsland from '@/components/islands/PWAInstallButtonIsland';
 
@@ -18,58 +15,90 @@ const {
   xpTotal = 150,
   transparent = false,
 } = Astro.props;
+
+const focusRing =
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plm-accent';
 ---
 
 <header
   class:list={[
-    'sticky top-0 z-40 w-full transition-colors duration-200 backdrop-blur-md border-b',
+    'sticky top-0 z-40 w-full transition-colors duration-200 border-b',
     transparent
       ? 'bg-transparent border-transparent'
-      : 'bg-plm-surface/90 border-plm-accent-muted/20 shadow-sm',
+      : 'bg-plm-surface border-plm-accent-muted/25',
   ]}
 >
-  <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+  <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2 min-h-16 flex items-center gap-2">
     <!-- Brand Logo -->
-    <a href="/dashboard" class="flex items-center gap-2 group shrink-0">
-      <Image
-        src={logoImage}
-        alt="Pulmo Edu Logo"
-        class="w-9 h-9 object-contain transition-transform group-hover:scale-105"
-        width={72}
-        height={72}
-        loading="eager"
+    <a
+      href="/dashboard"
+      aria-label="PulmoEdu — Dashboard Siswa"
+      class:list={['flex items-center gap-2 group shrink-0 min-h-[44px] rounded-full', focusRing]}
+    >
+      <img
+        src="/icon.svg"
+        alt=""
+        width="36"
+        height="36"
+        class="w-9 h-9 rounded-xl transition-transform group-hover:scale-105"
       />
-      <span class="font-display font-bold text-lg sm:text-xl text-plm-text tracking-tight">
+      <span class="hidden min-[420px]:inline font-display font-bold text-lg sm:text-xl text-plm-text tracking-tight">
         Pulmo<span class="text-plm-accent">Edu</span>
       </span>
     </a>
 
-    <!-- User Header Status & Pengaturan Tampilan Ramah Anak -->
-    <div class="flex items-center gap-2 sm:gap-3">
-      <PWAInstallButtonIsland client:load compact />
-      <AksesibilitasToolbarIsland client:load siswaId={siswaId} />
+    <!-- Aksi kanan: AI Tutor, XP, profil, PWA, aksesibilitas, keluar.
+         Di layar kecil cluster ini membungkus rapi ke baris berikutnya
+         (bukan overflow) dan nama siswa disembunyikan seperti sebelumnya. -->
+    <div class="ml-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+      <a
+        href="/tutor"
+        class:list={[
+          'inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 sm:px-5 rounded-full bg-plm-accent text-white text-xs sm:text-sm font-bold hover:bg-plm-accent/90 transition shrink-0',
+          focusRing,
+        ]}
+      >
+        <span aria-hidden="true">🤖</span>
+        <span>AI Tutor</span>
+      </a>
 
-      <!-- XP Badge -->
-      <Badge variant="warning" class="shadow-sm shrink-0">
-        <span class="text-sm">⚡</span>
-        <span class="font-mono text-xs">{xpTotal} XP</span>
-      </Badge>
+      <!-- Chip XP -->
+      <span
+        class="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-full bg-plm-warning/25 border border-plm-warning/60 text-plm-text shrink-0"
+        aria-label={`Total ${xpTotal} XP`}
+      >
+        <span aria-hidden="true" class="text-sm leading-none">⭐</span>
+        <span class="font-mono text-xs sm:text-sm font-bold">{xpTotal} XP</span>
+      </span>
 
       <!-- Profile Avatar & Name -->
-      <a href="/profil" class="flex items-center gap-2 hover:opacity-90 transition p-1 rounded-full shrink-0">
-        <div class="w-8 h-8 rounded-full bg-plm-accent text-white flex items-center justify-center font-bold text-xs shadow-sm">
+      <a
+        href="/profil"
+        aria-label={`Profil ${siswaNama}`}
+        class:list={[
+          'flex items-center gap-2 hover:opacity-90 transition min-h-[44px] min-w-[44px] justify-center px-1 rounded-full shrink-0',
+          focusRing,
+        ]}
+      >
+        <span class="w-9 h-9 rounded-full bg-plm-accent text-white flex items-center justify-center font-bold text-sm shrink-0" aria-hidden="true">
           {siswaNama.charAt(0)}
-        </div>
+        </span>
         <span class="hidden lg:inline-block text-xs font-semibold text-plm-text">
           {siswaNama}
         </span>
       </a>
 
+      <PWAInstallButtonIsland client:load compact />
+      <AksesibilitasToolbarIsland client:load siswaId={siswaId} />
+
       <!-- Tombol Keluar -->
       <button
         id="btn-logout-siswa"
         type="button"
-        class="text-xs font-semibold text-plm-text-muted hover:text-plm-error transition px-2 py-1.5 rounded-lg border border-plm-accent-muted/25 hover:border-plm-error/40 cursor-pointer shrink-0"
+        class:list={[
+          'inline-flex items-center justify-center min-h-[44px] px-4 rounded-full text-xs sm:text-sm font-bold text-plm-text bg-plm-surface border border-plm-accent-muted/50 hover:border-plm-error/60 hover:text-plm-error transition cursor-pointer shrink-0',
+          focusRing,
+        ]}
       >
         Keluar
       </button>
