@@ -1,7 +1,5 @@
 ---
 import '@/styles/global.css';
-import { Image } from 'astro:assets';
-import logoImage from '@/assets/Logo.png';
 import LoginSiswaFormIsland from '@/components/islands/LoginSiswaFormIsland';
 ---
 
@@ -16,19 +14,52 @@ import LoginSiswaFormIsland from '@/components/islands/LoginSiswaFormIsland';
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Masuk Siswa — Pulmo Edu</title>
   </head>
-  <body class="bg-plm-bg text-plm-text min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
-    <!-- Header Logo -->
-    <a href="/" class="flex items-center gap-3 mb-6 group">
-      <Image src={logoImage} alt="Pulmo Edu Logo" class="w-10 h-10 object-contain group-hover:scale-105 transition" width={80} height={80} />
-      <span class="font-display font-bold text-2xl text-plm-text">Pulmo<span class="text-plm-accent">Edu</span></span>
-    </a>
+  <body class="bg-plm-bg text-plm-text min-h-screen flex flex-col antialiased">
+    <!-- Header ramping ala Stitch -->
+    <header class="bg-plm-surface border-b border-plm-accent-muted/25">
+      <div class="max-w-6xl mx-auto px-5 sm:px-8 py-3 flex items-center justify-between gap-3">
+        <a href="/" class="flex items-center gap-2.5 shrink-0" aria-label="PulmoEdu — Beranda">
+          <img src="/icon.svg" alt="" class="w-9 h-9 rounded-xl" />
+          <span class="font-bold font-display text-plm-text text-lg">Pulmo<span class="text-plm-accent">Edu</span></span>
+        </a>
+        <a href="/" class="btn-pill btn-outline btn-sm">← Kembali ke Beranda</a>
+      </div>
+    </header>
 
-    <!-- React Island Form -->
-    <LoginSiswaFormIsland client:load />
+    <main class="flex-1 w-full max-w-6xl mx-auto px-5 sm:px-8 py-10 sm:py-14 grid items-center gap-12 lg:grid-cols-2">
+      <!-- Maskot dalam lingkaran pastel + gelembung ucapan -->
+      <div class="relative mx-auto w-full max-w-md lg:max-w-none">
+        <div class="relative mx-auto flex aspect-square w-[min(78vw,340px)] sm:w-[min(60vw,420px)] items-end justify-center rounded-full bg-plm-accent-muted/25">
+          <div class="absolute inset-6 rounded-full bg-plm-warning/20" aria-hidden="true"></div>
+          <picture class="contents"><source media="(prefers-reduced-motion: reduce)" srcset="/mascot/pak-alvi-wave.png" /><img src="/mascot/pak-alvi-wave.webp" alt="Pak Alvi, maskot paru-paru PulmoEdu berjubah merah, mengacungkan jempol menyambutmu" width="311" height="381" loading="eager" fetchpriority="high" class="relative w-[min(72%,300px)] sm:w-[min(72%,340px)] h-auto" /></picture>
+        </div>
+        <div class="speech-bubble">
+          <p class="text-sm font-semibold text-plm-text">Hai! Aku Pak Alvi 👋 Siap belajar hari ini?</p>
+        </div>
+      </div>
 
-    <!-- Role Switcher Link -->
-    <p class="text-xs text-plm-text-muted mt-6 text-center">
-      Apakah kamu seorang Guru? <a href="/login-guru" class="text-plm-accent font-bold hover:underline">Masuk sebagai Guru</a>
-    </p>
+      <!-- Kartu form -->
+      <div class="w-full max-w-md mx-auto lg:mx-0 lg:justify-self-end">
+        <LoginSiswaFormIsland client:load />
+        <p class="text-sm text-plm-text-muted mt-6 text-center">
+          Apakah kamu seorang Guru? <a href="/login-guru" class="login-link text-plm-accent font-bold hover:underline">Masuk sebagai Guru</a>
+        </p>
+      </div>
+    </main>
+
+    <footer class="py-6 text-center">
+      <p class="text-xs text-plm-text-muted">© 2026 <strong class="text-plm-text">PulmoEdu</strong> — Edukasi Sistem Pernapasan untuk SD Kelas 5–6</p>
+    </footer>
+
+<style>
+  .btn-pill { display:inline-flex; align-items:center; justify-content:center; gap:.5rem; border-radius:9999px; font-weight:600; line-height:1.2; padding:.8rem 1.6rem; min-height:48px; transition:transform 150ms cubic-bezier(.2,0,0,1), background-color 150ms; }
+  .btn-pill:hover { transform:translateY(-2px); }
+  .btn-pill:focus-visible, .login-link:focus-visible { outline:3px solid rgb(var(--plm-accent) / .55); outline-offset:2px; }
+  .btn-outline { background:rgb(var(--plm-surface)); color:rgb(var(--plm-accent)); border:1.5px solid rgb(var(--plm-accent) / .45); }
+  .btn-outline:hover { background:rgb(var(--plm-accent) / .08); }
+  .btn-sm { padding:.55rem 1.15rem; min-height:44px; font-size:.875rem; }
+  .speech-bubble { position:absolute; left:50%; bottom:-1.1rem; transform:translateX(-50%); width:max-content; max-width:94%; background:rgb(var(--plm-surface)); border:1px solid rgb(var(--plm-accent-muted) / .35); border-radius:20px; padding:.75rem 1.1rem; text-align:center; box-shadow:0 8px 24px -8px rgba(37,24,24,.14); }
+  @media (prefers-reduced-motion: reduce) { .btn-pill { transition:none; } .btn-pill:hover { transform:none; } }
+</style>
   </body>
 </html>
