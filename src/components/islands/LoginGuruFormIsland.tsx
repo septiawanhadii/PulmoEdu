@@ -47,9 +47,9 @@ export default function LoginGuruFormIsland() {
   };
 
   return (
-    <div className="w-full max-w-md bg-plm-surface p-8 rounded-2xl shadow-xl border border-plm-accent-muted/20">
+    <div className="w-full bg-plm-surface p-6 sm:p-8 rounded-[28px] border border-plm-accent-muted/35">
       <div className="text-center mb-6">
-        <span className="text-4xl mb-2 block">🧑‍🏫</span>
+        <span className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-plm-accent-muted/25 text-3xl" aria-hidden="true">🧑‍🏫</span>
         <h1 className="text-2xl font-bold font-display text-plm-text">Masuk sebagai Guru</h1>
         <p className="text-sm text-plm-text-muted mt-1 font-sans">
           Portal Pengajar untuk memantau progres belajar &amp; mengelola kelas
@@ -59,9 +59,9 @@ export default function LoginGuruFormIsland() {
       {errorMsg && (
         <div
           role="alert"
-          className="mb-4 p-3 rounded-xl bg-plm-error/15 text-plm-error text-xs font-semibold flex items-center gap-2 leading-relaxed"
+          className="mb-4 p-3 rounded-2xl bg-plm-error/15 text-plm-error text-xs font-semibold flex items-center gap-2 leading-relaxed"
         >
-          <span className="shrink-0 text-sm">⚠️</span>
+          <span className="shrink-0 text-sm" aria-hidden="true">⚠️</span>
           <span>{errorMsg}</span>
         </div>
       )}
@@ -70,7 +70,7 @@ export default function LoginGuruFormIsland() {
         <div>
           <label
             htmlFor="kodeAksesGuru"
-            className="block text-xs font-bold text-plm-text uppercase mb-1.5 tracking-wide"
+            className="block text-xs font-bold text-plm-text uppercase mb-2 tracking-[0.14em]"
           >
             Kode Akses Guru
           </label>
@@ -86,18 +86,18 @@ export default function LoginGuruFormIsland() {
                 if (errorMsg) setErrorMsg('');
               }}
               placeholder="Masukkan kode akses guru..."
-              className="w-full px-4 py-3 pr-20 rounded-xl border border-plm-accent-muted/30 text-sm text-plm-text focus:outline-none focus:ring-2 focus:ring-plm-accent/40 bg-plm-bg"
+              className="w-full px-5 py-3.5 pr-24 rounded-full border border-plm-accent-muted/40 text-sm text-plm-text placeholder:text-plm-text-muted/60 focus:outline-none focus:ring-2 focus:ring-plm-accent/50 bg-plm-bg min-h-[52px]"
               required
             />
             <button
               type="button"
               onClick={() => setShowCode((prev) => !prev)}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-semibold text-plm-text-muted hover:text-plm-accent px-2.5 py-1.5 rounded-lg transition"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-semibold text-plm-accent hover:bg-plm-accent/10 px-3 py-2 rounded-full transition min-h-[44px] focus:outline-none focus:ring-2 focus:ring-plm-accent/60"
             >
               {showCode ? 'Sembunyikan' : 'Lihat'}
             </button>
           </div>
-          <p className="text-[11px] text-plm-text-muted mt-2 leading-relaxed">
+          <p className="text-[11px] text-plm-text-muted mt-2.5 leading-relaxed">
             Masukkan kode akses guru yang terdaftar di server untuk membuka Portal Guru.
           </p>
         </div>
@@ -105,9 +105,9 @@ export default function LoginGuruFormIsland() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-plm-accent text-white font-semibold py-3.5 px-6 rounded-xl hover:bg-plm-accent-muted transition shadow-md active:scale-[0.98] disabled:opacity-50 min-h-[44px]"
+          className="w-full bg-plm-accent text-white font-semibold py-3.5 px-6 rounded-full hover:bg-plm-accent/90 hover:-translate-y-0.5 transition shadow-md active:scale-[0.98] disabled:opacity-50 min-h-[52px] focus:outline-none focus:ring-2 focus:ring-plm-accent/60 focus:ring-offset-2"
         >
-          {loading ? 'Memverifikasi...' : 'Masuk sebagai Guru ➔'}
+          {loading ? 'Memverifikasi...' : 'Masuk sebagai Guru →'}
         </button>
       </form>
     </div>

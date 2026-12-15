@@ -109,10 +109,10 @@ export default function LoginSiswaFormIsland() {
   };
 
   return (
-    <div className="w-full max-w-md bg-plm-surface p-8 rounded-2xl shadow-xl border border-plm-accent-muted/20">
+    <div className="w-full bg-plm-surface p-6 sm:p-8 rounded-[28px] border border-plm-accent-muted/35">
       {/* Header */}
       <div className="text-center mb-6">
-        <span className="text-3xl mb-2 block">🎓</span>
+        <span className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-plm-accent-muted/25 text-3xl" aria-hidden="true">🎓</span>
         <h2 className="text-2xl font-bold font-display text-plm-text">Masuk Siswa</h2>
         <p className="text-sm text-plm-text-muted mt-1">
           {step === 1 ? 'Masukkan Kode Kelas dari Gurumu' : `Masuk ke ${namaKelas}`}
@@ -121,24 +121,26 @@ export default function LoginSiswaFormIsland() {
 
       {/* Error Alert */}
       {errorMsg && (
-        <div className="mb-4 p-3 rounded-xl bg-plm-error/15 text-plm-error text-xs font-semibold flex items-center gap-2">
-          <span>⚠️</span> {errorMsg}
+        <div role="alert" className="mb-4 p-3 rounded-2xl bg-plm-error/15 text-plm-error text-xs font-semibold flex items-center gap-2">
+          <span aria-hidden="true">⚠️</span> {errorMsg}
         </div>
       )}
 
-      {/* Step Indicator */}
-      <div className="flex items-center gap-2 mb-6">
+      {/* Step Indicator ala Stitch: lingkaran nomor + garis putus-putus */}
+      <div className="flex items-start justify-center mb-7" aria-label={`Langkah ${step} dari 2`}>
         {[1, 2].map((s) => (
-          <div key={s} className="flex-1 flex items-center gap-2">
-            <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition ${
-              step >= s ? 'bg-plm-accent text-white' : 'bg-plm-bg border border-plm-accent-muted/30 text-plm-text-muted'
-            }`}>
-              {s}
+          <div key={s} className="flex items-start">
+            <div className="flex w-24 flex-col items-center gap-1.5 text-center">
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold shrink-0 transition ${
+                step >= s ? 'bg-plm-accent text-white' : 'bg-plm-bg border border-plm-accent-muted/40 text-plm-text-muted'
+              }`} aria-current={step === s ? 'step' : undefined}>
+                {step > s ? '✓' : s}
+              </div>
+              <span className={`text-[11px] font-semibold ${step >= s ? 'text-plm-text' : 'text-plm-text-muted'}`}>
+                {s === 1 ? 'Kode Kelas' : 'Kode Siswa'}
+              </span>
             </div>
-            <span className={`text-[11px] font-semibold ${step >= s ? 'text-plm-text' : 'text-plm-text-muted'}`}>
-              {s === 1 ? 'Kode Kelas' : 'Kode Siswa'}
-            </span>
-            {s < 2 && <div className={`flex-1 h-0.5 rounded-full ${step > s ? 'bg-plm-accent' : 'bg-plm-accent-muted/20'}`} />}
+            {s < 2 && <div aria-hidden="true" className={`mt-5 w-10 sm:w-16 border-t-[3px] border-dashed rounded-full ${step > s ? 'border-plm-accent' : 'border-plm-accent-muted/40'}`} />}
           </div>
         ))}
       </div>
@@ -147,7 +149,7 @@ export default function LoginSiswaFormIsland() {
       {step === 1 && (
         <form onSubmit={handleCekKodeKelas} className="space-y-4">
           <div>
-            <label htmlFor="kodeKelas" className="block text-xs font-bold text-plm-text uppercase mb-2 tracking-wide">
+            <label htmlFor="kodeKelas" className="block text-xs font-bold text-plm-text uppercase mb-2 tracking-[0.14em] text-center">
               Kode Kelas
             </label>
             <input
@@ -157,20 +159,21 @@ export default function LoginSiswaFormIsland() {
               value={kodeKelas}
               onChange={(e) => setKodeKelas(e.target.value.toUpperCase())}
               placeholder="Contoh: KLS123"
-              className="w-full px-4 py-3.5 rounded-xl border border-plm-accent-muted/30 font-mono text-center text-xl font-bold uppercase tracking-widest text-plm-text focus:outline-none focus:ring-2 focus:ring-plm-accent/40 bg-plm-bg"
+              className="w-full px-5 py-4 rounded-full border border-plm-accent-muted/40 font-mono text-center text-xl font-bold uppercase tracking-widest text-plm-text placeholder:text-plm-text-muted/60 focus:outline-none focus:ring-2 focus:ring-plm-accent/50 bg-plm-bg min-h-[56px]"
               required
             />
-            <p className="text-[11px] text-plm-text-muted mt-2 text-center">
-              *Demo: gunakan kode <code className="bg-plm-bg px-1.5 py-0.5 rounded font-bold text-plm-accent">KLS123</code>
+            <p className="text-[11px] text-plm-text-muted mt-3 text-center">
+              Demo: gunakan kode{' '}
+              <code className="inline-block bg-plm-accent-muted/30 px-2.5 py-1 rounded-full font-mono font-bold text-plm-accent">KLS123</code>
             </p>
           </div>
 
           <button
             type="submit"
             disabled={loading || kodeKelas.trim().length < 4}
-            className="w-full bg-plm-accent text-white font-semibold py-3.5 px-6 rounded-xl hover:bg-plm-accent-muted transition shadow-md disabled:opacity-50 disabled:pointer-events-none min-h-[44px]"
+            className="w-full bg-plm-accent text-white font-semibold py-3.5 px-6 rounded-full hover:bg-plm-accent/90 hover:-translate-y-0.5 transition shadow-md disabled:opacity-50 disabled:pointer-events-none min-h-[52px] focus:outline-none focus:ring-2 focus:ring-plm-accent/60 focus:ring-offset-2"
           >
-            {loading ? '🔄 Memeriksa...' : 'Lanjut ➔'}
+            {loading ? '🔄 Memeriksa...' : 'Lanjut →'}
           </button>
         </form>
       )}
@@ -178,13 +181,13 @@ export default function LoginSiswaFormIsland() {
       {/* STEP 2: Kode Akses Siswa */}
       {step === 2 && (
         <form onSubmit={handleLoginSiswa} className="space-y-4">
-          <div className="bg-plm-accent/10 border border-plm-accent/20 rounded-xl px-4 py-3 text-center">
-            <span className="text-[11px] font-semibold text-plm-text-muted block">Kelas ditemukan:</span>
+          <div className="bg-plm-accent/10 border border-plm-accent/25 rounded-full px-4 py-2.5 text-center">
+            <span className="text-[11px] font-semibold text-plm-text-muted">Kelas ditemukan: </span>
             <span className="text-sm font-bold text-plm-accent">{namaKelas}</span>
           </div>
 
           <div>
-            <label htmlFor="kodeAkses" className="block text-xs font-bold text-plm-text uppercase mb-2 tracking-wide">
+            <label htmlFor="kodeAkses" className="block text-xs font-bold text-plm-text uppercase mb-2 tracking-[0.14em] text-center">
               Kode Siswa
             </label>
             <input
@@ -195,12 +198,16 @@ export default function LoginSiswaFormIsland() {
               onChange={(e) => { setKodeAkses(e.target.value.toUpperCase()); setErrorMsg(''); }}
               placeholder="Dari gurumu, contoh: A1B2"
               autoFocus
-              className="w-full px-4 py-3.5 rounded-xl border border-plm-accent-muted/30 font-mono text-center text-2xl font-bold uppercase tracking-[0.3em] text-plm-text focus:outline-none focus:ring-2 focus:ring-plm-accent/40 bg-plm-bg"
+              className="w-full px-5 py-4 rounded-full border border-plm-accent-muted/40 font-mono text-center text-2xl font-bold uppercase tracking-[0.3em] text-plm-text placeholder:text-base placeholder:tracking-normal placeholder:text-plm-text-muted/60 focus:outline-none focus:ring-2 focus:ring-plm-accent/50 bg-plm-bg min-h-[56px]"
               required
             />
-            <p className="text-[11px] text-plm-text-muted mt-2 text-center leading-snug">
+            <p className="text-[11px] text-plm-text-muted mt-3 text-center leading-relaxed">
               Kode siswa diberikan oleh gurumu saat pendaftaran.<br />
-              *Demo: <code className="bg-plm-bg px-1.5 py-0.5 rounded font-bold text-plm-accent">A1B2</code> untuk Adit, <code className="bg-plm-bg px-1.5 py-0.5 rounded font-bold text-plm-accent">C3D4</code> untuk Budi
+              Demo:{' '}
+              <code className="inline-block bg-plm-accent-muted/30 px-2.5 py-1 rounded-full font-mono font-bold text-plm-accent">A1B2</code>{' '}
+              untuk Adit,{' '}
+              <code className="inline-block bg-plm-accent-muted/30 px-2.5 py-1 rounded-full font-mono font-bold text-plm-accent">C3D4</code>{' '}
+              untuk Budi
             </p>
           </div>
 
@@ -208,14 +215,14 @@ export default function LoginSiswaFormIsland() {
             <button
               type="button"
               onClick={() => { setStep(1); setErrorMsg(''); setKodeAkses(''); }}
-              className="px-4 py-3.5 rounded-xl border border-plm-accent-muted/30 text-xs font-semibold text-plm-text-muted hover:bg-plm-bg min-h-[44px] transition"
+              className="px-4 py-3.5 rounded-full border-[1.5px] border-plm-accent/45 bg-plm-surface text-xs font-semibold text-plm-accent hover:bg-plm-accent/10 min-h-[52px] transition focus:outline-none focus:ring-2 focus:ring-plm-accent/60 focus:ring-offset-2"
             >
               ← Ganti Kelas
             </button>
             <button
               type="submit"
               disabled={loading || kodeAkses.trim().length < 2}
-              className="flex-1 bg-plm-accent text-white font-semibold py-3.5 px-6 rounded-xl hover:bg-plm-accent-muted transition shadow-md disabled:opacity-50 disabled:pointer-events-none min-h-[44px]"
+              className="flex-1 bg-plm-accent text-white font-semibold py-3.5 px-6 rounded-full hover:bg-plm-accent/90 hover:-translate-y-0.5 transition shadow-md disabled:opacity-50 disabled:pointer-events-none min-h-[52px] focus:outline-none focus:ring-2 focus:ring-plm-accent/60 focus:ring-offset-2"
             >
               {loading ? '🔄 Memuat...' : 'Masuk Sekarang 🚀'}
             </button>
