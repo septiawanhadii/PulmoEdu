@@ -63,17 +63,10 @@ const langkah = [
             <a href="/login-siswa" class="btn-pill btn-primary btn-lg">🚀 Masuk sebagai Siswa</a>
             <a href="/login-guru" class="btn-pill btn-outline btn-lg">🧑‍🏫 Portal Guru</a>
           </div>
-          <p class="text-xs text-plm-text-muted">Minta kode kelas dari gurumu untuk mulai belajar.</p>
+          <p class="text-sm text-plm-text-muted">Minta <strong class="text-plm-text">kode kelas</strong> dari gurumu untuk mulai belajar.</p>
           <div class="flex justify-center lg:justify-start">
             <PWAInstallButtonIsland client:load />
           </div>
-          <ul class="flex flex-wrap justify-center lg:justify-start gap-2 pt-2" aria-label="Fitur utama">
-            {chipFitur.map((f) => (
-              <li class="chip bg-plm-surface border border-plm-accent-muted/30 text-plm-text">
-                <span aria-hidden="true">{f.icon}</span> {f.label}
-              </li>
-            ))}
-          </ul>
         </div>
 
         <div class="relative mx-auto w-full max-w-md lg:max-w-none animate-fadeUp">
@@ -96,6 +89,17 @@ const langkah = [
         </div>
       </section>
 
+      <!-- Strip fitur: jembatan hero ke alur belajar -->
+      <section class="max-w-6xl mx-auto px-5 sm:px-8 pb-4">
+        <ul class="flex flex-wrap justify-center gap-2" aria-label="Fitur utama">
+          {chipFitur.map((f) => (
+            <li class="chip bg-plm-surface border border-plm-accent-muted/30 text-plm-text">
+              <span aria-hidden="true">{f.icon}</span> {f.label}
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <!-- STEPPER langkah belajar -->
       <section class="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
         <div class="grid lg:grid-cols-[1fr_1.4fr] gap-10 items-center">
@@ -105,12 +109,12 @@ const langkah = [
             <p class="text-plm-text-muted leading-relaxed">Lima langkah sederhana dari masuk kelas sampai meraih lencana — progresmu tercatat otomatis di setiap modul.</p>
             <picture class="contents"><source media="(prefers-reduced-motion: reduce)" srcset="/mascot/pak-alvi-map.png" /><img src="/mascot/pak-alvi-map.webp" alt="Pak Alvi berlari sambil membaca peta petualangan belajar" width="379" height="384" loading="lazy" decoding="async" class="mx-auto lg:mx-0 w-44 sm:w-52 h-auto" /></picture>
           </div>
-          <ol class="card p-6 sm:p-8 grid grid-cols-2 sm:grid-cols-5 gap-6 text-center relative">
+          <ol class="card p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-5 gap-5 sm:gap-6 sm:text-center relative">
             {langkah.map((item, i) => (
-              <li class="relative space-y-3">
+              <li class="relative flex sm:block items-center gap-4">
                 {i < langkah.length - 1 && <span class="step-line" aria-hidden="true"></span>}
-                <span class:list={['step-dot', i === 0 ? 'bg-plm-accent text-white' : 'bg-plm-accent/10 text-plm-accent']}>{item.step}</span>
-                <span class="block text-xs font-semibold leading-snug">{item.label}</span>
+                <span class:list={['step-dot shrink-0', i === 0 ? 'bg-plm-accent text-white' : 'bg-plm-accent/10 text-plm-accent']}>{item.step}</span>
+                <span class="block text-sm font-semibold leading-snug sm:mt-3">{item.label}</span>
               </li>
             ))}
           </ol>
@@ -119,28 +123,28 @@ const langkah = [
 
       <!-- SHOWCASE 3D -->
       <section class="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20 grid lg:grid-cols-2 gap-12 items-center">
-        <div class="relative order-2 lg:order-1">
-          <div class="card ambient-shadow p-6 sm:p-8 space-y-5">
-            <div class="rounded-[20px] bg-plm-accent/10 border border-dashed border-plm-accent/30 aspect-[4/3] flex flex-col items-center justify-center gap-3 text-center px-6">
+        <div class="space-y-4 text-center lg:text-left">
+          <span class="eyebrow">Modul 1 · Eksplorasi</span>
+          <h2 class="section-title">Eksplorasi organ 3D tanpa ribet</h2>
+          <p class="text-plm-text-muted leading-relaxed">Model paru-paru interaktif di Modul 1 membantumu melihat perjalanan udara napas, dari hidung sampai kantung udara mungil bernama alveolus.</p>
+          <a href="/login-siswa" class="btn-pill btn-primary">Masuk &amp; Mulai Eksplorasi →</a>
+        </div>
+        <div class="relative">
+          <a href="/login-siswa" class="card ambient-shadow p-6 sm:p-8 space-y-5 block" aria-label="Masuk untuk membuka Model Paru-Paru 3D di Modul 1">
+            <div class="rounded-[20px] bg-plm-accent/10 border border-dashed border-plm-accent/30 aspect-[16/10] flex flex-col items-center justify-center gap-3 text-center px-6">
               <span class="text-6xl" aria-hidden="true">🫁</span>
               <p class="font-display font-bold">Model Paru-Paru 3D</p>
               <p class="text-sm text-plm-text-muted max-w-xs">Putar, perbesar, dan kenali hidung, trakea, bronkus, sampai alveolus dari dekat.</p>
             </div>
             <div class="flex flex-wrap gap-2">
-              <span class="chip bg-plm-accent/10 text-plm-accent">↔️ Tarik untuk memutar</span>
-              <span class="chip bg-plm-warning/20 text-plm-text">🔍 Scroll untuk zoom</span>
+              <span class="chip bg-plm-accent/10 text-plm-accent">↔️ Bisa diputar di Modul 1</span>
+              <span class="chip bg-plm-warning/20 text-plm-text">🔍 Bisa diperbesar di dalam aplikasi</span>
             </div>
-          </div>
+          </a>
           <div class="float-chip ambient-shadow -top-4 right-4">
             <span class="icon-squircle bg-plm-error/15" aria-hidden="true">❤️</span>
             <span><strong>Alveolus</strong><small>tempat pertukaran gas</small></span>
           </div>
-        </div>
-        <div class="space-y-4 text-center lg:text-left order-1 lg:order-2">
-          <span class="eyebrow">Eksplorasi 3D</span>
-          <h2 class="section-title">Eksplorasi organ 3D tanpa ribet</h2>
-          <p class="text-plm-text-muted leading-relaxed">Model paru-paru interaktif di Modul 1 membantumu melihat perjalanan udara napas, dari hidung sampai kantung udara mungil bernama alveolus.</p>
-          <a href="/login-siswa" class="btn-pill btn-primary">Mulai Eksplorasi →</a>
         </div>
       </section>
 
@@ -148,10 +152,10 @@ const langkah = [
       <section class="bg-plm-surface border-y border-plm-accent-muted/25">
         <div class="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20 grid lg:grid-cols-2 gap-12 items-center">
           <div class="space-y-4 text-center lg:text-left">
-            <span class="eyebrow">Ukur &amp; Kumpulkan</span>
+            <span class="eyebrow">Praktik · Gamifikasi</span>
             <h2 class="section-title">Ukur napas, buat piktogram, kumpulkan XP</h2>
             <p class="text-plm-text-muted leading-relaxed">Catat laju napasmu saat istirahat dan setelah beraktivitas, ubah jadi piktogram, lalu raih XP, lencana, dan posisi di papan peringkat kelas.</p>
-            <a href="/login-siswa" class="btn-pill btn-primary">Ukur Napasku →</a>
+            <a href="/login-siswa" class="btn-pill btn-primary">Masuk &amp; Ukur Napasku →</a>
           </div>
           <div class="relative">
             <picture class="contents"><source media="(prefers-reduced-motion: reduce)" srcset="/mascot/pak-alvi-treasure.png" /><img src="/mascot/pak-alvi-treasure.webp" alt="Pak Alvi merayakan di samping peti harta karun XP" width="412" height="388" loading="lazy" decoding="async" class="relative z-10 mx-auto w-52 sm:w-60 h-auto -mb-6" /></picture>
@@ -178,8 +182,15 @@ const langkah = [
       </section>
 
       <!-- KUIS contoh -->
-      <section class="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20 grid lg:grid-cols-2 gap-12 items-center">
-        <div class="card p-6 sm:p-8 space-y-5 order-2 lg:order-1">
+      <section class="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-24 grid lg:grid-cols-2 gap-12 items-center">
+        <div class="space-y-4 text-center lg:text-left">
+          <span class="eyebrow">Kuis Interaktif</span>
+          <h2 class="section-title">Salah itu tidak apa-apa</h2>
+          <p class="text-plm-text-muted leading-relaxed">Kuis satu soal per layar dengan umpan balik instan dan penjelasan ramah dari Pak Alvi, supaya kamu paham — bukan sekadar menghafal.</p>
+          <a href="/login-siswa" class="btn-pill btn-primary">Masuk &amp; Coba Kuisnya →</a>
+          <picture class="contents"><source media="(prefers-reduced-motion: reduce)" srcset="/mascot/pak-alvi-reading.png" /><img src="/mascot/pak-alvi-reading.webp" alt="Pak Alvi duduk membaca buku sambil tersenyum" width="373" height="385" loading="lazy" decoding="async" class="mx-auto lg:mx-0 w-44 sm:w-52 h-auto" /></picture>
+        </div>
+        <div class="card p-6 sm:p-8 space-y-5">
           <span class="chip bg-plm-accent/10 text-plm-accent">📝 Contoh Kuis Modul 1</span>
           <p class="font-display font-bold text-lg">Di mana pertukaran oksigen dan karbon dioksida terjadi?</p>
           <div class="space-y-2" id="kuis-contoh">
@@ -189,39 +200,32 @@ const langkah = [
           </div>
           <p id="kuis-feedback" class="text-sm text-plm-text-muted" aria-live="polite">Coba pilih jawabanmu — tidak apa-apa kalau salah!</p>
         </div>
-        <div class="space-y-4 text-center lg:text-left order-1 lg:order-2">
-          <span class="eyebrow">Kuis Interaktif</span>
-          <h2 class="section-title">Salah itu tidak apa-apa</h2>
-          <p class="text-plm-text-muted leading-relaxed">Kuis satu soal per layar dengan umpan balik instan dan penjelasan ramah dari Pak Alvi, supaya kamu paham — bukan sekadar menghafal.</p>
-          <a href="/login-siswa" class="btn-pill btn-primary">Coba Kuisnya →</a>
-          <picture class="contents"><source media="(prefers-reduced-motion: reduce)" srcset="/mascot/pak-alvi-reading.png" /><img src="/mascot/pak-alvi-reading.webp" alt="Pak Alvi duduk membaca buku sambil tersenyum" width="373" height="385" loading="lazy" decoding="async" class="mx-auto lg:mx-0 w-44 sm:w-52 h-auto" /></picture>
-        </div>
       </section>
 
       <!-- PROYEK STEM -->
-      <section class="max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-20 grid lg:grid-cols-2 gap-12 items-center">
+      <section class="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20 grid lg:grid-cols-2 gap-12 items-center">
         <div class="space-y-4 text-center lg:text-left">
-          <span class="eyebrow">Proyek STEM</span>
+          <span class="eyebrow">Proyek Akhir · STEM</span>
           <h2 class="section-title">Proyek STEM virtual dari kelas</h2>
           <p class="text-plm-text-muted leading-relaxed">Rakit model paru-paru dari botol dan balon secara virtual, simulasikan cara diafragma bekerja, lalu tulis refleksimu untuk meraih sertifikat.</p>
-          <a href="/login-siswa" class="btn-pill btn-primary">Rakit Modelku →</a>
+          <a href="/login-siswa" class="btn-pill btn-primary">Masuk &amp; Rakit Modelku →</a>
           <picture class="contents"><source media="(prefers-reduced-motion: reduce)" srcset="/mascot/pak-alvi-axolotl.png" /><img src="/mascot/pak-alvi-axolotl.webp" alt="Pak Alvi penasaran, siap bereksperimen membuat model paru-paru" width="432" height="375" loading="lazy" decoding="async" class="mx-auto lg:mx-0 w-36 sm:w-44 h-auto" /></picture>
         </div>
-        <div class="card p-6 sm:p-8">
-          <div class="rounded-[20px] bg-plm-warning/15 border border-plm-warning/40 aspect-[4/3] flex flex-col items-center justify-center gap-3 text-center px-6">
+        <a href="/login-siswa" class="card p-6 sm:p-8 block" aria-label="Masuk untuk membuka simulasi Model Botol dan Balon di dalam aplikasi">
+          <div class="rounded-[20px] bg-plm-warning/15 border border-plm-warning/40 aspect-[16/10] flex flex-col items-center justify-center gap-3 text-center px-6">
             <span class="text-6xl" aria-hidden="true">🎈</span>
             <p class="font-display font-bold">Model Botol &amp; Balon</p>
             <p class="text-sm text-plm-text-muted max-w-xs">Tarik “diafragma”, balon mengembang — persis seperti paru-parumu saat menarik napas.</p>
-            <span class="chip bg-plm-surface border border-plm-accent-muted/30">🔬 Simulasi interaktif</span>
+            <span class="chip bg-plm-surface border border-plm-accent-muted/30">🔬 Simulasi ada di dalam aplikasi</span>
           </div>
-        </div>
+        </a>
       </section>
 
       <!-- CTA band -->
       <section class="max-w-6xl mx-auto px-5 sm:px-8 pb-20">
         <div class="rounded-[28px] bg-plm-accent text-white text-center px-6 py-14 sm:py-16 space-y-5">
           <h2 class="font-display font-bold text-3xl sm:text-4xl">Siap mulai belajar?</h2>
-          <p class="text-white/85 max-w-xl mx-auto leading-relaxed">Minta kode kelas dari gurumu, lalu masuk dan mulai petualangan belajar sistem pernapasan bersama Pak Alvi!</p>
+          <p class="text-white max-w-xl mx-auto leading-relaxed">Minta kode kelas dari gurumu, lalu masuk dan mulai petualangan belajar sistem pernapasan bersama Pak Alvi!</p>
           <a href="/login-siswa" class="btn-pill btn-cta-light btn-lg">🚀 Masuk Sekarang</a>
         </div>
       </section>
@@ -263,10 +267,10 @@ const langkah = [
             <div class="space-y-3">
               <h3 class="eyebrow footer-eyebrow">Pembelajaran</h3>
               <ul class="space-y-2 text-sm text-plm-bg/80">
-                <li>5 Modul Kurikulum</li>
-                <li>Model Paru-Paru 3D</li>
-                <li>AI Tutor Pak Alvi</li>
-                <li>Proyek STEM Virtual</li>
+                <li><span aria-hidden="true" class="text-plm-accent-muted">•</span> 5 Modul Kurikulum</li>
+                <li><span aria-hidden="true" class="text-plm-accent-muted">•</span> Model Paru-Paru 3D</li>
+                <li><span aria-hidden="true" class="text-plm-accent-muted">•</span> AI Tutor Pak Alvi</li>
+                <li><span aria-hidden="true" class="text-plm-accent-muted">•</span> Proyek STEM Virtual</li>
               </ul>
             </div>
           </div>
@@ -309,12 +313,12 @@ const langkah = [
   .btn-pill:focus-visible, .quiz-option:focus-visible, .footer-link:focus-visible {
     outline: 3px solid rgb(var(--plm-accent) / .55); outline-offset: 2px;
   }
-  .btn-primary { background: rgb(var(--plm-accent)); color: #fff; }
-  .btn-primary:hover { background: rgb(var(--plm-accent) / .88); }
+  .btn-primary { background: #4a7357; color: #fff; }
+  .btn-primary:hover { background: #3f6b4f; }
   .btn-outline { background: rgb(var(--plm-surface)); color: rgb(var(--plm-accent)); border: 1.5px solid rgb(var(--plm-accent) / .45); }
   .btn-outline:hover { background: rgb(var(--plm-accent) / .08); }
   .btn-cta-light { background: #fff; color: rgb(var(--plm-accent)); }
-  .btn-sm { padding: .55rem 1.15rem; min-height: 42px; font-size: .875rem; }
+  .btn-sm { padding: .55rem 1.15rem; min-height: 44px; font-size: .875rem; }
   .btn-lg { padding: 1rem 2rem; font-size: 1rem; }
   .chip {
     display: inline-flex; align-items: center; gap: .45rem;
@@ -323,7 +327,7 @@ const langkah = [
   }
   .eyebrow {
     display: inline-block; font-size: .75rem; font-weight: 700;
-    letter-spacing: .14em; text-transform: uppercase; color: rgb(var(--plm-accent));
+    letter-spacing: .14em; text-transform: uppercase; color: #3f6b4f;
   }
   .section-title { font-family: Poppins, sans-serif; font-weight: 700; font-size: clamp(1.65rem, 1.3rem + 1.4vw, 2.1rem); line-height: 1.25; }
   .card {
@@ -380,7 +384,7 @@ const langkah = [
   .footer-wave-back { fill: rgb(var(--plm-accent-muted) / .55); }
   .footer-wave-front { fill: rgb(var(--plm-text)); }
   .footer-eyebrow { color: rgb(var(--plm-accent-muted)); }
-  .footer-link { color: rgb(var(--plm-bg) / .85); }
+  .footer-link { color: rgb(var(--plm-bg) / .85); display: inline-flex; align-items: center; min-height: 44px; }
   .footer-link:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
   .footer-link:focus-visible { outline-color: rgb(var(--plm-warning)); }
   /* Maskot berjalan mondar-mandir di batas atas footer (di atas gelombang) */
@@ -415,6 +419,7 @@ const langkah = [
     from { opacity: 0; transform: translateY(16px); }
     to { opacity: 1; transform: translateY(0); }
   }
+  @media (max-width: 400px) { .float-chip { display: none; } }
   @media (prefers-reduced-motion: reduce) {
     .animate-fadeUp { animation: none; }
     .btn-pill, .quiz-option { transition: none; }
