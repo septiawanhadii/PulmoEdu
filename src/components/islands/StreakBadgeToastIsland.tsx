@@ -15,16 +15,23 @@ export default function StreakBadgeToastIsland({
   newBadgeName,
 }: Props) {
   const [showToast, setShowToast] = useState<boolean>(!!newBadgeName);
+  const [showStreak, setShowStreak] = useState<boolean>(true);
   const showNewBadge = showToast && !!newBadgeName;
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      {/* Kartu Streak */}
+    <div className={`grid gap-4 mt-6 ${showStreak ? 'sm:grid-cols-2' : 'sm:grid-cols-1'}`}>
+      {/* Kartu Streak (bisa ditutup seperti kartu lencana) */}
+      <AnimatePresence initial={false}>
+      {showStreak && (
       <motion.div
+        key="kartu-streak"
         variants={fadeUp}
         initial="hidden"
         animate="visible"
-        className={cardClass}
+        exit={{ opacity: 0, y: -12, scale: 0.97 }}
+        transition={{ duration: 0.3 }}
+        className={`${cardClass} relative`}
+        role="status"
       >
         <motion.div
           variants={pictogramPop}
@@ -46,7 +53,17 @@ export default function StreakBadgeToastIsland({
             {streakCount > 0 ? 'Streak Aktif ⚡' : 'Mulai streak hari ini ⚡'}
           </span>
         </div>
+        <button
+          type="button"
+          onClick={() => setShowStreak(false)}
+          aria-label="Tutup notifikasi streak"
+          className="absolute top-3 right-3 inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full text-plm-text-muted hover:text-plm-text hover:bg-plm-bg transition cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plm-accent"
+        >
+          <span aria-hidden="true" className="text-base font-bold">✕</span>
+        </button>
       </motion.div>
+      )}
+      </AnimatePresence>
 
       {/* Kartu Lencana: lencana baru (bisa ditutup) atau penyemangat */}
       <AnimatePresence mode="wait" initial={false}>
