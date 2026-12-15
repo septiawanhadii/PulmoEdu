@@ -87,3 +87,7 @@
     font-family: 'Poppins', sans-serif;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
