@@ -227,36 +227,47 @@ const langkah = [
       </section>
     </main>
 
-    <!-- Footer multi-kolom -->
-    <footer class="bg-plm-surface border-t border-plm-accent-muted/25">
-      <div class="max-w-6xl mx-auto px-5 sm:px-8 py-12 grid gap-10 sm:grid-cols-3">
-        <div class="space-y-3">
-          <a href="/" class="flex items-center gap-2.5">
-            <img src="/icon.svg" alt="" class="w-9 h-9 rounded-xl" />
-            <span class="font-bold font-display text-lg">Pulmo<span class="text-plm-accent">Edu</span></span>
-          </a>
-          <p class="text-sm text-plm-text-muted leading-relaxed">Edukasi sistem pernapasan yang seru dan interaktif untuk siswa SD kelas 5–6.</p>
+    <!-- Footer gelombang ala Stitch: wave berlapis mint + navy, maskot kecil, multi-kolom -->
+    <footer class="footer-wave-wrap">
+      <svg class="footer-wave" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path class="footer-wave-back" d="M0,58 C240,108 480,8 720,42 C960,76 1200,108 1440,50 L1440,110 L0,110 Z" />
+        <path class="footer-wave-front" d="M0,84 C260,32 520,104 780,72 C1040,40 1240,86 1440,64 L1440,110 L0,110 Z" />
+      </svg>
+      <div class="bg-plm-text text-plm-bg">
+        <div class="max-w-6xl mx-auto px-5 sm:px-8 pt-4 pb-8 sm:pt-6 sm:pb-12 grid gap-7 sm:gap-10 sm:grid-cols-3">
+          <div class="flex items-start gap-4">
+            <picture class="contents"><source media="(prefers-reduced-motion: reduce)" srcset="/mascot/pak-alvi-wave.png" /><img src="/mascot/pak-alvi-wave.webp" alt="Pak Alvi melambaikan tangan menyapa siswa PulmoEdu" width="311" height="381" loading="lazy" decoding="async" class="w-16 sm:w-20 h-auto flex-none" /></picture>
+            <div class="space-y-2">
+              <a href="/" class="flex items-center gap-2.5">
+                <img src="/icon.svg" alt="" class="w-9 h-9 rounded-xl" />
+                <span class="font-bold font-display text-lg text-white">Pulmo<span class="text-plm-accent-muted">Edu</span></span>
+              </a>
+              <p class="text-sm text-plm-bg/80 leading-relaxed">Edukasi sistem pernapasan yang seru dan interaktif untuk siswa SD kelas 5–6.</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-6 sm:contents">
+            <nav aria-label="Tautan utama" class="space-y-3">
+              <h3 class="eyebrow footer-eyebrow">Jelajahi</h3>
+              <ul class="space-y-2 text-sm">
+                <li><a class="footer-link" href="/">Beranda</a></li>
+                <li><a class="footer-link" href="/login-siswa">Masuk Siswa</a></li>
+                <li><a class="footer-link" href="/login-guru">Portal Guru</a></li>
+              </ul>
+            </nav>
+            <div class="space-y-3">
+              <h3 class="eyebrow footer-eyebrow">Pembelajaran</h3>
+              <ul class="space-y-2 text-sm text-plm-bg/80">
+                <li>5 Modul Kurikulum</li>
+                <li>Model Paru-Paru 3D</li>
+                <li>AI Tutor Pak Alvi</li>
+                <li>Proyek STEM Virtual</li>
+              </ul>
+            </div>
+          </div>
         </div>
-        <nav aria-label="Tautan utama" class="space-y-3">
-          <h3 class="eyebrow">Jelajahi</h3>
-          <ul class="space-y-2 text-sm">
-            <li><a class="footer-link" href="/">Beranda</a></li>
-            <li><a class="footer-link" href="/login-siswa">Masuk Siswa</a></li>
-            <li><a class="footer-link" href="/login-guru">Portal Guru</a></li>
-          </ul>
-        </nav>
-        <div class="space-y-3">
-          <h3 class="eyebrow">Pembelajaran</h3>
-          <ul class="space-y-2 text-sm text-plm-text-muted">
-            <li>5 Modul Kurikulum</li>
-            <li>Model Paru-Paru 3D</li>
-            <li>AI Tutor Pak Alvi</li>
-            <li>Proyek STEM Virtual</li>
-          </ul>
+        <div class="border-t border-white/15 py-4 sm:py-5 px-5 text-center">
+          <p class="text-xs text-plm-bg/75">© 2026 <strong class="text-white">PulmoEdu</strong> — Edukasi Sistem Pernapasan untuk SD Kelas 5–6</p>
         </div>
-      </div>
-      <div class="border-t border-plm-accent-muted/20 py-5 text-center">
-        <p class="text-xs text-plm-text-muted">© 2026 <strong class="text-plm-text">PulmoEdu</strong> — Edukasi Sistem Pernapasan untuk SD Kelas 5–6</p>
       </div>
     </footer>
 
@@ -358,8 +369,14 @@ const langkah = [
   .quiz-option:hover { transform: translateY(-2px); border-color: rgb(var(--plm-accent) / .6); }
   .quiz-benar { background: rgb(var(--plm-accent) / .16); border-color: rgb(var(--plm-accent)); color: rgb(var(--plm-text)); }
   .quiz-salah { background: rgb(var(--plm-error) / .14); border-color: rgb(var(--plm-error)); }
-  .footer-link { color: rgb(var(--plm-text-muted)); }
-  .footer-link:hover { color: rgb(var(--plm-accent)); text-decoration: underline; }
+  .footer-wave { display: block; width: 100%; height: 3.5rem; margin-bottom: -1px; }
+  @media (min-width: 640px) { .footer-wave { height: 5rem; } }
+  .footer-wave-back { fill: rgb(var(--plm-accent-muted) / .55); }
+  .footer-wave-front { fill: rgb(var(--plm-text)); }
+  .footer-eyebrow { color: rgb(var(--plm-accent-muted)); }
+  .footer-link { color: rgb(var(--plm-bg) / .85); }
+  .footer-link:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+  .footer-link:focus-visible { outline-color: rgb(var(--plm-warning)); }
   .animate-fadeUp { animation: fadeUp .5s ease-out forwards; }
   @keyframes fadeUp {
     from { opacity: 0; transform: translateY(16px); }
