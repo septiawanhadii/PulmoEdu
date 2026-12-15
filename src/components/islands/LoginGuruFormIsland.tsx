@@ -49,7 +49,6 @@ export default function LoginGuruFormIsland() {
   return (
     <div className="w-full bg-plm-surface p-6 sm:p-8 rounded-[28px] border border-plm-accent-muted/35">
       <div className="text-center mb-6">
-        <span className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-plm-accent-muted/25 text-3xl" aria-hidden="true">🧑‍🏫</span>
         <h1 className="text-2xl font-bold font-display text-plm-text">Masuk sebagai Guru</h1>
         <p className="text-sm text-plm-text-muted mt-1 font-sans">
           Portal Pengajar untuk memantau progres belajar &amp; mengelola kelas
@@ -59,7 +58,8 @@ export default function LoginGuruFormIsland() {
       {errorMsg && (
         <div
           role="alert"
-          className="mb-4 p-3 rounded-2xl bg-plm-error/15 text-plm-error text-xs font-semibold flex items-center gap-2 leading-relaxed"
+          id="login-guru-error"
+          className="mb-4 p-3 rounded-2xl bg-plm-error/15 text-[rgb(var(--plm-error-strong))] text-xs font-semibold flex items-center gap-2 leading-relaxed"
         >
           <span className="shrink-0 text-sm" aria-hidden="true">⚠️</span>
           <span>{errorMsg}</span>
@@ -85,29 +85,31 @@ export default function LoginGuruFormIsland() {
                 setKodeAksesGuru(e.target.value);
                 if (errorMsg) setErrorMsg('');
               }}
-              placeholder="Masukkan kode akses guru..."
-              className="w-full px-5 py-3.5 pr-24 rounded-full border border-plm-accent-muted/40 text-sm text-plm-text placeholder:text-plm-text-muted/60 focus:outline-none focus:ring-2 focus:ring-plm-accent/50 bg-plm-bg min-h-[52px]"
+              placeholder="Contoh: GURU-XXXXXX"
+              className="w-full px-5 py-3.5 pr-24 rounded-full border border-plm-accent-muted/40 text-sm text-plm-text placeholder:text-plm-text-muted focus:outline-none focus:ring-2 focus:ring-plm-accent/50 bg-plm-bg min-h-[52px]"
               required
+              aria-invalid={errorMsg ? true : undefined}
+              aria-describedby={errorMsg ? 'login-guru-error' : undefined}
             />
             <button
               type="button"
               onClick={() => setShowCode((prev) => !prev)}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-semibold text-plm-accent hover:bg-plm-accent/10 px-3 py-2 rounded-full transition min-h-[44px] focus:outline-none focus:ring-2 focus:ring-plm-accent/60"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-semibold text-[rgb(var(--plm-accent-strong))] hover:bg-plm-accent/10 px-3 py-2 rounded-full transition min-h-[44px] focus:outline-none focus:ring-2 focus:ring-plm-accent/60"
             >
               {showCode ? 'Sembunyikan' : 'Lihat'}
             </button>
           </div>
-          <p className="text-[11px] text-plm-text-muted mt-2.5 leading-relaxed">
-            Masukkan kode akses guru yang terdaftar di server untuk membuka Portal Guru.
+          <p className="text-xs text-plm-text-muted mt-2.5 leading-relaxed">
+            Kode akses diberikan oleh admin sekolah.
           </p>
         </div>
 
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-plm-accent text-white font-semibold py-3.5 px-6 rounded-full hover:bg-plm-accent/90 hover:-translate-y-0.5 transition shadow-md active:scale-[0.98] disabled:opacity-50 min-h-[52px] focus:outline-none focus:ring-2 focus:ring-plm-accent/60 focus:ring-offset-2"
+          className="w-full bg-[rgb(var(--plm-accent-strong))] text-white font-semibold py-3.5 px-6 rounded-full hover:opacity-90 hover:-translate-y-0.5 transition shadow-md active:scale-[0.98] disabled:opacity-50 min-h-[52px] focus:outline-none focus:ring-2 focus:ring-plm-accent/60 focus:ring-offset-2"
         >
-          {loading ? 'Memverifikasi...' : 'Masuk sebagai Guru →'}
+          {loading ? 'Memverifikasi...' : 'Masuk'}
         </button>
       </form>
     </div>
