@@ -10,6 +10,8 @@ export interface Props {
 }
 
 const { modulId, stepMap, quizCompleted = false } = Astro.props;
+const totalLangkah = stepMap.steps.length + 1; // + langkah kuis
+const gridClass = totalLangkah <= 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3';
 ---
 
 <Card variant="surface" class="space-y-4 border-plm-accent-muted/30">
@@ -18,7 +20,7 @@ const { modulId, stepMap, quizCompleted = false } = Astro.props;
       <h2 class="text-base font-bold font-display text-plm-text flex items-center gap-2">
         <span>🗺️</span> Peta Langkah Modul {modulId}
       </h2>
-      <p class="text-xs text-plm-text-muted mt-0.5">
+      <p class="text-sm text-plm-text-muted mt-0.5">
         Ikuti urutan topik belajar. Topik yang sudah selesai selalu bisa dibuka kembali.
       </p>
     </div>
@@ -30,7 +32,7 @@ const { modulId, stepMap, quizCompleted = false } = Astro.props;
   {stepMap.steps.length > 0 && (
     <ol
       aria-label={`Peta langkah Modul ${modulId}`}
-      class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+      class={`grid grid-cols-1 ${gridClass} gap-3`}
     >
       {stepMap.steps.map((step) => {
         const isDone = step.status === 'selesai';
@@ -41,7 +43,7 @@ const { modulId, stepMap, quizCompleted = false } = Astro.props;
               <a
                 href={`/modul/${modulId}/materi/${step.topicId}`}
                 class:list={[
-                  'block h-full rounded-xl border-2 p-3.5 transition space-y-2',
+                  'block h-full rounded-[20px] border-2 p-4 transition space-y-2',
                   isDone
                     ? 'bg-plm-success/10 border-plm-success/40 hover:border-plm-success'
                     : 'bg-plm-accent/10 border-plm-accent shadow-sm hover:bg-plm-accent/15',
@@ -66,7 +68,7 @@ const { modulId, stepMap, quizCompleted = false } = Astro.props;
                   <span class="text-sm font-bold font-display text-plm-text block leading-snug">
                     {step.title}
                   </span>
-                  <span class="text-[11px] font-semibold text-plm-accent mt-1 block">
+                  <span class="text-xs font-semibold text-plm-accent mt-1 block">
                     {isDone ? 'Buka kembali ➔' : 'Pelajari sekarang ➔'}
                   </span>
                 </div>
@@ -74,7 +76,7 @@ const { modulId, stepMap, quizCompleted = false } = Astro.props;
             ) : (
               <div
                 aria-disabled="true"
-                class="h-full rounded-xl border-2 border-dashed border-plm-accent-muted/35 bg-plm-bg/70 p-3.5 space-y-2 opacity-75"
+                class="h-full rounded-[20px] border-2 border-dashed border-plm-accent-muted/35 bg-plm-bg/70 p-3.5 space-y-2 opacity-75"
               >
                 <div class="flex items-center justify-between gap-2">
                   <span class="w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 bg-plm-accent-muted/25 text-plm-text-muted">
@@ -86,7 +88,7 @@ const { modulId, stepMap, quizCompleted = false } = Astro.props;
                   <span class="text-sm font-bold font-display text-plm-text-muted block leading-snug">
                     {step.title}
                   </span>
-                  <span class="text-[11px] text-plm-text-muted mt-1 block">
+                  <span class="text-xs text-plm-text-muted mt-1 block">
                     Selesaikan langkah sebelumnya dulu
                   </span>
                 </div>
@@ -101,7 +103,7 @@ const { modulId, stepMap, quizCompleted = false } = Astro.props;
         <a
           href={`/modul/${modulId}/kuis`}
           class:list={[
-            'block h-full rounded-xl border-2 p-3.5 transition space-y-2',
+            'block h-full rounded-[20px] border-2 p-4 transition space-y-2',
             quizCompleted
               ? 'bg-plm-success/10 border-plm-success/40 hover:border-plm-success'
               : stepMap.allTopicsDone
@@ -128,7 +130,7 @@ const { modulId, stepMap, quizCompleted = false } = Astro.props;
             <span class="text-sm font-bold font-display text-plm-text block leading-snug">
               Kuis Modul {modulId}
             </span>
-            <span class="text-[11px] font-semibold text-plm-accent mt-1 block">
+            <span class="text-xs font-semibold text-plm-accent mt-1 block">
               {quizCompleted ? 'Ulangi / lihat kuis ➔' : 'Kerjakan kuis ➔'}
             </span>
           </div>

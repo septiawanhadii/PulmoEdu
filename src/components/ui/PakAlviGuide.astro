@@ -40,21 +40,20 @@ const tipData = TIPS_BY_MODUL[modulId] || {
 
 <Card
   variant="surface"
-  class="bg-plm-accent/5 border-plm-accent/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+  class="bg-plm-accent/5 border-plm-accent/30 rounded-[28px] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
 >
   <div class="flex items-start gap-3">
     <div
-      class="w-11 h-11 rounded-2xl bg-plm-accent/15 border border-plm-accent/25 flex items-center justify-center text-2xl shrink-0"
+      class="w-16 h-16 rounded-full bg-plm-accent-muted/25 border border-plm-accent-muted/30 flex items-center justify-center text-4xl shrink-0"
       aria-hidden="true"
     >
       🧑‍🏫
     </div>
     <div class="space-y-1">
       <div class="flex items-center gap-2 flex-wrap">
-        <span class="text-sm font-bold font-display text-plm-text">{tipData.judul}</span>
-        <Badge variant="accent">Pak Alvi</Badge>
+        <span class="text-base font-bold font-display text-plm-text">{tipData.judul}</span>
       </div>
-      <p class="text-xs text-plm-text-muted leading-relaxed">
+      <p class="text-sm text-plm-text-muted leading-relaxed">
         {tipData.tip}
         {allTopicsDone && (
           <span class="font-semibold text-plm-success">
@@ -67,7 +66,7 @@ const tipData = TIPS_BY_MODUL[modulId] || {
 
   <a
     href="/tutor"
-    class="inline-flex items-center justify-center gap-1.5 bg-plm-accent hover:bg-plm-accent-muted text-white text-xs font-bold px-4 py-2.5 rounded-xl transition shadow-sm shrink-0 min-h-[42px]"
+    class="inline-flex items-center justify-center gap-1.5 bg-plm-accent hover:bg-plm-accent/90 text-white text-sm font-bold px-6 rounded-full transition shadow-sm shrink-0 min-h-[48px]"
   >
     💬 Tanya Pak Alvi ➔
   </a>
