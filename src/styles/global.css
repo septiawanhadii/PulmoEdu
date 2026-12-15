@@ -14,6 +14,7 @@
     --plm-bg: 243 246 235;
     --plm-surface: 255 255 255;
     --plm-accent: 86 131 102;
+    --plm-accent-strong: 63 107 79;
     --plm-accent-muted: 146 195 165;
     --plm-text: 25 69 94;
     --plm-text-muted: 65 99 119;
@@ -46,6 +47,7 @@
     --plm-bg: 255 255 255;
     --plm-surface: 255 255 255;
     --plm-accent: 10 82 58;
+    --plm-accent-strong: 10 82 58;
     --plm-accent-muted: 15 23 42;
     --plm-text: 0 0 0;
     --plm-text-muted: 23 23 23;
