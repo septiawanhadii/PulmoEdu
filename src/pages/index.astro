@@ -229,10 +229,16 @@ const langkah = [
 
     <!-- Footer gelombang ala Stitch: wave berlapis mint + navy, maskot kecil, multi-kolom -->
     <footer class="footer-wave-wrap">
-      <svg class="footer-wave" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <path class="footer-wave-back" d="M0,58 C240,108 480,8 720,42 C960,76 1200,108 1440,50 L1440,110 L0,110 Z" />
-        <path class="footer-wave-front" d="M0,84 C260,32 520,104 780,72 C1040,40 1240,86 1440,64 L1440,110 L0,110 Z" />
-      </svg>
+      <div class="footer-top">
+        <svg class="footer-wave" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path class="footer-wave-back" d="M0,58 C240,108 480,8 720,42 C960,76 1200,108 1440,50 L1440,110 L0,110 Z" />
+          <path class="footer-wave-front" d="M0,84 C260,32 520,104 780,72 C1040,40 1240,86 1440,64 L1440,110 L0,110 Z" />
+        </svg>
+        <!-- Maskot pembawa peta berjalan mondar-mandir di batas atas footer -->
+        <div class="footer-walker" aria-hidden="true">
+          <picture class="contents"><source media="(prefers-reduced-motion: reduce)" srcset="/mascot/pak-alvi-map.png" /><img src="/mascot/pak-alvi-map.webp" alt="" width="379" height="384" loading="lazy" decoding="async" class="footer-walker-img" /></picture>
+        </div>
+      </div>
       <div class="bg-plm-text text-plm-bg">
         <div class="max-w-6xl mx-auto px-5 sm:px-8 pt-4 pb-8 sm:pt-6 sm:pb-12 grid gap-7 sm:gap-10 sm:grid-cols-3">
           <div class="flex items-start gap-4">
@@ -377,6 +383,33 @@ const langkah = [
   .footer-link { color: rgb(var(--plm-bg) / .85); }
   .footer-link:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
   .footer-link:focus-visible { outline-color: rgb(var(--plm-warning)); }
+  /* Maskot berjalan mondar-mandir di batas atas footer (di atas gelombang) */
+  .footer-wave-wrap { position: relative; overflow-x: clip; }
+  .footer-top { position: relative; }
+  .footer-walker {
+    position: absolute; left: 0; bottom: .7rem; z-index: 2;
+    width: 4rem; pointer-events: none;
+    animation: footerWalk 22s linear infinite;
+    will-change: transform;
+  }
+  @media (min-width: 640px) {
+    .footer-walker { width: 5.5rem; bottom: 1rem; }
+  }
+  .footer-walker-img {
+    display: block; width: 100%; height: auto;
+    animation: footerBob .45s ease-in-out infinite alternate;
+  }
+  @keyframes footerWalk {
+    0% { transform: translateX(2vw) scaleX(1); }
+    48.5% { transform: translateX(calc(98vw - 100%)) scaleX(1); }
+    50% { transform: translateX(calc(98vw - 100%)) scaleX(-1); }
+    98.5% { transform: translateX(2vw) scaleX(-1); }
+    100% { transform: translateX(2vw) scaleX(1); }
+  }
+  @keyframes footerBob {
+    from { transform: translateY(0); }
+    to { transform: translateY(-3px); }
+  }
   .animate-fadeUp { animation: fadeUp .5s ease-out forwards; }
   @keyframes fadeUp {
     from { opacity: 0; transform: translateY(16px); }
@@ -386,5 +419,7 @@ const langkah = [
     .animate-fadeUp { animation: none; }
     .btn-pill, .quiz-option { transition: none; }
     .btn-pill:hover, .quiz-option:hover { transform: none; }
+    .footer-walker, .footer-walker-img { animation: none; }
+    .footer-walker { transform: translateX(1rem); }
   }
 </style>
