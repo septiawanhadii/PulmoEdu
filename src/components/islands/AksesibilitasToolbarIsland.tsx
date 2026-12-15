@@ -56,7 +56,7 @@ export default function AksesibilitasToolbarIsland({ siswaId }: Props) {
         aria-pressed={isLarge}
         aria-label={isLarge ? 'Ubah ukuran teks ke normal' : 'Perbesar ukuran teks'}
         title={isLarge ? 'Ukuran Teks: Besar (klik untuk normal)' : 'Ukuran Teks: Normal (klik untuk besar)'}
-        className={`inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition min-h-[36px] cursor-pointer ${
+        className={`inline-flex items-center justify-center gap-1 px-3.5 rounded-full border text-xs font-bold transition min-h-[44px] cursor-pointer ${
           isLarge
             ? 'bg-plm-accent text-white border-plm-accent shadow-sm'
             : 'bg-plm-surface text-plm-text border-plm-accent-muted/35 hover:border-plm-accent'
@@ -76,7 +76,7 @@ export default function AksesibilitasToolbarIsland({ siswaId }: Props) {
         aria-pressed={isHighContrast}
         aria-label={isHighContrast ? 'Nonaktifkan mode kontras tinggi' : 'Aktifkan mode kontras tinggi'}
         title={isHighContrast ? 'Mode Kontras Tinggi aktif' : 'Aktifkan Mode Kontras Tinggi'}
-        className={`inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition min-h-[36px] cursor-pointer ${
+        className={`inline-flex items-center justify-center gap-1 px-3.5 rounded-full border text-xs font-bold transition min-h-[44px] cursor-pointer ${
           isHighContrast
             ? 'bg-plm-accent text-white border-plm-accent shadow-sm'
             : 'bg-plm-surface text-plm-text border-plm-accent-muted/35 hover:border-plm-accent'
