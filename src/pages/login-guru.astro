@@ -27,23 +27,23 @@ import LoginGuruFormIsland from '@/components/islands/LoginGuruFormIsland';
     </header>
 
     <main class="flex-1 w-full max-w-6xl mx-auto px-5 sm:px-8 py-10 sm:py-14 grid items-center gap-12 lg:grid-cols-2">
-      <!-- Maskot dalam lingkaran pastel + gelembung ucapan -->
-      <div class="relative mx-auto w-full max-w-md lg:max-w-none">
-        <div class="relative mx-auto flex aspect-square w-[min(78vw,340px)] sm:w-[min(60vw,420px)] items-end justify-center rounded-full bg-plm-accent-muted/25">
-          <div class="absolute inset-6 rounded-full bg-plm-warning/20" aria-hidden="true"></div>
-          <picture class="contents"><source media="(prefers-reduced-motion: reduce)" srcset="/mascot/pak-alvi-reading.png" /><img src="/mascot/pak-alvi-reading.webp" alt="Pak Alvi duduk membaca buku sambil tersenyum" width="373" height="385" loading="eager" fetchpriority="high" class="relative w-[min(72%,300px)] sm:w-[min(72%,340px)] h-auto" /></picture>
-        </div>
-        <div class="speech-bubble">
-          <p class="text-sm font-semibold text-plm-text">Selamat datang, Bapak/Ibu Guru 👋</p>
-        </div>
-      </div>
-
-      <!-- Kartu form -->
-      <div class="w-full max-w-md mx-auto lg:mx-0 lg:justify-self-end">
+      <!-- Kartu form (kiri di desktop; DOM pertama agar aksesibel) -->
+      <div class="order-2 lg:order-1 w-full max-w-md mx-auto lg:mx-0 lg:justify-self-start">
         <LoginGuruFormIsland client:load />
         <p class="text-sm text-plm-text-muted mt-6 text-center">
           Apakah kamu seorang Siswa? <a href="/login-siswa" class="login-link text-plm-accent font-bold hover:underline">Masuk Portal Siswa</a>
         </p>
+      </div>
+
+      <!-- Maskot guru dalam lingkaran pastel + gelembung ucapan (kanan di desktop, ringkas di atas form pada mobile) -->
+      <div class="order-1 lg:order-2 relative mx-auto w-full max-w-md lg:max-w-none">
+        <div class="relative mx-auto flex aspect-square w-[min(78vw,340px)] sm:w-[min(60vw,420px)] items-end justify-center rounded-full bg-plm-accent-muted/25">
+          <div class="absolute inset-6 rounded-full bg-plm-warning/20" aria-hidden="true"></div>
+          <picture class="contents"><source media="(prefers-reduced-motion: reduce)" srcset="/mascot/pak-alvi-teacher.png" /><img src="/mascot/pak-alvi-teacher.webp" alt="Pak Alvi, maskot guru PulmoEdu berjas beige dan berdasi merah, membawa buku sambil melambai menyambut Bapak/Ibu Guru" width="430" height="388" loading="eager" fetchpriority="high" class="relative w-[min(84%,320px)] sm:w-[min(84%,360px)] h-auto" /></picture>
+        </div>
+        <div class="speech-bubble">
+          <p class="text-sm font-semibold text-plm-text">Selamat datang, Bapak/Ibu Guru 👋 Yuk pantau progres kelas hari ini!</p>
+        </div>
       </div>
     </main>
 
