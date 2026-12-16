@@ -72,13 +72,13 @@ export default function FlashcardMateriIsland({
   return (
     <section
       aria-label={`Mode Flashcard ${modulJudul}`}
-      className="bg-plm-bg/80 border border-plm-accent-muted/35 rounded-2xl p-4 sm:p-6 space-y-4"
+      className="bg-plm-bg/80 border border-plm-accent-muted/35 rounded-[28px] p-4 sm:p-6 space-y-4"
     >
       {/* Header Flashcard */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <span
-            className="w-10 h-10 rounded-xl bg-plm-accent/15 text-plm-accent flex items-center justify-center text-xl shrink-0"
+            className="w-10 h-10 rounded-xl bg-plm-accent/15 text-[rgb(var(--plm-accent-strong))] flex items-center justify-center text-xl shrink-0"
             aria-hidden="true"
           >
             🃏
@@ -102,21 +102,23 @@ export default function FlashcardMateriIsland({
             >
               <button
                 type="button"
+                aria-pressed={scopeMode === 'modul'}
                 onClick={() => handleChangeScope('modul')}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition ${
+                className={`px-3 py-1.5 rounded-lg font-semibold transition motion-reduce:transition-none min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2 ${
                   scopeMode === 'modul'
-                    ? 'bg-plm-accent text-white'
+                    ? 'bg-[rgb(var(--plm-accent-strong))] text-white'
                     : 'text-plm-text-muted hover:text-plm-text'
                 }`}
               >
-                Semua Modul ({cards.length})
+                Modul Ini ({cards.length})
               </button>
               <button
                 type="button"
+                aria-pressed={scopeMode === 'topik'}
                 onClick={() => handleChangeScope('topik')}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition ${
+                className={`px-3 py-1.5 rounded-lg font-semibold transition motion-reduce:transition-none min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2 ${
                   scopeMode === 'topik'
-                    ? 'bg-plm-accent text-white'
+                    ? 'bg-[rgb(var(--plm-accent-strong))] text-white'
                     : 'text-plm-text-muted hover:text-plm-text'
                 }`}
               >
@@ -125,7 +127,7 @@ export default function FlashcardMateriIsland({
             </div>
           )}
 
-          <span className="text-xs font-mono font-bold text-plm-accent bg-plm-surface border border-plm-accent-muted/30 px-3 py-1.5 rounded-xl">
+          <span className="text-xs font-mono font-bold text-[rgb(var(--plm-accent-strong))] bg-plm-surface border border-plm-accent-muted/30 px-3 py-1.5 rounded-xl">
             Kartu {safeIndex + 1} / {displayedCards.length}
           </span>
         </div>
@@ -133,15 +135,22 @@ export default function FlashcardMateriIsland({
 
       {/* Progress Hafal Lokal */}
       <div className="space-y-1">
-        <div className="flex items-center justify-between text-[11px] font-semibold text-plm-text-muted">
+        <div className="flex items-center justify-between text-xs font-semibold text-plm-text-muted">
           <span>Topik: {currentCard.topicTitle}</span>
           <span>
-            Sudah dipahami: <strong className="text-plm-success font-mono">{knownCount}/{displayedCards.length}</strong>
+            Sudah dipahami: <strong className="text-[rgb(var(--plm-accent-strong))] font-mono">{knownCount}/{displayedCards.length}</strong>
           </span>
         </div>
-        <div className="w-full h-2 rounded-full bg-plm-surface border border-plm-accent-muted/20 overflow-hidden">
+        <div
+          className="w-full h-2 rounded-full bg-plm-surface border border-plm-accent-muted/20 overflow-hidden"
+          role="progressbar"
+          aria-label={`Kartu sudah dipahami: ${knownCount} dari ${displayedCards.length}`}
+          aria-valuenow={knownCount}
+          aria-valuemin={0}
+          aria-valuemax={displayedCards.length}
+        >
           <div
-            className="h-full bg-plm-success transition-all duration-300"
+            className="h-full bg-plm-success transition-all duration-300 motion-reduce:transition-none"
             style={{
               width: `${Math.round((knownCount / displayedCards.length) * 100)}%`,
             }}
@@ -159,7 +168,7 @@ export default function FlashcardMateriIsland({
             ? `Sisi belakang: ${currentCard.back}. Ketuk untuk kembali ke sisi depan.`
             : `Sisi depan: ${currentCard.front}. Ketuk untuk melihat penjelasan.`
         }
-        className={`w-full text-left rounded-2xl border-2 p-6 sm:p-8 min-h-[190px] flex flex-col justify-between gap-4 transition-all shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plm-accent ${
+        className={`w-full text-left rounded-[28px] border-2 p-6 sm:p-8 min-h-[190px] flex flex-col justify-between gap-4 transition-all motion-reduce:transition-none shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2 ${
           isFlipped
             ? 'bg-plm-accent/10 border-plm-accent'
             : 'bg-plm-surface border-plm-accent-muted/40 hover:border-plm-accent'
@@ -167,16 +176,16 @@ export default function FlashcardMateriIsland({
       >
         <div className="flex items-center justify-between gap-2 w-full">
           <span
-            className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg ${
+            className={`text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg ${
               isFlipped
-                ? 'bg-plm-accent text-white'
-                : 'bg-plm-accent/15 text-plm-accent'
+                ? 'bg-[rgb(var(--plm-accent-strong))] text-white'
+                : 'bg-plm-accent/15 text-[rgb(var(--plm-accent-strong))]'
             }`}
           >
             {isFlipped ? '💡 Penjelasan Materi' : '📌 Konsep Utama'}
           </span>
           {isKnown && (
-            <span className="text-[11px] font-bold text-plm-success bg-plm-success/15 px-2.5 py-1 rounded-lg">
+            <span className="text-xs font-bold text-[rgb(var(--plm-accent-strong))] bg-plm-success/15 px-2.5 py-1 rounded-lg">
               ✓ Sudah Paham
             </span>
           )}
@@ -205,16 +214,16 @@ export default function FlashcardMateriIsland({
           <button
             type="button"
             onClick={handlePrev}
-            className="bg-plm-surface hover:bg-plm-accent/10 border border-plm-accent-muted/35 text-plm-text text-xs font-bold px-3.5 py-2.5 rounded-xl transition min-h-[44px]"
+            className="bg-plm-surface hover:bg-plm-accent/10 border border-plm-accent-muted/35 text-plm-text text-xs font-bold px-3.5 py-2.5 rounded-xl transition motion-reduce:transition-none min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2"
           >
-            ⬅️ Sebelumnya
+            Sebelumnya
           </button>
           <button
             type="button"
             onClick={handleNext}
-            className="bg-plm-surface hover:bg-plm-accent/10 border border-plm-accent-muted/35 text-plm-text text-xs font-bold px-3.5 py-2.5 rounded-xl transition min-h-[44px]"
+            className="bg-plm-surface hover:bg-plm-accent/10 border border-plm-accent-muted/35 text-plm-text text-xs font-bold px-3.5 py-2.5 rounded-xl transition motion-reduce:transition-none min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2"
           >
-            Berikutnya ➡️
+            Berikutnya
           </button>
         </div>
 
@@ -222,10 +231,10 @@ export default function FlashcardMateriIsland({
           <button
             type="button"
             onClick={handleToggleKnown}
-            className={`text-xs font-bold px-4 py-2.5 rounded-xl transition min-h-[44px] border ${
+            className={`text-xs font-bold px-4 py-2.5 rounded-xl transition motion-reduce:transition-none min-h-[44px] border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2 ${
               isKnown
-                ? 'bg-plm-success text-white border-plm-success'
-                : 'bg-plm-surface hover:bg-plm-success/10 text-plm-success border-plm-success/40'
+                ? 'bg-[rgb(var(--plm-accent-strong))] text-white border-[rgb(var(--plm-accent-strong))]'
+                : 'bg-plm-surface hover:bg-plm-success/10 text-[rgb(var(--plm-accent-strong))] border-plm-success/40'
             }`}
           >
             {isKnown ? '✓ Sudah Paham' : '👍 Tandai Paham'}
@@ -235,7 +244,7 @@ export default function FlashcardMateriIsland({
             <button
               type="button"
               onClick={handleReset}
-              className="bg-plm-surface hover:bg-plm-bg text-plm-text-muted text-xs font-semibold px-3 py-2.5 rounded-xl border border-plm-accent-muted/30 transition min-h-[44px]"
+              className="bg-plm-surface hover:bg-plm-bg text-plm-text-muted text-xs font-semibold px-3 py-2.5 rounded-xl border border-plm-accent-muted/30 transition motion-reduce:transition-none min-h-[44px]"
             >
               🔄 Ulangi
             </button>

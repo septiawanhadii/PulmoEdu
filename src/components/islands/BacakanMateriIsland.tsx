@@ -73,7 +73,7 @@ export default function BacakanMateriIsland({
     <div
       role="region"
       aria-label={label}
-      className={`rounded-2xl border transition-colors ${
+      className={`rounded-[28px] border transition-colors motion-reduce:transition-none ${
         isPlaying
           ? 'bg-plm-accent/10 border-plm-accent shadow-sm'
           : isPaused
@@ -87,10 +87,10 @@ export default function BacakanMateriIsland({
           <div
             className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-lg ${
               isPlaying
-                ? 'bg-plm-accent text-white animate-pulse'
+                ? 'bg-[rgb(var(--plm-accent-strong))] text-white animate-pulse motion-reduce:animate-none'
                 : isPaused
                 ? 'bg-plm-warning text-plm-text'
-                : 'bg-plm-accent/15 text-plm-accent'
+                : 'bg-plm-accent/15 text-[rgb(var(--plm-accent-strong))]'
             }`}
             aria-hidden="true"
           >
@@ -100,13 +100,13 @@ export default function BacakanMateriIsland({
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-sm font-bold font-display text-plm-text">{label}</span>
               {isPlaying && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-plm-accent text-white px-2 py-0.5 rounded-full">
-                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
+                <span className="inline-flex items-center gap-1 text-xs font-bold bg-[rgb(var(--plm-accent-strong))] text-white px-2 py-0.5 rounded-full">
+                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping motion-reduce:animate-none" />
                   Membacakan
                 </span>
               )}
               {isPaused && (
-                <span className="inline-flex items-center text-[11px] font-bold bg-plm-warning text-plm-text px-2 py-0.5 rounded-full">
+                <span className="inline-flex items-center text-xs font-bold bg-plm-warning text-plm-text px-2 py-0.5 rounded-full">
                   Dijeda
                 </span>
               )}
@@ -125,7 +125,7 @@ export default function BacakanMateriIsland({
               disabled={isUnsupported}
               onClick={handlePlay}
               aria-label={`Dengarkan ${judul}`}
-              className="inline-flex items-center justify-center gap-2 bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition shadow-sm active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed min-h-[42px] cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition motion-reduce:transition-none shadow-sm active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2"
             >
               <span aria-hidden="true">▶</span>
               <span>Dengarkan</span>
@@ -136,7 +136,7 @@ export default function BacakanMateriIsland({
                 type="button"
                 onClick={handlePauseOrResume}
                 aria-label={isPlaying ? 'Jeda pembacaan materi' : 'Lanjutkan pembacaan materi'}
-                className="inline-flex items-center justify-center gap-1.5 bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition shadow-sm active:scale-[0.98] min-h-[42px] cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition motion-reduce:transition-none shadow-sm active:scale-[0.98] min-h-[44px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2"
               >
                 <span aria-hidden="true">{isPlaying ? '⏸' : '▶'}</span>
                 <span>{isPlaying ? 'Jeda' : 'Lanjut'}</span>
@@ -145,7 +145,7 @@ export default function BacakanMateriIsland({
                 type="button"
                 onClick={handleStop}
                 aria-label="Hentikan pembacaan materi"
-                className="inline-flex items-center justify-center gap-1.5 bg-plm-surface hover:bg-plm-error/10 text-plm-error font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl border border-plm-error/40 transition active:scale-[0.98] min-h-[42px] cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 bg-plm-surface hover:bg-plm-error/10 text-[rgb(var(--plm-error-strong))] font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl border border-plm-error/40 transition motion-reduce:transition-none active:scale-[0.98] min-h-[44px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2"
               >
                 <span aria-hidden="true">⏹</span>
                 <span>Berhenti</span>

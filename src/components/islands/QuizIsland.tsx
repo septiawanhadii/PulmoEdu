@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { scaleIn, fadeUp } from '@/lib/animations';
 import { submitQuizAttempt } from '@/lib/api';
 import { $xpLokal } from '@/lib/stores';
@@ -19,6 +19,8 @@ interface Props {
 
 export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
   const startTimeRef = useRef<number>(Date.now());
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  const shouldReduceMotion = useReducedMotion();
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [isAnswerSubmitted, setIsAnswerSubmitted] = useState<boolean>(false);
@@ -96,6 +98,8 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
     setIsAnswerSubmitted(true);
 
     const isCorrect = selectedOption === currentQuestion.kunciJawaban;
+    // Pindahkan fokus ke panel feedback agar pengguna keyboard/screen reader langsung tahu hasilnya.
+    requestAnimationFrame(() => feedbackRef.current?.focus());
     setAnswersHistory((prev) => [
       ...prev,
       { soalId: currentQuestion.id, jawabanDipilih: selectedOption, benar: isCorrect },
@@ -158,21 +162,34 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
 
     return (
       <motion.div
-        variants={fadeUp}
-        initial="hidden"
+        variants={shouldReduceMotion ? undefined : fadeUp}
+        initial={shouldReduceMotion ? false : 'hidden'}
         animate="visible"
-        className="max-w-xl mx-auto bg-plm-surface p-8 sm:p-10 rounded-2xl shadow-xl border border-plm-accent-muted/20 text-center space-y-6"
+        className="max-w-xl mx-auto bg-plm-surface p-8 sm:p-10 rounded-[28px] shadow-xl border border-plm-accent-muted/20 text-center space-y-6"
       >
-        <div className="w-20 h-20 rounded-full bg-plm-warning/20 text-plm-text flex items-center justify-center text-4xl mx-auto shadow-inner">
-          {finalResult.skor >= 80 ? '🎉' : '💪'}
-        </div>
+        <picture className="contents">
+          <source media="(prefers-reduced-motion: reduce)" srcSet="/mascot/pak-alvi-treasure.png" />
+          <img
+            src="/mascot/pak-alvi-treasure.webp"
+            alt="Pak Alvi merayakan hasil kuismu di samping peti harta karun XP"
+            width={412}
+            height={388}
+            loading="lazy"
+            decoding="async"
+            className="w-32 sm:w-40 h-auto mx-auto"
+          />
+        </picture>
 
         <div>
-          <span className="text-xs font-bold text-plm-accent uppercase tracking-wider block mb-1">
+          <span className="text-xs font-bold text-[rgb(var(--plm-accent-strong))] uppercase tracking-wider block mb-1">
             Hasil Evaluasi {judulKuis}
           </span>
           <h2 className="text-3xl font-bold font-display text-plm-text">
-            {finalResult.skor >= 80 ? 'Luar Biasa!' : 'Bagus sekali!'}
+            {finalResult.skor >= 80
+              ? 'Bagus sekali!'
+              : finalResult.skor >= 50
+              ? 'Kerja bagus!'
+              : 'Ayo coba lagi!'}
           </h2>
           <p className="text-xs text-plm-text-muted mt-1 font-sans">
             Kamu menjawab benar {finalResult.totalBenar} dari {totalQuestions} soal.
@@ -183,15 +200,15 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
         <div className="grid grid-cols-2 gap-4 py-2">
           <div className="bg-plm-bg p-4 rounded-xl border border-plm-accent-muted/20">
             <span className="text-xs text-plm-text-muted block">Skor Kamu</span>
-            <span className="text-3xl font-bold font-mono text-plm-accent">{finalResult.skor}</span>
-            <span className="text-[10px] text-plm-text-muted block">/ 100 Point</span>
+            <span className="text-3xl font-bold font-mono text-[rgb(var(--plm-accent-strong))]">{finalResult.skor}</span>
+            <span className="text-xs text-plm-text-muted block">/ 100 Poin</span>
           </div>
-          <div className="bg-plm-bg p-4 rounded-xl border border-plm-accent-muted/20">
+          <div className="bg-plm-warning/25 p-4 rounded-xl border border-plm-warning/60">
             <span className="text-xs text-plm-text-muted block">Bonus XP</span>
-            <span className="text-3xl font-bold font-mono text-plm-warning">
+            <span className="text-3xl font-bold font-mono text-plm-text">
               {finalResult.queuedOffline ? '⏳' : `+${finalResult.xpGained}`}
             </span>
-            <span className="text-[10px] text-plm-text-muted block">
+            <span className="text-xs text-plm-text-muted block">
               {finalResult.queuedOffline
                 ? 'Akan dihitung saat online'
                 : finalResult.xpGained > 0
@@ -215,7 +232,7 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
 
         {/* Saran Remedial Ramah Anak: Ayo Perkuat Lagi (Penguat Konsep Kurasi Statis) */}
         {attemptRemedials.length > 0 && (
-          <div className="text-left bg-plm-bg border border-plm-accent/25 rounded-2xl p-5 space-y-3.5">
+          <div className="text-left bg-plm-bg border border-plm-accent/25 rounded-[28px] p-5 space-y-3.5">
             <div className="space-y-0.5">
               <h3 className="text-sm font-bold font-display text-plm-text flex items-center gap-2">
                 <span>🌱</span> Ayo Perkuat Lagi!
@@ -238,20 +255,20 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
                   <p className="text-xs text-plm-text-muted leading-relaxed">
                     {item.guide.penjelasanSingkat}
                   </p>
-                  <p className="text-[11px] font-semibold text-plm-accent bg-plm-accent/10 px-2.5 py-1.5 rounded-lg">
+                  <p className="text-xs font-semibold text-[rgb(var(--plm-accent-strong))] bg-plm-accent/10 px-2.5 py-1.5 rounded-lg">
                     💡 {item.guide.tipsIngat}
                   </p>
                   <div className="flex flex-wrap gap-2 pt-1">
                     <a
                       href={item.guide.materiUrl}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-plm-accent bg-plm-accent/10 hover:bg-plm-accent/20 px-3 py-1.5 rounded-lg transition"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[rgb(var(--plm-accent-strong))] bg-plm-accent/10 hover:bg-plm-accent/20 px-3 py-1.5 rounded-lg transition motion-reduce:transition-none min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2"
                     >
                       <span>📖</span> {item.guide.materiLabel}
                     </a>
                     {item.guide.simulasiUrl && (
                       <a
                         href={item.guide.simulasiUrl}
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-plm-text bg-plm-warning/20 hover:bg-plm-warning/30 px-3 py-1.5 rounded-lg transition"
+                        className="inline-flex items-center gap-1 text-xs font-bold text-plm-text bg-plm-warning/20 hover:bg-plm-warning/30 px-3 py-1.5 rounded-lg transition motion-reduce:transition-none min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2"
                       >
                         <span>🫁</span> {item.guide.simulasiLabel || 'Coba Simulasi Napas'}
                       </a>
@@ -263,21 +280,21 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
           </div>
         )}
 
-        {submitError && <p className="text-xs text-plm-error">{submitError}</p>}
+        {submitError && <p className="text-xs text-[rgb(var(--plm-error-strong))]">{submitError}</p>}
 
         <div className="pt-2 flex flex-col sm:flex-row gap-3">
           <a href={`/modul/${modulId}`} className="flex-1">
             <button
               type="button"
-              className="w-full bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold py-3.5 px-6 rounded-xl transition shadow-md active:scale-[0.98] min-h-[44px]"
+              className="w-full bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-semibold py-3.5 px-6 rounded-xl transition motion-reduce:transition-none shadow-md active:scale-[0.98] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2"
             >
-              Kembali ke Modul ➔
+              Kembali ke Modul
             </button>
           </a>
           <a href="/dashboard" className="flex-1">
             <button
               type="button"
-              className="w-full bg-plm-accent/10 hover:bg-plm-accent/20 text-plm-accent font-semibold py-3.5 px-6 rounded-xl transition min-h-[44px]"
+              className="w-full bg-plm-accent/10 hover:bg-plm-accent/20 text-[rgb(var(--plm-accent-strong))] font-semibold py-3.5 px-6 rounded-xl transition motion-reduce:transition-none min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2"
             >
               Ke Dashboard
             </button>
@@ -295,12 +312,19 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
       {/* Progress Bar Soal */}
       <div className="bg-plm-surface p-4 rounded-xl border border-plm-accent-muted/20 shadow-sm flex items-center justify-between gap-3">
         <span className="text-xs font-bold text-plm-text-muted shrink-0">
-          Soal <strong className="text-plm-accent font-mono text-sm">{currentIndex + 1}</strong> dari{' '}
+          Soal <strong className="text-[rgb(var(--plm-accent-strong))] font-mono text-sm">{currentIndex + 1}</strong> dari{' '}
           {totalQuestions}
         </span>
-        <div className="w-1/2 bg-plm-accent/15 h-2.5 rounded-full overflow-hidden">
+        <div
+          className="w-1/2 bg-plm-accent/15 h-2.5 rounded-full overflow-hidden"
+          role="progressbar"
+          aria-label={`Kemajuan kuis: soal ${currentIndex + 1} dari ${totalQuestions}`}
+          aria-valuenow={currentIndex + 1}
+          aria-valuemin={1}
+          aria-valuemax={totalQuestions}
+        >
           <div
-            className="bg-plm-accent h-full transition-all duration-300"
+            className="bg-[rgb(var(--plm-accent-strong))] h-full transition-all duration-300 motion-reduce:transition-none"
             style={{ width: `${((currentIndex + 1) / totalQuestions) * 100}%` }}
           />
         </div>
@@ -309,15 +333,15 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
       {/* Tampilan Pertanyaan */}
       <motion.div
         key={currentQuestion.id}
-        variants={fadeUp}
-        initial="hidden"
+        variants={shouldReduceMotion ? undefined : fadeUp}
+        initial={shouldReduceMotion ? false : 'hidden'}
         animate="visible"
-        className="bg-plm-surface p-6 sm:p-8 rounded-2xl shadow-md border border-plm-accent-muted/20 space-y-6"
+        className="bg-plm-surface p-6 sm:p-8 rounded-[28px] shadow-md border border-plm-accent-muted/20 space-y-6"
       >
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div className="flex-1 space-y-1.5">
             {currentQuestion.sumber === 'guru' && (
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-plm-accent bg-plm-accent/10 border border-plm-accent/25 px-2.5 py-0.5 rounded-full">
+              <span className="inline-flex items-center gap-1 text-xs font-bold text-[rgb(var(--plm-accent-strong))] bg-plm-accent/10 border border-plm-accent/25 px-2.5 py-0.5 rounded-full">
                 <span>👩‍🏫</span>
                 <span>Soal Tambahan Guru</span>
               </span>
@@ -343,10 +367,10 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
                 ? 'Hentikan pembacaan'
                 : 'Bacakan soal dan pilihan jawaban'
             }
-            className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-bold transition shrink-0 min-h-[40px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+            className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-bold transition motion-reduce:transition-none shrink-0 min-h-[44px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2 ${
               isReadingQuestion
-                ? 'bg-plm-error/10 border-plm-error text-plm-error'
-                : 'bg-plm-accent/10 hover:bg-plm-accent/20 border-plm-accent/30 text-plm-accent'
+                ? 'bg-plm-error/10 border-plm-error text-[rgb(var(--plm-error-strong))]'
+                : 'bg-plm-accent/10 hover:bg-plm-accent/20 border-plm-accent/30 text-[rgb(var(--plm-accent-strong))]'
             }`}
           >
             <span aria-hidden="true">{isReadingQuestion ? '⏹' : '🔊'}</span>
@@ -355,13 +379,13 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
         </div>
 
         {isReadingQuestion && (
-          <p className="text-xs font-semibold text-plm-accent -mt-3" aria-live="polite">
+          <p className="text-xs font-semibold text-[rgb(var(--plm-accent-strong))] -mt-3" aria-live="polite">
             🔊 Sedang membacakan soal dan pilihan jawaban...
           </p>
         )}
 
         {/* 4 Radio Cards Pilihan Jawaban */}
-        <div className="space-y-3">
+        <div className="space-y-3" role="radiogroup" aria-label="Pilihan jawaban">
           {currentQuestion.pilihan.map((opt) => {
             const isSelected = selectedOption === opt.id;
             let cardStyle =
@@ -376,22 +400,24 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
                 cardStyle = 'border-plm-accent-muted/20 opacity-50 bg-plm-bg';
               }
             } else if (isSelected) {
-              cardStyle = 'border-2 border-plm-accent bg-plm-accent/10 font-bold text-plm-accent';
+              cardStyle = 'border-2 border-plm-accent bg-plm-accent/10 font-bold text-[rgb(var(--plm-accent-strong))]';
             }
 
             return (
               <motion.button
                 key={opt.id}
                 type="button"
-                whileTap={{ scale: 0.99 }}
+                whileTap={shouldReduceMotion ? undefined : { scale: 0.99 }}
+                role="radio"
+                aria-checked={isSelected}
                 disabled={isAnswerSubmitted}
                 onClick={() => handleSelectOption(opt.id)}
-                className={`w-full p-4 rounded-xl border text-left flex items-center gap-3 transition min-h-[52px] ${cardStyle}`}
+                className={`w-full p-4 rounded-xl border text-left flex items-center gap-3 transition motion-reduce:transition-none min-h-[52px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2 ${cardStyle}`}
               >
                 <span
                   className={`w-8 h-8 rounded-lg flex items-center justify-center font-mono font-bold text-xs shrink-0 ${
                     isSelected
-                      ? 'bg-plm-accent text-white'
+                      ? 'bg-[rgb(var(--plm-accent-strong))] text-white'
                       : 'bg-plm-bg text-plm-text-muted border border-plm-accent-muted/30'
                   }`}
                 >
@@ -407,10 +433,13 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
         <AnimatePresence>
           {isAnswerSubmitted && (
             <motion.div
-              variants={scaleIn}
-              initial="hidden"
+              ref={feedbackRef}
+              tabIndex={-1}
+              aria-live="polite"
+              variants={shouldReduceMotion ? undefined : scaleIn}
+              initial={shouldReduceMotion ? false : 'hidden'}
               animate="visible"
-              className={`p-4 rounded-xl border ${
+              className={`p-4 rounded-xl border focus:outline-none ${
                 isCorrect
                   ? 'bg-plm-success/15 border-plm-success text-plm-text'
                   : 'bg-plm-error/15 border-plm-error text-plm-text'
@@ -425,9 +454,9 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
                   disabled={isTtsUnsupported}
                   onClick={() => handleToggleReadExplanation(isCorrect)}
                   aria-label={isReadingExplanation ? 'Hentikan pembacaan penjelasan' : 'Bacakan penjelasan jawaban'}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold transition cursor-pointer disabled:opacity-50 ${
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold transition motion-reduce:transition-none cursor-pointer disabled:opacity-50 min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2 ${
                     isReadingExplanation
-                      ? 'bg-plm-surface border-plm-error text-plm-error'
+                      ? 'bg-plm-surface border-plm-error text-[rgb(var(--plm-error-strong))]'
                       : 'bg-plm-surface/80 hover:bg-plm-surface border-plm-accent-muted/40 text-plm-text'
                   }`}
                 >
@@ -449,22 +478,22 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
               type="button"
               disabled={!selectedOption}
               onClick={handleSubmitAnswer}
-              className="w-full sm:w-auto bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold py-3.5 px-8 rounded-xl transition shadow-md active:scale-[0.98] disabled:opacity-50 min-h-[44px]"
+              className="w-full sm:w-auto bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-semibold py-3.5 px-8 rounded-xl transition motion-reduce:transition-none shadow-md active:scale-[0.98] disabled:opacity-50 min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2"
             >
-              Jawab Soal ➔
+              Jawab Soal
             </button>
           ) : (
             <button
               type="button"
               disabled={submitting}
               onClick={handleNextQuestion}
-              className="w-full sm:w-auto bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold py-3.5 px-8 rounded-xl transition shadow-md active:scale-[0.98] min-h-[44px]"
+              className="w-full sm:w-auto bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-semibold py-3.5 px-8 rounded-xl transition motion-reduce:transition-none shadow-md active:scale-[0.98] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2"
             >
               {submitting
                 ? 'Menyimpan Hasil...'
                 : isLastQuestion
-                ? 'Lihat Hasil Kuis 🏆'
-                : 'Soal Berikutnya ➔'}
+                ? 'Lihat Hasil Kuis'
+                : 'Soal Berikutnya'}
             </button>
           )}
         </div>

@@ -134,7 +134,7 @@ export default function DoDontKesehatanIsland() {
 
   return (
     <section
-      aria-label="Aktivitas Sortir Do & Don't Kesehatan Pernapasan"
+      aria-label="Aktivitas Sortir Boleh & Hindari Kesehatan Pernapasan"
       className="bg-plm-bg/85 border-2 border-plm-accent/25 rounded-2xl p-4 sm:p-6 space-y-5"
     >
       {/* Header Aktivitas */}
