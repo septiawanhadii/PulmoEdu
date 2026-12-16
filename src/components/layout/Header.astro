@@ -47,14 +47,39 @@ const focusRing =
       </span>
     </a>
 
-    <!-- Aksi kanan: AI Tutor, XP, profil, PWA, aksesibilitas, keluar.
-         Di layar kecil cluster ini membungkus rapi ke baris berikutnya
-         (bukan overflow) dan nama siswa disembunyikan seperti sebelumnya. -->
-    <div class="ml-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+    <!-- Hamburger mobile -->
+    <button
+      id="btn-menu-siswa"
+      type="button"
+      aria-label="Buka menu"
+      aria-expanded="false"
+      aria-controls="drawer-header-siswa"
+      class:list={['sm:hidden ml-auto inline-flex items-center justify-center w-11 h-11 rounded-full border border-plm-accent-muted/50 bg-plm-surface text-plm-text cursor-pointer shrink-0', focusRing]}
+    >
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+
+    <!-- Overlay drawer mobile -->
+    <div id="overlay-drawer-siswa" class="sm:hidden fixed inset-0 z-40 bg-black/50 opacity-0 pointer-events-none transition-opacity duration-200" aria-hidden="true"></div>
+
+    <!-- Aksi kanan: satu cluster yang sama — inline di >=sm,
+         menjadi sidebar drawer dari kanan di mobile (<sm). -->
+    <div id="drawer-header-siswa" data-open="false" class="drawer-header ml-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+      <div class="sm:hidden flex items-center justify-between w-full pb-1">
+        <span class="font-display font-bold text-base text-plm-text">Menu</span>
+        <button
+          id="btn-tutup-menu-siswa"
+          type="button"
+          aria-label="Tutup menu"
+          class:list={['inline-flex items-center justify-center w-11 h-11 rounded-full border border-plm-accent-muted/50 bg-plm-surface text-plm-text cursor-pointer', focusRing]}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
       <a
         href="/tutor"
         class:list={[
-          'inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 sm:px-5 rounded-full bg-[rgb(var(--plm-accent-strong))] text-white text-xs sm:text-sm font-bold hover:opacity-90 transition shrink-0',
+          'inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 sm:px-5 max-sm:w-full max-sm:min-h-[48px] max-sm:text-sm rounded-full bg-[rgb(var(--plm-accent-strong))] text-white text-xs sm:text-sm font-bold hover:opacity-90 transition shrink-0',
           focusRing,
         ]}
       >
@@ -64,7 +89,7 @@ const focusRing =
 
       <!-- Chip XP -->
       <span
-        class="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-full bg-plm-warning/25 border border-plm-warning/60 text-plm-text shrink-0"
+        class="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 rounded-full bg-plm-warning/25 max-sm:w-full max-sm:min-h-[48px] border border-plm-warning/60 text-plm-text shrink-0"
         aria-label={`Total ${xpTotal} XP`}
       >
         <span aria-hidden="true" class="text-sm leading-none">⭐</span>
@@ -76,19 +101,19 @@ const focusRing =
         href="/profil"
         aria-label={`Profil ${siswaNama}`}
         class:list={[
-          'flex items-center gap-2 hover:opacity-90 transition min-h-[44px] min-w-[44px] justify-center px-1 rounded-full shrink-0',
+          'flex items-center gap-2 hover:opacity-90 transition min-h-[44px] min-w-[44px] justify-center max-sm:justify-start max-sm:w-full max-sm:min-h-[48px] max-sm:px-3 px-1 rounded-full shrink-0',
           focusRing,
         ]}
       >
         <span class="w-9 h-9 rounded-full bg-[rgb(var(--plm-accent-strong))] text-white flex items-center justify-center font-bold text-sm shrink-0" aria-hidden="true">
           {siswaNama.charAt(0)}
         </span>
-        <span class="hidden lg:inline-block text-xs font-semibold text-plm-text">
+        <span class="max-sm:inline-block hidden lg:inline-block text-sm lg:text-xs font-semibold text-plm-text">
           {siswaNama}
         </span>
       </a>
 
-      <span class="hidden sm:inline-flex"><PWAInstallButtonIsland client:load compact /></span>
+      <span class="inline-flex max-sm:w-full"><PWAInstallButtonIsland client:load compact /></span>
       <AksesibilitasToolbarIsland client:load siswaId={siswaId} />
 
       <!-- Tombol Keluar -->
@@ -96,7 +121,7 @@ const focusRing =
         id="btn-logout-siswa"
         type="button"
         class:list={[
-          'inline-flex items-center justify-center min-h-[44px] px-4 rounded-full text-xs sm:text-sm font-bold text-plm-text bg-plm-surface border border-plm-accent-muted/50 hover:border-plm-error/60 hover:text-[rgb(var(--plm-error-strong))] transition cursor-pointer shrink-0',
+          'inline-flex items-center justify-center min-h-[44px] px-4 rounded-full text-xs sm:text-sm font-bold text-plm-text max-sm:w-full max-sm:min-h-[48px] max-sm:text-sm bg-plm-surface border border-plm-accent-muted/50 hover:border-plm-error/60 hover:text-[rgb(var(--plm-error-strong))] transition cursor-pointer shrink-0',
           focusRing,
         ]}
       >
@@ -105,6 +130,29 @@ const focusRing =
     </div>
   </div>
 </header>
+
+<style>
+  @media (max-width: 639.98px) {
+    .drawer-header {
+      position: fixed; top: 0; right: 0; bottom: 0; z-index: 50;
+      width: 18rem; max-width: 85vw;
+      flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start;
+      gap: 0.75rem; padding: 1rem; overflow-y: auto;
+      background: rgb(var(--plm-surface)); border-left: 1px solid rgb(var(--plm-accent-muted) / 0.35);
+      box-shadow: -12px 0 32px rgb(0 0 0 / 0.18);
+      transform: translateX(105%); visibility: hidden;
+      transition: transform 0.25s ease, visibility 0s linear 0.25s;
+    }
+    .drawer-header[data-open='true'] {
+      transform: translateX(0); visibility: visible;
+      transition: transform 0.25s ease;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .drawer-header { transition: none !important; }
+    #overlay-drawer-siswa { transition: none !important; }
+  }
+</style>
 
 <script>
   const logoutBtn = document.getElementById('btn-logout-siswa');
@@ -126,4 +174,45 @@ const focusRing =
       window.location.href = '/login-siswa';
     });
   }
+
+  // ── Drawer mobile ──
+  const btnMenu = document.getElementById('btn-menu-siswa');
+  const btnTutup = document.getElementById('btn-tutup-menu-siswa');
+  const drawer = document.getElementById('drawer-header-siswa');
+  const overlay = document.getElementById('overlay-drawer-siswa');
+  const mqMobile = window.matchMedia('(max-width: 639.98px)');
+  function syncInert() {
+    if (!drawer) return;
+    const closedMobile = mqMobile.matches && drawer.dataset.open !== 'true';
+    if (closedMobile) drawer.setAttribute('inert', '');
+    else drawer.removeAttribute('inert');
+  }
+  function setDrawer(open: boolean) {
+    if (!drawer || !btnMenu || !overlay) return;
+    drawer.dataset.open = String(open);
+    btnMenu.setAttribute('aria-expanded', String(open));
+    btnMenu.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
+    overlay.classList.toggle('opacity-0', !open);
+    overlay.classList.toggle('pointer-events-none', !open);
+    document.body.style.overflow = open && mqMobile.matches ? 'hidden' : '';
+    syncInert();
+    if (open) btnTutup?.focus();
+    else btnMenu.focus();
+  }
+  btnMenu?.addEventListener('click', () => setDrawer(drawer?.dataset.open !== 'true'));
+  btnTutup?.addEventListener('click', () => setDrawer(false));
+  overlay?.addEventListener('click', () => setDrawer(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && drawer?.dataset.open === 'true') setDrawer(false);
+  });
+  mqMobile.addEventListener?.('change', () => {
+    if (!mqMobile.matches && drawer?.dataset.open === 'true') {
+      drawer.dataset.open = 'false';
+      btnMenu?.setAttribute('aria-expanded', 'false');
+      document.body.style.overflow = '';
+      overlay?.classList.add('opacity-0', 'pointer-events-none');
+    }
+    syncInert();
+  });
+  syncInert();
 </script>
