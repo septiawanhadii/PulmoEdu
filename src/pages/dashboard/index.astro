@@ -36,17 +36,22 @@ const activeModule =
   modules[0];
 
 /**
- * Statistik materi asli per modul: jumlah topik selesai dari
+ * Statistik materi per modul: jumlah topik selesai dari
  * siswa.completedTopics[modulId] dibanding jumlahMateri modul.
- * Persen dibatasi 100; status selesai selalu 100%.
+ * Status selesai diturunkan dari kuis/proyek akhir (computeModulProgress),
+ * jadi modul selesai ditampilkan tuntas (100% dan jumlah materi penuh)
+ * walau catatan topiknya belum lengkap — data completedTopics tidak diubah.
  */
 const moduleStats = modules.map((modul) => {
   const prog = progressList.find((p) => p.modulId === modul.id);
   const status = prog?.status || 'belum';
-  const materiSelesai = Math.min(
-    siswa.completedTopics[modul.id]?.length ?? 0,
-    modul.jumlahMateri,
-  );
+  const materiSelesai =
+    status === 'selesai'
+      ? modul.jumlahMateri
+      : Math.min(
+          siswa.completedTopics[modul.id]?.length ?? 0,
+          modul.jumlahMateri,
+        );
   const persen =
     status === 'selesai'
       ? 100
@@ -74,33 +79,24 @@ const squirclePastel = [
   'bg-plm-info/10',
 ];
 const statusBadge: Record<string, { label: string; class: string }> = {
-  selesai: { label: 'Selesai ✓', class: 'bg-plm-accent/15 text-plm-accent border-plm-accent/25' },
+  selesai: { label: 'Selesai ✓', class: 'bg-plm-accent/15 text-[rgb(var(--plm-accent-strong))] border-plm-accent/25' },
   berlangsung: { label: 'Berlangsung', class: 'bg-plm-warning/25 text-plm-text border-plm-warning/50' },
   belum: { label: 'Belum Mulai', class: 'bg-plm-info/10 text-plm-text border-plm-info/20' },
 };
 ---
 
 <LayoutSiswa title="Dashboard Siswa — Pulmo Edu" siswaNama={siswaNama} xpTotal={xpTotal}>
-  <div class="space-y-8">
+  <div class="flex flex-col gap-8">
     <!-- Hero sapaan ala Stitch: teks kiri, maskot wave dalam lingkaran pastel kanan -->
     <section class="bg-plm-surface border border-plm-accent-muted/30 rounded-[28px] p-6 sm:p-8 grid grid-cols-[1fr_auto] items-center gap-4 sm:gap-8">
       <div class="space-y-3 min-w-0">
         <p class="text-xs font-semibold text-plm-text-muted">{todayFormatted}</p>
         <h1 class="text-2xl sm:text-4xl font-bold font-display text-plm-text leading-tight">
-          Halo, <span class="text-plm-accent">{siswaNama}</span>!
+          Halo, <span class="text-[rgb(var(--plm-accent-strong))]">{siswaNama}</span>!
         </h1>
         <p class="text-sm sm:text-base text-plm-text-muted font-sans leading-relaxed">
-          Siap melanjutkan petualangan belajar Sistem Pernapasan hari ini?
+          Lanjutkan belajar Sistem Pernapasan hari ini dari misi di bawah ini.
         </p>
-        <a
-          href={`/modul/${activeModule.id}`}
-          class:list={[
-            'inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-full bg-plm-accent text-white text-sm font-bold hover:bg-plm-accent/90 transition',
-            focusRing,
-          ]}
-        >
-          <span aria-hidden="true">🚀</span> Lanjutkan Modul {activeModule.id}
-        </a>
       </div>
       <div class="w-24 h-24 sm:w-40 sm:h-40 rounded-full bg-plm-accent-muted/25 border border-plm-accent-muted/30 flex items-end justify-center overflow-hidden shrink-0">
         <picture class="contents">
@@ -118,13 +114,6 @@ const statusBadge: Record<string, { label: string; class: string }> = {
       </div>
     </section>
 
-    <!-- Kartu streak & lencana berdampingan (React Island) -->
-    <StreakBadgeToastIsland
-      client:load
-      streakCount={streakCount}
-      newBadgeName={latestBadgeName}
-    />
-
     <!-- Misi Hari Ini: modul aktif + stepper 5 modul -->
     <section
       aria-labelledby="misi-hari-ini"
@@ -133,10 +122,10 @@ const statusBadge: Record<string, { label: string; class: string }> = {
       <div class="flex gap-4 sm:gap-6">
         <div class="flex-1 min-w-0 space-y-3">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="text-[11px] font-bold uppercase tracking-[0.14em] text-plm-accent">
+            <span class="text-xs font-bold uppercase tracking-[0.14em] text-[rgb(var(--plm-accent-strong))]">
               Pos Aktif — Modul {activeModule.id}
             </span>
-            <span class="inline-flex items-center gap-1 text-[11px] font-bold text-plm-text bg-plm-warning/25 border border-plm-warning/50 px-3 py-1 rounded-full">
+            <span class="inline-flex items-center gap-1 text-xs font-bold text-plm-text bg-plm-warning/25 border border-plm-warning/50 px-3 py-1 rounded-full">
               <span aria-hidden="true">⭐</span> +{XP_RULES.MATERI_SELESAI} XP per materi selesai
             </span>
           </div>
@@ -177,14 +166,13 @@ const statusBadge: Record<string, { label: string; class: string }> = {
           <a
             href={`/modul/${activeModule.id}`}
             class:list={[
-              'inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-full bg-plm-accent text-white text-sm font-bold hover:bg-plm-accent/90 transition',
+              'inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-full bg-[rgb(var(--plm-accent-strong))] text-white text-sm font-bold hover:opacity-90 transition',
               focusRing,
             ]}
           >
             {activeStats.materiSelesai > 0 || activeStats.status === 'berlangsung'
               ? 'Lanjutkan Misi'
               : 'Mulai Misi'}
-            <span aria-hidden="true">➔</span>
           </a>
         </div>
 
@@ -239,19 +227,19 @@ const statusBadge: Record<string, { label: string; class: string }> = {
                       status === 'selesai'
                         ? 'bg-plm-accent-muted/40 border-plm-accent text-plm-text'
                         : isActive
-                          ? 'bg-plm-accent border-plm-accent text-white'
+                          ? 'bg-[rgb(var(--plm-accent-strong))] border-[rgb(var(--plm-accent-strong))] text-white'
                           : 'bg-plm-surface border-plm-accent-muted/50 text-plm-text-muted',
                     ]}
                   >
                     {status === 'selesai' ? '✓' : modul.id}
                   </span>
-                  <span class="text-[11px] sm:text-xs font-bold text-plm-text leading-tight">
+                  <span class="text-xs sm:text-xs font-bold text-plm-text leading-tight">
                     Modul {modul.id}
                   </span>
                   <span
                     class:list={[
-                      'text-[10px] sm:text-[11px] font-semibold leading-tight',
-                      isActive ? 'text-plm-accent' : 'text-plm-text-muted',
+                      'text-xs sm:text-xs font-semibold leading-tight',
+                      isActive ? 'text-[rgb(var(--plm-accent-strong))]' : 'text-plm-text-muted',
                     ]}
                   >
                     {label}
@@ -264,19 +252,26 @@ const statusBadge: Record<string, { label: string; class: string }> = {
       </nav>
     </section>
 
+    <!-- Kartu streak & lencana berdampingan (React Island) -->
+    <StreakBadgeToastIsland
+      client:load
+      streakCount={streakCount}
+      newBadgeName={latestBadgeName}
+    />
+
     <!-- Saran Lembut Remedial ("Ayo Perkuat Lagi") bila ada konsep ditandai -->
     {remedialConcepts.length > 0 && (
-      <section class="bg-plm-surface border border-plm-accent/25 rounded-[28px] p-5 sm:p-6 space-y-4">
+      <section class="bg-plm-error/10 border border-plm-error/30 rounded-[28px] p-5 sm:p-6 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 class="text-lg font-bold font-display text-plm-text flex items-center gap-2">
-              <span aria-hidden="true">🌱</span> Ayo Perkuat Lagi
+              Ayo Perkuat Lagi
             </h2>
             <p class="text-xs text-plm-text-muted mt-0.5">
-              Ada {remedialConcepts.length} konsep dari kuismu yang seru untuk diulang sebentar supaya kamu makin percaya diri!
+              {remedialConcepts.length} konsep dari kuismu untuk diulang sebentar.
             </p>
           </div>
-          <span class="inline-flex items-center self-start sm:self-center text-[11px] font-bold text-plm-accent bg-plm-accent/10 border border-plm-accent/20 px-3 py-1.5 rounded-full">
+          <span class="inline-flex items-center self-start sm:self-center text-xs font-bold text-[rgb(var(--plm-accent-strong))] bg-plm-accent/10 border border-plm-accent/20 px-3 py-1.5 rounded-full">
             Penguat Konsep
           </span>
         </div>
@@ -292,7 +287,7 @@ const statusBadge: Record<string, { label: string; class: string }> = {
                 <p class="text-xs text-plm-text-muted leading-relaxed">
                   {item.guide.penjelasanSingkat}
                 </p>
-                <p class="text-[11px] font-semibold text-plm-accent bg-plm-accent/10 px-2.5 py-1.5 rounded-xl">
+                <p class="text-xs font-semibold text-[rgb(var(--plm-accent-strong))] bg-plm-accent/10 px-2.5 py-1.5 rounded-xl">
                   💡 {item.guide.tipsIngat}
                 </p>
               </div>
@@ -301,7 +296,7 @@ const statusBadge: Record<string, { label: string; class: string }> = {
                 <a
                   href={item.guide.materiUrl}
                   class:list={[
-                    'inline-flex items-center justify-center gap-1 min-h-[44px] text-xs font-bold text-white bg-plm-accent hover:bg-plm-accent/90 px-4 rounded-full transition',
+                    'inline-flex items-center justify-center gap-1 min-h-[44px] text-xs font-bold text-white bg-plm-accent hover:opacity-90 px-4 rounded-full transition',
                     focusRing,
                   ]}
                 >
@@ -329,22 +324,29 @@ const statusBadge: Record<string, { label: string; class: string }> = {
     <section aria-labelledby="modul-pembelajaran" class="space-y-4">
       <div class="flex items-center justify-between gap-3">
         <h2 id="modul-pembelajaran" class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
-          <span aria-hidden="true">📚</span> Modul Pembelajaran
+          Modul Pembelajaran
         </h2>
         <a
           href="/modul"
           class:list={[
-            'inline-flex items-center justify-center min-h-[44px] px-4 rounded-full border border-plm-accent/40 text-xs font-bold text-plm-accent hover:bg-plm-accent/10 transition shrink-0',
+            'inline-flex items-center justify-center min-h-[44px] px-4 rounded-full border border-plm-accent/40 text-xs font-bold text-[rgb(var(--plm-accent-strong))] hover:bg-plm-accent/10 transition shrink-0',
             focusRing,
           ]}
         >
-          Lihat Semua ➔
+          Lihat Semua
         </a>
       </div>
 
       <div class="space-y-3">
         {moduleStats.map(({ modul, status, materiSelesai, persen }, index) => (
-          <article class="bg-plm-surface border border-plm-accent-muted/30 rounded-[28px] p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+          <a
+            href={`/modul/${modul.id}`}
+            aria-label={`${status === 'selesai' ? 'Pelajari lagi' : status === 'berlangsung' ? 'Lanjutkan' : 'Buka'} Modul ${modul.id}: ${modul.judul}`}
+            class:list={[
+              'bg-plm-surface border border-plm-accent-muted/30 rounded-[28px] p-5 flex flex-col sm:flex-row sm:items-center gap-4 transition hover:-translate-y-0.5 motion-reduce:hover:translate-y-0',
+              focusRing,
+            ]}
+          >
             <span
               aria-hidden="true"
               class:list={[
@@ -357,12 +359,12 @@ const statusBadge: Record<string, { label: string; class: string }> = {
 
             <div class="flex-1 min-w-0 space-y-1.5">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-[11px] font-bold uppercase tracking-[0.14em] text-plm-accent">
+                <span class="text-xs font-bold uppercase tracking-[0.14em] text-[rgb(var(--plm-accent-strong))]">
                   Modul {modul.id}
                 </span>
                 <span
                   class:list={[
-                    'inline-flex items-center text-[11px] font-bold px-2.5 py-0.5 rounded-full border',
+                    'inline-flex items-center text-xs font-bold px-2.5 py-0.5 rounded-full border',
                     statusBadge[status].class,
                   ]}
                 >
@@ -390,27 +392,20 @@ const statusBadge: Record<string, { label: string; class: string }> = {
                     style={`width: ${persen}%`}
                   ></div>
                 </div>
-                <span class="text-[11px] text-plm-text-muted font-sans whitespace-nowrap">
+                <span class="text-xs text-plm-text-muted font-sans whitespace-nowrap">
                   <span class="font-mono font-bold text-plm-text">{persen}%</span>
                   {' '}• {materiSelesai}/{modul.jumlahMateri} materi
                 </span>
               </div>
             </div>
 
-            <a
-              href={`/modul/${modul.id}`}
-              aria-label={`${status === 'selesai' ? 'Pelajari lagi' : status === 'berlangsung' ? 'Lanjutkan' : 'Buka'} Modul ${modul.id}: ${modul.judul}`}
-              class:list={[
-                'inline-flex items-center justify-center min-h-[48px] px-6 rounded-full text-sm font-bold transition shrink-0 w-full sm:w-auto',
-                status === 'berlangsung'
-                  ? 'bg-plm-accent text-white hover:bg-plm-accent/90'
-                  : 'border border-plm-accent/40 text-plm-accent hover:bg-plm-accent/10',
-                focusRing,
-              ]}
+            <span
+              aria-hidden="true"
+              class="inline-flex items-center justify-center min-h-[48px] px-6 rounded-full text-sm font-bold shrink-0 w-full sm:w-auto border border-[rgb(var(--plm-accent-strong))]/50 text-[rgb(var(--plm-accent-strong))]"
             >
               {status === 'selesai' ? 'Pelajari Lagi' : status === 'berlangsung' ? 'Lanjutkan' : 'Buka Modul'}
-            </a>
-          </article>
+            </span>
+          </a>
         ))}
       </div>
     </section>
@@ -422,16 +417,16 @@ const statusBadge: Record<string, { label: string; class: string }> = {
     >
       <div class="flex items-center justify-between gap-3">
         <h2 id="lencana-kamu" class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
-          <span aria-hidden="true">🏅</span> Lencana Kamu
+          Lencana Kamu
         </h2>
         <a
           href="/profil"
           class:list={[
-            'inline-flex items-center justify-center min-h-[44px] px-4 rounded-full bg-plm-surface border border-plm-accent/40 text-xs font-bold text-plm-accent hover:bg-plm-accent/10 transition shrink-0',
+            'inline-flex items-center justify-center min-h-[44px] px-4 rounded-full bg-plm-surface border border-plm-accent/40 text-xs font-bold text-[rgb(var(--plm-accent-strong))] hover:bg-plm-accent/10 transition shrink-0',
             focusRing,
           ]}
         >
-          Buku Lencana ➔
+          Buku Lencana
         </a>
       </div>
 
@@ -450,7 +445,7 @@ const statusBadge: Record<string, { label: string; class: string }> = {
               </span>
               <div class="min-w-0">
                 <h3 class="text-sm font-bold font-display text-plm-text leading-snug">{badge.nama}</h3>
-                <p class="text-[11px] text-plm-text-muted mt-0.5 leading-relaxed line-clamp-2">{badge.deskripsi}</p>
+                <p class="text-xs text-plm-text-muted mt-0.5 leading-relaxed line-clamp-2">{badge.deskripsi}</p>
               </div>
             </article>
           ))}
