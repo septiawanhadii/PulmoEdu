@@ -41,9 +41,19 @@ const langkah = [
           <img src="/icon.svg?v=hitam1" alt="" class="w-9 h-9 rounded-xl" />
           <span class="font-bold font-display text-plm-text text-lg">Pulmo<span class="text-[rgb(var(--plm-accent-strong))]">Edu</span></span>
         </a>
-        <nav class="flex items-center gap-2" aria-label="Masuk">
-          <a href="/login-siswa" class="btn-pill btn-primary btn-sm">Masuk Siswa</a>
-          <a href="/login-guru" class="btn-pill btn-outline btn-sm">Portal Guru</a>
+        <button id="btn-menu-landing" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="drawer-landing" class="sm:hidden ml-auto inline-flex items-center justify-center w-11 h-11 rounded-full border border-plm-accent-muted/50 bg-plm-surface text-plm-text cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plm-accent">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div id="overlay-drawer-landing" class="sm:hidden fixed inset-0 z-40 bg-black/50 opacity-0 pointer-events-none transition-opacity duration-200" aria-hidden="true"></div>
+        <nav id="drawer-landing" data-open="false" class="drawer-landing flex items-center gap-2" aria-label="Masuk">
+          <div class="sm:hidden flex items-center justify-between w-full pb-1">
+            <span class="font-display font-bold text-base text-plm-text">Menu</span>
+            <button id="btn-tutup-menu-landing" type="button" aria-label="Tutup menu" class="inline-flex items-center justify-center w-11 h-11 rounded-full border border-plm-accent-muted/50 bg-plm-surface text-plm-text cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plm-accent">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+          <a href="/login-siswa" class="btn-pill btn-primary btn-sm max-sm:w-full max-sm:min-h-[48px]">Masuk Siswa</a>
+          <a href="/login-guru" class="btn-pill btn-outline btn-sm max-sm:w-full max-sm:min-h-[48px]">Portal Guru</a>
         </nav>
       </div>
     </header>
@@ -315,6 +325,42 @@ const langkah = [
         });
       });
     </script>
+
+    <script>
+      const btnMenuL = document.getElementById('btn-menu-landing');
+      const btnTutupL = document.getElementById('btn-tutup-menu-landing');
+      const drawerL = document.getElementById('drawer-landing');
+      const overlayL = document.getElementById('overlay-drawer-landing');
+      const mqL = window.matchMedia('(max-width: 639.98px)');
+      function syncInertL() {
+        if (!drawerL) return;
+        if (mqL.matches && drawerL.dataset.open !== 'true') drawerL.setAttribute('inert', '');
+        else drawerL.removeAttribute('inert');
+      }
+      function setDrawerL(open: boolean) {
+        if (!drawerL || !btnMenuL || !overlayL) return;
+        drawerL.dataset.open = String(open);
+        btnMenuL.setAttribute('aria-expanded', String(open));
+        btnMenuL.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
+        overlayL.classList.toggle('opacity-0', !open);
+        overlayL.classList.toggle('pointer-events-none', !open);
+        document.body.style.overflow = open && mqL.matches ? 'hidden' : '';
+        syncInertL();
+        if (open) btnTutupL?.focus(); else btnMenuL.focus();
+      }
+      btnMenuL?.addEventListener('click', () => setDrawerL(drawerL?.dataset.open !== 'true'));
+      btnTutupL?.addEventListener('click', () => setDrawerL(false));
+      overlayL?.addEventListener('click', () => setDrawerL(false));
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawerL?.dataset.open === 'true') setDrawerL(false); });
+      mqL.addEventListener?.('change', () => {
+        if (!mqL.matches && drawerL?.dataset.open === 'true') {
+          drawerL.dataset.open = 'false'; btnMenuL?.setAttribute('aria-expanded', 'false');
+          document.body.style.overflow = ''; overlayL?.classList.add('opacity-0', 'pointer-events-none');
+        }
+        syncInertL();
+      });
+      syncInertL();
+    </script>
   </body>
 </html>
 
@@ -438,7 +484,22 @@ const langkah = [
     to { opacity: 1; transform: translateY(0); }
   }
   @media (max-width: 400px) { .float-chip { display: none; } }
+
+  @media (max-width: 639.98px) {
+    .drawer-landing {
+      position: fixed; top: 0; right: 0; bottom: 0; z-index: 50;
+      width: 18rem; max-width: 85vw;
+      flex-direction: column; align-items: stretch; justify-content: flex-start;
+      gap: 0.75rem; padding: 1rem; overflow-y: auto;
+      background: rgb(var(--plm-surface)); border-left: 1px solid rgb(var(--plm-accent-muted) / 0.35);
+      box-shadow: -12px 0 32px rgb(0 0 0 / 0.18);
+      transform: translateX(105%); visibility: hidden;
+      transition: transform 0.25s ease, visibility 0s linear 0.25s;
+    }
+    .drawer-landing[data-open='true'] { transform: translateX(0); visibility: visible; transition: transform 0.25s ease; }
+  }
   @media (prefers-reduced-motion: reduce) {
+    .drawer-landing, #overlay-drawer-landing { transition: none !important; }
     .animate-fadeUp { animation: none; }
     .btn-pill, .quiz-option { transition: none; }
     .btn-pill:hover, .quiz-option:hover { transform: none; }
