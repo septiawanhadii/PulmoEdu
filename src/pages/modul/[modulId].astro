@@ -1,7 +1,6 @@
 ---
 import LayoutSiswa from '@/layouts/LayoutSiswa.astro';
 import Card from '@/components/ui/Card.astro';
-import Button from '@/components/ui/Button.astro';
 import Badge from '@/components/ui/Badge.astro';
 import Model3DViewer from '@/components/ui/Model3DViewer.astro';
 import ModuleStepMap from '@/components/ui/ModuleStepMap.astro';
@@ -51,35 +50,31 @@ const teksBacaModul = [
 ---
 
 <LayoutSiswa title={`Modul ${modul.id}: ${modul.judul} — Pulmo Edu`}>
-  <div class="space-y-8 max-w-4xl mx-auto">
-    <!-- Breadcrumb -->
-    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs font-semibold text-plm-text-muted">
-      <a href="/dashboard" class="hover:text-plm-accent min-h-[44px] inline-flex items-center">Dashboard</a>
-      <span aria-hidden="true">/</span>
-      <a href="/modul" class="hover:text-plm-accent min-h-[44px] inline-flex items-center">Modul</a>
-      <span aria-hidden="true">/</span>
-      <span class="text-plm-text" aria-current="page">Modul {modul.id}</span>
-    </nav>
+  <div class="space-y-6 max-w-3xl mx-auto">
+    <!-- Breadcrumb & Nav Header -->
+    <div class="space-y-1">
+      <div class="flex items-center gap-2 text-xs font-semibold text-plm-text-muted mb-1">
+        <a href="/dashboard" class="hover:text-[rgb(var(--plm-accent-strong))]">Dashboard</a>
+        <span>/</span>
+        <a href="/modul" class="hover:text-[rgb(var(--plm-accent-strong))]">Modul</a>
+        <span>/</span>
+        <span class="text-plm-text">Modul {modul.id}</span>
+      </div>
 
-    <!-- Hero modul ala Stitch: ikon dalam lingkaran pastel, judul, chip progres, ringkasan + dengarkan -->
-    <section class="bg-plm-surface border border-plm-accent-muted/30 rounded-[28px] p-6 sm:p-8 space-y-5">
-      <div class="flex items-center gap-4 sm:gap-6">
-        <span aria-hidden="true" class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-plm-accent-muted/25 border border-plm-accent-muted/30 flex items-center justify-center text-4xl sm:text-5xl shrink-0">{modul.icon}</span>
-        <div class="min-w-0 space-y-2">
-          <span class="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.14em] text-plm-accent bg-plm-accent/10 border border-plm-accent/20 px-3 py-1 rounded-full">
-            Modul {modul.id}
-          </span>
-          <h1 class="text-2xl sm:text-4xl font-bold font-display text-plm-text leading-tight">{modul.judul}</h1>
-          {stepMap.steps.length > 0 && (
-            <span class="inline-flex items-center gap-1 text-[11px] font-bold text-plm-text bg-plm-warning/25 border border-plm-warning/50 px-3 py-1 rounded-full">
-              <span aria-hidden="true">⭐</span> {completedTopics.length} dari {stepMap.steps.length} topik selesai
-            </span>
-          )}
+      <div class="flex items-center gap-4 pt-2">
+        <span class="text-5xl p-3 bg-plm-surface rounded-2xl shadow-sm border border-plm-accent-muted/20">{modul.icon}</span>
+        <div>
+          <span class="text-xs font-bold text-[rgb(var(--plm-accent-strong))] uppercase tracking-wider block">Modul {modul.id}</span>
+          <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text">{modul.judul}</h1>
         </div>
       </div>
+    </div>
+
+    <!-- Description Card + Kontrol Dengarkan -->
+    <Card variant="surface" class="space-y-4">
       <div class="space-y-2">
         <h2 class="text-sm font-bold uppercase text-plm-text-muted tracking-wide">Ringkasan Modul</h2>
-        <p class="text-sm sm:text-base text-plm-text leading-relaxed font-sans">{modul.deskripsi}</p>
+        <p class="text-sm text-plm-text leading-relaxed font-sans">{modul.deskripsi}</p>
       </div>
       <BacakanMateriIsland
         client:load
@@ -89,27 +84,15 @@ const teksBacaModul = [
         judul={`Modul ${modul.id}: ${modul.judul}`}
         kontenTeks={teksBacaModul}
       />
-    </section>
+    </Card>
 
-    <!-- Model 3D Interaktif — Hanya Modul 1: Organ Pernapasan (komponen tidak diubah) -->
+    <!-- Model 3D Interaktif — Hanya Modul 1: Organ Pernapasan -->
     {modul.id === '1' && (
-      <section aria-labelledby="eksplorasi-3d" class="space-y-4">
-        <div class="space-y-1">
-          <h2 id="eksplorasi-3d" class="text-xl sm:text-2xl font-bold font-display text-plm-text flex items-center gap-2">
-            <span aria-hidden="true">🧭</span> Eksplorasi 3D
-          </h2>
-          <p class="text-sm text-plm-text-muted font-sans leading-relaxed">
-            Putar, zoom, dan klik setiap organ untuk mempelajari struktur sistem pernapasan secara visual.
-          </p>
-        </div>
-        <div class="rounded-[28px] border border-plm-accent-muted/30 bg-plm-surface p-2 sm:p-3">
-          <Model3DViewer
-            title="Eksplorasi 3D Organ Pernapasan Manusia"
-            deskripsi="Putar, zoom, dan klik setiap organ untuk mempelajari struktur sistem pernapasan secara visual."
-            class="mb-0"
-          />
-        </div>
-      </section>
+      <Model3DViewer
+        title="Eksplorasi 3D Organ Pernapasan Manusia"
+        deskripsi="Putar, zoom, dan klik setiap organ untuk mempelajari struktur sistem pernapasan secara visual."
+        class="mb-0"
+      />
     )}
 
     {/* Panduan Pak Alvi + Peta Langkah Modul (berbasis completedTopics asli) */}
@@ -122,162 +105,152 @@ const teksBacaModul = [
     />
 
     <!-- Daftar Topik Materi -->
-    <section aria-labelledby="daftar-topik" class="space-y-4">
-      <h2 id="daftar-topik" class="text-xl sm:text-2xl font-bold font-display text-plm-text flex items-center gap-2">
-        <span aria-hidden="true">📖</span> Daftar Topik Pembelajaran
+    <div class="space-y-4">
+      <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
+        <span>📖</span> Daftar Topik Pembelajaran
       </h2>
 
       {stepMap.steps.length > 0 ? (
-        <div class="space-y-4">
+        <div class="space-y-3">
           {stepMap.steps.map((step) => {
             const isTopicDone = step.status === 'selesai';
             const isCurrent = step.status === 'saat_ini';
             return (
-              <div
-                class={`bg-plm-surface border rounded-[28px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition ${
-                  isCurrent
-                    ? 'border-plm-accent shadow-md'
-                    : step.canOpen
-                    ? 'border-plm-accent-muted/30 hover:border-plm-accent'
-                    : 'border-dashed border-plm-accent-muted/40 opacity-80 bg-plm-bg/60'
+              <Card
+                variant="surface"
+                class={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition ${
+                  step.canOpen
+                    ? 'hover:border-plm-accent'
+                    : 'opacity-80 bg-plm-bg/60 border-dashed'
                 }`}
               >
-                <div class="flex items-center gap-4 min-w-0">
-                  <div aria-hidden="true" class={`w-12 h-12 rounded-[18px] font-bold text-base flex items-center justify-center shrink-0 ${
+                <div class="flex items-center gap-3">
+                  <div class={`w-8 h-8 rounded-xl font-bold text-xs flex items-center justify-center shrink-0 ${
                     isTopicDone
                       ? 'bg-plm-success/20 text-plm-success'
                       : isCurrent
-                      ? 'bg-plm-accent text-white'
+                      ? 'bg-[rgb(var(--plm-accent-strong))] text-white'
                       : 'bg-plm-accent-muted/25 text-plm-text-muted'
                   }`}>
                     {isTopicDone ? '✓' : step.canOpen ? step.stepNumber : '🔒'}
                   </div>
-                  <div class="min-w-0 space-y-1">
+                  <div>
                     <div class="flex items-center gap-2 flex-wrap">
-                      <h3 class="text-base sm:text-lg font-bold font-display text-plm-text leading-snug">{step.title}</h3>
+                      <h3 class="text-base font-bold font-display text-plm-text">{step.title}</h3>
                       {isTopicDone && <Badge variant="success">Selesai</Badge>}
                       {isCurrent && <Badge variant="accent">Saat Ini</Badge>}
                       {!step.canOpen && <Badge variant="info">Terkunci Berikutnya</Badge>}
                     </div>
-                    <p class="text-xs sm:text-sm text-plm-text-muted font-sans leading-relaxed">{step.description}</p>
+                    <p class="text-xs text-plm-text-muted mt-0.5">{step.description}</p>
                   </div>
                 </div>
 
                 {step.canOpen ? (
-                  <a href={`/modul/${modul.id}/materi/${step.topicId}`} class={`shrink-0 inline-flex items-center justify-center min-h-[48px] px-6 rounded-full text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plm-accent ${isCurrent ? 'bg-plm-accent text-white hover:bg-plm-accent/90' : 'bg-plm-accent/10 text-plm-accent border border-plm-accent/25 hover:bg-plm-accent/20'}`}>
-                    {isTopicDone ? 'Baca Lagi ➔' : 'Baca Materi ➔'}
-                  </a>
+                  <a href={`/modul/${modul.id}/materi/${step.topicId}`} class="inline-flex min-h-[48px] items-center justify-center rounded-full px-6 py-3 font-semibold transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] motion-reduce:transition-none bg-[rgb(var(--plm-accent-strong))] text-white">{isTopicDone ? 'Baca Lagi ' : 'Baca Materi '}</a>
                 ) : (
                   <span
                     aria-disabled="true"
-                    class="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-[48px] px-5 text-xs font-bold text-plm-text-muted bg-plm-surface border border-plm-accent-muted/30 rounded-full"
+                    class="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold text-plm-text-muted bg-plm-surface border border-plm-accent-muted/30 px-3.5 py-2 rounded-xl"
                   >
                     🔒 Selesaikan topik sebelumnya
                   </span>
                 )}
-              </div>
+              </Card>
             );
           })}
         </div>
       ) : (
-        <div class="bg-plm-surface border border-plm-accent-muted/30 rounded-[28px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="flex items-center gap-4">
-            <div aria-hidden="true" class="w-12 h-12 rounded-[18px] bg-plm-accent/15 text-plm-accent font-bold text-base flex items-center justify-center shrink-0">
-              1
+        <div class="space-y-3">
+          <Card variant="surface" class="flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-xl bg-plm-accent/15 text-[rgb(var(--plm-accent-strong))] font-bold text-xs flex items-center justify-center shrink-0">
+                1
+              </div>
+              <div>
+                <h3 class="text-base font-bold font-display text-plm-text">Materi Modul {modul.id}</h3>
+                <p class="text-xs text-plm-text-muted mt-0.5">Materi interaktif kurikulum pernapasan.</p>
+              </div>
             </div>
-            <div class="space-y-1">
-              <h3 class="text-base sm:text-lg font-bold font-display text-plm-text">Materi Modul {modul.id}</h3>
-              <p class="text-xs sm:text-sm text-plm-text-muted font-sans">Materi interaktif kurikulum pernapasan.</p>
-            </div>
-          </div>
-          <a href={`/modul/${modul.id}/materi/pengantar`} class="shrink-0 inline-flex items-center justify-center min-h-[48px] px-6 rounded-full text-sm font-bold bg-plm-accent/10 text-plm-accent border border-plm-accent/25 hover:bg-plm-accent/20 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plm-accent">
-            Baca Materi ➔
-          </a>
+            <a href={`/modul/${modul.id}/materi/pengantar`} class="inline-flex min-h-[48px] items-center justify-center rounded-full px-6 py-3 font-semibold transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] motion-reduce:transition-none border-[1.5px] border-[rgb(var(--plm-accent-strong))]/50 text-[rgb(var(--plm-accent-strong))] bg-plm-surface">Baca Materi</a>
+          </Card>
         </div>
       )}
-    </section>
+    </div>
 
     <!-- Aktivitas Modul Spesifik & Kuis -->
-    <section aria-labelledby="evaluasi-aktivitas" class="space-y-4">
-      <h2 id="evaluasi-aktivitas" class="text-xl sm:text-2xl font-bold font-display text-plm-text flex items-center gap-2">
-        <span aria-hidden="true">🎯</span> Evaluasi &amp; Aktivitas
+    <div class="pt-4 space-y-4">
+      <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
+        <span>🎯</span> Evaluasi &amp; Aktivitas
       </h2>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Tombol Kuis Modul */}
-        <div class={`bg-plm-surface border border-plm-error/40 rounded-[28px] p-5 sm:p-6 space-y-3 flex flex-col ${!['2','3','5'].includes(modul.id) ? 'sm:col-span-2' : ''}`}>
-          <div class="flex items-center gap-3">
-            <span aria-hidden="true" class="w-12 h-12 rounded-[18px] bg-plm-error/15 flex items-center justify-center text-2xl shrink-0">📝</span>
-            <h3 class="text-base sm:text-lg font-bold font-display text-plm-text">Kuis Modul {modul.id}</h3>
+        <Card variant="surface" class="space-y-3 border-plm-accent/30">
+          <div class="flex items-center gap-2">
+            <span class="text-2xl">📝</span>
+            <h3 class="text-base font-bold font-display text-plm-text">Kuis Modul {modul.id}</h3>
           </div>
-          <p class="text-xs sm:text-sm text-plm-text-muted font-sans leading-relaxed flex-1">
-            Uji pemahamanmu dari materi yang telah dibaca untuk mendapatkan hingga 120 XP.
+          <p class="text-xs text-plm-text-muted leading-relaxed">
+            Uji pemahamanmu dari materi yang telah dibaca. XP yang kamu dapat bergantung pada jumlah soal dan jawaban benar.
           </p>
-          <a href={`/modul/${modul.id}/kuis`} class="inline-flex items-center justify-center min-h-[48px] px-6 rounded-full bg-plm-accent text-white text-sm font-bold hover:bg-plm-accent/90 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plm-accent">
-            Mulai Kuis 🚀
-          </a>
-        </div>
+          <a href={`/modul/${modul.id}/kuis`} class="inline-flex min-h-[48px] items-center justify-center rounded-full px-6 py-3 font-semibold transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] motion-reduce:transition-none bg-[rgb(var(--plm-accent-strong))] text-white">Mulai Kuis</a>
+        </Card>
 
+        {/* Modul 2: Aktivitas Khusus Simulasi Napas Interaktif */}
         {modul.id === '2' && (
-          <div class="bg-plm-surface border border-plm-accent-muted/40 rounded-[28px] p-5 sm:p-6 space-y-3 flex flex-col">
-            <div class="flex items-center gap-3">
-              <span aria-hidden="true" class="w-12 h-12 rounded-[18px] bg-plm-accent-muted/25 flex items-center justify-center text-2xl shrink-0">🫁</span>
-              <h3 class="text-base sm:text-lg font-bold font-display text-plm-text">Simulasi Napas Interaktif</h3>
+          <Card variant="surface" class="space-y-3 border-plm-accent">
+            <div class="flex items-center gap-2">
+              <span class="text-2xl">🫁</span>
+              <h3 class="text-base font-bold font-display text-plm-text">Simulasi Napas Interaktif</h3>
             </div>
-            <p class="text-xs sm:text-sm text-plm-text-muted font-sans leading-relaxed flex-1">
+            <p class="text-xs text-plm-text-muted leading-relaxed">
               Amati animasi paru-paru, tulang rusuk, dan diafragma saat inspirasi &amp; ekspirasi serta coba mode Bernapas Bersama.
             </p>
-            <a href="/simulasi-napas" class="inline-flex items-center justify-center min-h-[48px] px-6 rounded-full bg-plm-accent/10 text-plm-accent border border-plm-accent/25 text-sm font-bold hover:bg-plm-accent/20 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plm-accent">
-              Buka Simulasi Napas 🫁
-            </a>
-          </div>
+            <a href="/simulasi-napas" class="inline-flex min-h-[48px] items-center justify-center rounded-full px-6 py-3 font-semibold transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] motion-reduce:transition-none border-[1.5px] border-[rgb(var(--plm-accent-strong))]/50 text-[rgb(var(--plm-accent-strong))] bg-plm-surface">Buka Simulasi Napas</a>
+          </Card>
         )}
 
+        {/* Modul 3: Aktivitas Khusus Pengukuran Laju Napas */}
         {modul.id === '3' && (
-          <div class="bg-plm-surface border border-plm-warning/60 rounded-[28px] p-5 sm:p-6 space-y-3 flex flex-col">
-            <div class="flex items-center gap-3">
-              <span aria-hidden="true" class="w-12 h-12 rounded-[18px] bg-plm-warning/25 flex items-center justify-center text-2xl shrink-0">⏱️</span>
-              <h3 class="text-base sm:text-lg font-bold font-display text-plm-text">Ukur Laju Napas</h3>
+          <Card variant="surface" class="space-y-3 border-plm-warning">
+            <div class="flex items-center gap-2">
+              <span class="text-2xl">⏱️</span>
+              <h3 class="text-base font-bold font-display text-plm-text">Ukur Laju Napas</h3>
             </div>
-            <p class="text-xs sm:text-sm text-plm-text-muted font-sans leading-relaxed flex-1">
+            <p class="text-xs text-plm-text-muted leading-relaxed">
               Catat laju napasmu secara manual untuk membuat piktogram pernapasan.
             </p>
-            <a href="/pengukuran-napas" class="inline-flex items-center justify-center min-h-[48px] px-6 rounded-full bg-plm-accent/10 text-plm-accent border border-plm-accent/25 text-sm font-bold hover:bg-plm-accent/20 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plm-accent">
-              Buka Pengukuran Napas ⏱️
-            </a>
-          </div>
+            <a href="/pengukuran-napas" class="inline-flex min-h-[48px] items-center justify-center rounded-full px-6 py-3 font-semibold transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] motion-reduce:transition-none border-[1.5px] border-[rgb(var(--plm-accent-strong))]/50 text-[rgb(var(--plm-accent-strong))] bg-plm-surface">Buka Pengukuran Napas</a>
+          </Card>
         )}
 
+        {/* Modul 5: Aktivitas Khusus Simulasi Napas & Proyek STEM Paru-Paru */}
         {modul.id === '5' && (
           <>
-            <div class="bg-plm-surface border border-plm-accent-muted/40 rounded-[28px] p-5 sm:p-6 space-y-3 flex flex-col">
-              <div class="flex items-center gap-3">
-                <span aria-hidden="true" class="w-12 h-12 rounded-[18px] bg-plm-accent-muted/25 flex items-center justify-center text-2xl shrink-0">🔬</span>
-                <h3 class="text-base sm:text-lg font-bold font-display text-plm-text">Proyek Model Paru-Paru</h3>
+            <Card variant="surface" class="space-y-3 border-plm-accent">
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">🔬</span>
+                <h3 class="text-base font-bold font-display text-plm-text">Proyek Model Paru-Paru</h3>
               </div>
-              <p class="text-xs sm:text-sm text-plm-text-muted font-sans leading-relaxed flex-1">
+              <p class="text-xs text-plm-text-muted leading-relaxed">
                 Rakit virtual model paru-paru buatan dari botol dan balon.
               </p>
-              <a href="/proyek-akhir" class="inline-flex items-center justify-center min-h-[48px] px-6 rounded-full bg-plm-accent/10 text-plm-accent border border-plm-accent/25 text-sm font-bold hover:bg-plm-accent/20 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plm-accent">
-                Buka Simulasi STEM 🧪
-              </a>
-            </div>
+              <a href="/proyek-akhir" class="inline-flex min-h-[48px] items-center justify-center rounded-full px-6 py-3 font-semibold transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] motion-reduce:transition-none border-[1.5px] border-[rgb(var(--plm-accent-strong))]/50 text-[rgb(var(--plm-accent-strong))] bg-plm-surface">Buka Simulasi STEM</a>
+            </Card>
 
-            <div class="bg-plm-surface border border-plm-accent-muted/40 rounded-[28px] p-5 sm:p-6 space-y-3 flex flex-col">
-              <div class="flex items-center gap-3">
-                <span aria-hidden="true" class="w-12 h-12 rounded-[18px] bg-plm-accent-muted/25 flex items-center justify-center text-2xl shrink-0">🫁</span>
-                <h3 class="text-base sm:text-lg font-bold font-display text-plm-text">Simulasi Napas Interaktif</h3>
+            <Card variant="surface" class="space-y-3 border-plm-accent/50">
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">🫁</span>
+                <h3 class="text-base font-bold font-display text-plm-text">Simulasi Napas Interaktif</h3>
               </div>
-              <p class="text-xs sm:text-sm text-plm-text-muted font-sans leading-relaxed flex-1">
+              <p class="text-xs text-plm-text-muted leading-relaxed">
                 Bandingkan model botolmu dengan animasi organ paru-paru, tulang rusuk, dan diafragma sungguhan.
               </p>
-              <a href="/simulasi-napas" class="inline-flex items-center justify-center min-h-[48px] px-6 rounded-full bg-plm-accent/10 text-plm-accent border border-plm-accent/25 text-sm font-bold hover:bg-plm-accent/20 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plm-accent">
-                Buka Simulasi Napas 🫁
-              </a>
-            </div>
+              <a href="/simulasi-napas" class="inline-flex min-h-[48px] items-center justify-center rounded-full px-6 py-3 font-semibold transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] motion-reduce:transition-none border-[1.5px] border-[rgb(var(--plm-accent-strong))]/50 text-[rgb(var(--plm-accent-strong))] bg-plm-surface">Buka Simulasi Napas</a>
+            </Card>
           </>
         )}
       </div>
-    </section>
+    </div>
   </div>
 </LayoutSiswa>
