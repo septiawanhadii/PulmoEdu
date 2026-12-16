@@ -199,7 +199,7 @@ export default function BankSoalGuruIsland({
       {/* Bar Pemilihan Kelas & Ringkasan */}
       <div className="bg-plm-surface border border-plm-accent-muted/20 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
         <div className="space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-plm-accent block">
+          <span className="text-xs font-bold uppercase tracking-wider text-plm-accent-strong block">
             {selectedKelas?.sekolah || 'SD Merdeka'}
           </span>
           <div className="flex items-center gap-2 flex-wrap">
@@ -207,7 +207,7 @@ export default function BankSoalGuruIsland({
               {selectedKelas?.namaKelas || 'Kelas Aktif'}
             </h2>
             {selectedKelas && (
-              <code className="text-xs font-mono font-bold text-plm-accent bg-plm-accent/10 px-2 py-0.5 rounded-lg border border-plm-accent/20">
+              <code className="text-xs font-mono font-bold text-plm-accent-strong bg-plm-accent/10 px-2 py-0.5 rounded-lg border border-plm-accent/20">
                 {selectedKelas.kodeKelas}
               </code>
             )}
@@ -241,7 +241,7 @@ export default function BankSoalGuruIsland({
       {errorMsg && (
         <div
           role="alert"
-          className="bg-plm-error/15 border border-plm-error/30 text-plm-error text-xs font-semibold p-3.5 rounded-xl flex items-center gap-2"
+          className="bg-plm-error/15 border border-plm-error/30 text-plm-error-strong text-xs font-semibold p-3.5 rounded-xl flex items-center gap-2"
         >
           <span>⚠️</span>
           <span>{errorMsg}</span>
@@ -352,7 +352,7 @@ export default function BankSoalGuruIsland({
               >
                 <span>Pilihan {item.letter}</span>
                 {kunciJawaban === item.letter && (
-                  <span className="text-[10px] font-bold text-plm-success">✓ Kunci Jawaban</span>
+                  <span className="text-xs font-bold text-plm-success">✓ Kunci Jawaban</span>
                 )}
               </label>
               <input
@@ -430,7 +430,7 @@ export default function BankSoalGuruIsland({
               aria-label="Filter berdasarkan modul"
               value={filterModul}
               onChange={(e) => setFilterModul(e.target.value as 'semua' | ModulId)}
-              className="border border-plm-accent-muted/30 rounded-xl px-3 py-1.5 text-xs font-semibold bg-plm-surface text-plm-text min-h-[36px]"
+              className="border border-plm-accent-muted/30 rounded-xl px-4 min-h-[44px] inline-flex items-center text-xs font-semibold bg-plm-surface text-plm-text min-h-[44px]"
             >
               <option value="semua">Semua Modul</option>
               {MODUL_OPTIONS.map((m) => (
@@ -444,7 +444,7 @@ export default function BankSoalGuruIsland({
               aria-label="Filter berdasarkan status soal"
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value as 'semua' | 'aktif' | 'nonaktif')}
-              className="border border-plm-accent-muted/30 rounded-xl px-3 py-1.5 text-xs font-semibold bg-plm-surface text-plm-text min-h-[36px]"
+              className="border border-plm-accent-muted/30 rounded-xl px-4 min-h-[44px] inline-flex items-center text-xs font-semibold bg-plm-surface text-plm-text min-h-[44px]"
             >
               <option value="semua">Semua Status</option>
               <option value="aktif">Aktif</option>
@@ -483,18 +483,18 @@ export default function BankSoalGuruIsland({
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                     <div className="space-y-1.5 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-lg bg-plm-accent/15 text-plm-accent">
+                        <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-lg bg-plm-accent/15 text-plm-accent-strong">
                           Modul {q.modulId}
                         </span>
-                        <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-lg bg-plm-bg border border-plm-accent-muted/20 text-plm-text-muted">
+                        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-lg bg-plm-bg border border-plm-accent-muted/20 text-plm-text-muted">
                           {guide?.ikon || '🧠'} {q.konsepLabel}
                         </span>
                         {q.aktif ? (
-                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-plm-success/15 text-plm-success">
+                          <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-plm-success/15 text-plm-success">
                             Aktif di Kuis
                           </span>
                         ) : (
-                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-plm-error/15 text-plm-error">
+                          <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-plm-error/15 text-plm-error-strong">
                             Nonaktif
                           </span>
                         )}
@@ -510,7 +510,7 @@ export default function BankSoalGuruIsland({
                       onClick={() => handleToggleActive(q)}
                       className={`text-xs font-bold px-3.5 py-2 rounded-xl border transition shrink-0 min-h-[38px] cursor-pointer disabled:opacity-50 ${
                         q.aktif
-                          ? 'border-plm-error/35 text-plm-error hover:bg-plm-error/10'
+                          ? 'border-plm-error/35 text-plm-error-strong hover:bg-plm-error/10'
                           : 'border-plm-success/40 text-plm-success hover:bg-plm-success/10'
                       }`}
                     >
@@ -535,7 +535,7 @@ export default function BankSoalGuruIsland({
                           }`}
                         >
                           <span
-                            className={`w-6 h-6 rounded-md font-mono font-bold text-[11px] flex items-center justify-center shrink-0 ${
+                            className={`w-6 h-6 rounded-md font-mono font-bold text-xs flex items-center justify-center shrink-0 ${
                               isKey
                                 ? 'bg-plm-success text-white'
                                 : 'bg-plm-surface border border-plm-accent-muted/25 text-plm-text'
@@ -544,7 +544,7 @@ export default function BankSoalGuruIsland({
                             {opt.id}
                           </span>
                           <span className="flex-1">{opt.teks}</span>
-                          {isKey && <span className="text-[10px] text-plm-success">✓</span>}
+                          {isKey && <span className="text-xs text-plm-success">✓</span>}
                         </div>
                       );
                     })}

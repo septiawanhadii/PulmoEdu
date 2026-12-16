@@ -242,7 +242,7 @@ export default function KelasManagerIsland() {
                 setCreatedNotice(null);
                 setPendingConfirm(null);
               }}
-              className="hover:text-plm-accent transition cursor-pointer"
+              className="hover:text-plm-accent-strong transition cursor-pointer"
             >
               ← Semua Kelas
             </button>
@@ -260,13 +260,13 @@ export default function KelasManagerIsland() {
                 setCreatedNotice(null);
                 setPendingConfirm(null);
               }}
-              className="text-xs font-bold text-plm-accent bg-plm-accent/10 hover:bg-plm-accent/20 px-3 py-1.5 rounded-lg transition cursor-pointer"
+              className="text-xs font-bold text-plm-accent-strong bg-plm-accent/10 hover:bg-plm-accent/20 px-4 min-h-[44px] rounded-full transition cursor-pointer"
             >
               + Buat / Pilih Kelas Lain
             </button>
             <a
               href={`/api/guru/laporan?kelasId=${encodeURIComponent(selectedKelas.id)}`}
-              className="text-xs font-bold text-plm-accent hover:underline"
+              className="text-xs font-bold text-plm-accent-strong hover:underline"
             >
               ⬇️ Unduh Rekap CSV Kelas Ini
             </a>
@@ -278,7 +278,7 @@ export default function KelasManagerIsland() {
           <div className="flex items-start justify-between gap-3 flex-wrap">
             <div>
               {selectedKelas.sekolah && (
-                <span className="text-[11px] font-bold uppercase tracking-wider text-plm-accent block mb-0.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-plm-accent-strong block mb-0.5">
                   🏫 {selectedKelas.sekolah}
                 </span>
               )}
@@ -291,17 +291,17 @@ export default function KelasManagerIsland() {
               </p>
             </div>
             <div className="text-right">
-              <span className="text-[10px] font-bold uppercase text-plm-text-muted block">
+              <span className="text-xs font-bold uppercase text-plm-text-muted block">
                 Kode Kelas
               </span>
               <div className="flex items-center gap-2 mt-1">
-                <code className="text-2xl font-mono font-bold text-plm-accent tracking-widest bg-plm-accent/10 px-3 py-1 rounded-xl border border-plm-accent/20">
+                <code className="text-2xl font-mono font-bold text-plm-accent-strong tracking-widest bg-plm-accent/10 px-3 py-1 rounded-xl border border-plm-accent/20">
                   {selectedKelas.kodeKelas}
                 </code>
                 <button
                   type="button"
                   onClick={() => copyToClipboard(selectedKelas.kodeKelas, 'kelas')}
-                  className="text-xs font-semibold text-plm-text-muted hover:text-plm-accent transition px-2 py-1 rounded-lg border border-plm-accent-muted/20 hover:border-plm-accent/30 min-h-[36px] cursor-pointer"
+                  className="text-xs font-semibold text-plm-text-muted hover:text-plm-accent-strong transition px-3 min-h-[44px] inline-flex items-center rounded-full border border-plm-accent-muted/20 hover:border-plm-accent/30 min-h-[44px] cursor-pointer"
                 >
                   {copiedId === 'kelas' ? '✓ Tersalin' : '📋 Salin'}
                 </button>
@@ -310,8 +310,8 @@ export default function KelasManagerIsland() {
           </div>
 
           <div className="bg-plm-accent/5 border border-plm-accent/15 rounded-xl p-3 text-xs text-plm-text-muted">
-            💡 Bagikan <strong className="text-plm-accent">Kode Kelas</strong> dan{' '}
-            <strong className="text-plm-accent">Kode Siswa</strong> masing-masing kepada murid.
+            💡 Bagikan <strong className="text-plm-accent-strong">Kode Kelas</strong> dan{' '}
+            <strong className="text-plm-accent-strong">Kode Siswa</strong> masing-masing kepada murid.
             Siswa yang dinonaktifkan tidak bisa login lagi, namun riwayat belajarnya tetap aman tersimpan.
           </div>
         </div>
@@ -324,7 +324,7 @@ export default function KelasManagerIsland() {
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-plm-success block">
+                <span className="text-xs font-bold uppercase tracking-wider text-plm-success block">
                   ✓ Siswa Baru Berhasil Ditambahkan
                 </span>
                 <h3 className="text-base font-bold font-display text-plm-text mt-0.5">
@@ -337,7 +337,7 @@ export default function KelasManagerIsland() {
               <button
                 type="button"
                 onClick={() => setCreatedNotice(null)}
-                className="text-xs font-semibold text-plm-text-muted hover:text-plm-text px-2 py-1 rounded-lg cursor-pointer"
+                className="text-xs font-semibold text-plm-text-muted hover:text-plm-text px-3 min-h-[44px] inline-flex items-center rounded-full cursor-pointer"
               >
                 Tutup ✕
               </button>
@@ -345,15 +345,15 @@ export default function KelasManagerIsland() {
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <div className="bg-plm-surface border border-plm-accent-muted/20 rounded-xl px-4 py-2">
-                <span className="text-[10px] font-bold uppercase text-plm-text-muted block">
+                <span className="text-xs font-bold uppercase text-plm-text-muted block">
                   Kode Kelas
                 </span>
-                <code className="text-lg font-mono font-bold text-plm-accent tracking-widest">
+                <code className="text-lg font-mono font-bold text-plm-accent-strong tracking-widest">
                   {createdNotice.kodeKelas}
                 </code>
               </div>
               <div className="bg-plm-surface border border-plm-warning/40 rounded-xl px-4 py-2">
-                <span className="text-[10px] font-bold uppercase text-plm-text-muted block">
+                <span className="text-xs font-bold uppercase text-plm-text-muted block">
                   Kode Login Siswa
                 </span>
                 <code className="text-lg font-mono font-bold text-plm-warning tracking-widest">
@@ -379,7 +379,7 @@ export default function KelasManagerIsland() {
         {errorMsg && (
           <div
             role="alert"
-            className="bg-plm-error/15 text-plm-error text-xs font-semibold p-3 rounded-xl flex gap-2"
+            className="bg-plm-error/15 text-plm-error-strong text-xs font-semibold p-3 rounded-xl flex gap-2"
           >
             <span>⚠️</span> {errorMsg}
           </div>
@@ -472,7 +472,7 @@ export default function KelasManagerIsland() {
               {submitting ? 'Memproses...' : '+ Daftarkan'}
             </button>
           </form>
-          <p className="text-[11px] text-plm-text-muted mt-2">
+          <p className="text-xs text-plm-text-muted mt-2">
             Sistem otomatis membuat kode login unik 4 karakter dan menampilkannya langsung setelah siswa ditambahkan.
           </p>
         </div>
@@ -483,7 +483,7 @@ export default function KelasManagerIsland() {
             <h3 className="text-xs font-bold uppercase text-plm-text-muted tracking-wider">
               Daftar Siswa
             </h3>
-            <span className="text-xs font-mono font-bold text-plm-accent">
+            <span className="text-xs font-mono font-bold text-plm-accent-strong">
               {selectedKelas.siswaList.length} siswa
             </span>
           </div>
@@ -513,32 +513,32 @@ export default function KelasManagerIsland() {
                         <span className="text-xs font-mono text-plm-text-muted w-5 shrink-0">
                           {idx + 1}
                         </span>
-                        <div className="w-8 h-8 rounded-full bg-plm-accent/20 text-plm-accent font-bold text-xs flex items-center justify-center shrink-0">
+                        <div className="w-8 h-8 rounded-full bg-plm-accent/20 text-plm-accent-strong font-bold text-xs flex items-center justify-center shrink-0">
                           {siswa.nama.charAt(0)}
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <a
                               href={`/guru/siswa/${siswa.id}`}
-                              className="text-sm font-semibold text-plm-text hover:text-plm-accent truncate"
+                              className="text-sm font-semibold text-plm-text hover:text-plm-accent-strong truncate"
                             >
                               {siswa.nama}
                             </a>
                             {isDeactivated ? (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-plm-error/15 text-plm-error">
+                              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-plm-error/15 text-plm-error-strong">
                                 Nonaktif
                               </span>
                             ) : siswa.status === 'aktif' ? (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-plm-success/15 text-plm-success">
+                              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-plm-success/15 text-plm-success">
                                 Aktif
                               </span>
                             ) : (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-plm-accent/15 text-plm-accent">
+                              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-plm-accent/15 text-plm-accent-strong">
                                 Belum Login
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] text-plm-text-muted font-mono mt-0.5">
+                          <div className="text-xs text-plm-text-muted font-mono mt-0.5">
                             ⚡ {siswa.xpTotal ?? 0} XP · 📚 {siswa.modulSelesai ?? 0}/5 modul · 🫁{' '}
                             {siswa.jumlahPengukuran ?? 0}x ukur
                           </div>
@@ -548,13 +548,13 @@ export default function KelasManagerIsland() {
                       {/* Kode Akses & Aksi Manajemen */}
                       <div className="flex items-center gap-2 flex-wrap sm:justify-end">
                         <div className="flex items-center gap-1.5">
-                          <code className="text-xs font-mono font-bold text-plm-warning bg-plm-warning/10 px-2 py-1 rounded-lg border border-plm-warning/20 tracking-widest">
+                          <code className="text-xs font-mono font-bold text-plm-warning bg-plm-warning/10 px-3 min-h-[44px] inline-flex items-center rounded-full border border-plm-warning/20 tracking-widest">
                             {siswa.kodeAkses}
                           </code>
                           <button
                             type="button"
                             onClick={() => copyToClipboard(siswa.kodeAkses, siswa.id)}
-                            className="text-[11px] text-plm-text-muted hover:text-plm-accent transition px-2 py-1 rounded-lg border border-plm-accent-muted/20 hover:border-plm-accent/30 cursor-pointer"
+                            className="text-xs text-plm-text-muted hover:text-plm-accent-strong transition px-3 min-h-[44px] inline-flex items-center rounded-full border border-plm-accent-muted/20 hover:border-plm-accent/30 cursor-pointer"
                             title="Salin kode siswa"
                           >
                             {copiedId === siswa.id ? '✓' : '📋'}
@@ -563,7 +563,7 @@ export default function KelasManagerIsland() {
 
                         <a
                           href={`/guru/siswa/${siswa.id}`}
-                          className="text-[11px] font-semibold text-plm-accent hover:underline px-2 py-1"
+                          className="text-xs font-semibold text-plm-accent-strong hover:underline px-2 py-1"
                         >
                           Detail
                         </a>
@@ -575,7 +575,7 @@ export default function KelasManagerIsland() {
                             setErrorMsg('');
                             setSuccessMsg('');
                           }}
-                          className="text-[11px] font-semibold text-plm-warning hover:bg-plm-warning/10 px-2.5 py-1.5 rounded-lg border border-plm-warning/30 transition cursor-pointer"
+                          className="text-xs font-semibold text-plm-warning hover:bg-plm-warning/10 px-2.5 py-1.5 rounded-lg border border-plm-warning/30 transition cursor-pointer"
                         >
                           ↺ Reset Progres
                         </button>
@@ -588,7 +588,7 @@ export default function KelasManagerIsland() {
                             setErrorMsg('');
                             setSuccessMsg('');
                           }}
-                          className="text-[11px] font-semibold text-plm-error hover:bg-plm-error/10 px-2.5 py-1.5 rounded-lg border border-plm-error/30 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                          className="text-xs font-semibold text-plm-error-strong hover:bg-plm-error/10 px-2.5 py-1.5 rounded-lg border border-plm-error/30 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                         >
                           {isDeactivated ? 'Sudah Nonaktif' : 'Nonaktifkan'}
                         </button>
@@ -610,7 +610,7 @@ export default function KelasManagerIsland() {
       {errorMsg && (
         <div
           role="alert"
-          className="bg-plm-error/15 text-plm-error text-xs font-semibold p-3 rounded-xl flex gap-2"
+          className="bg-plm-error/15 text-plm-error-strong text-xs font-semibold p-3 rounded-xl flex gap-2"
         >
           <span>⚠️</span> {errorMsg}
         </div>
@@ -660,7 +660,7 @@ export default function KelasManagerIsland() {
             {submitting ? 'Memproses...' : '+ Buat'}
           </button>
         </form>
-        <p className="text-[11px] text-plm-text-muted mt-2">
+        <p className="text-xs text-plm-text-muted mt-2">
           Sistem otomatis membuat <strong>Kode Kelas 6 karakter unik</strong> dan menautkannya ke akun guru Anda sehingga dapat langsung dipilih di Dashboard, Bank Soal, dan Analitik.
         </p>
       </div>
@@ -685,7 +685,7 @@ export default function KelasManagerIsland() {
               <div className="flex items-start justify-between gap-2">
                 <div>
                   {kelas.sekolah && (
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-plm-accent block">
+                    <span className="text-xs font-bold uppercase tracking-wider text-plm-accent-strong block">
                       {kelas.sekolah}
                     </span>
                   )}
@@ -697,10 +697,10 @@ export default function KelasManagerIsland() {
                   </p>
                 </div>
                 <div className="text-right">
-                  <span className="text-[10px] font-bold text-plm-text-muted uppercase block mb-1">
+                  <span className="text-xs font-bold text-plm-text-muted uppercase block mb-1">
                     Kode Kelas
                   </span>
-                  <code className="text-sm font-mono font-bold text-plm-accent bg-plm-accent/10 px-2.5 py-1 rounded-lg border border-plm-accent/20 tracking-widest">
+                  <code className="text-sm font-mono font-bold text-plm-accent-strong bg-plm-accent/10 px-3.5 min-h-[44px] inline-flex items-center rounded-lg border border-plm-accent/20 tracking-widest">
                     {kelas.kodeKelas}
                   </code>
                 </div>
@@ -711,13 +711,13 @@ export default function KelasManagerIsland() {
                   {kelas.siswaList.slice(0, 5).map((s) => (
                     <span
                       key={s.id}
-                      className="text-[11px] bg-plm-bg border border-plm-accent-muted/20 px-2 py-0.5 rounded-full text-plm-text-muted"
+                      className="text-xs bg-plm-bg border border-plm-accent-muted/20 px-2 py-0.5 rounded-full text-plm-text-muted"
                     >
                       {s.nama.split(' ')[0]}
                     </span>
                   ))}
                   {kelas.siswaList.length > 5 && (
-                    <span className="text-[11px] text-plm-text-muted px-1">
+                    <span className="text-xs text-plm-text-muted px-1">
                       +{kelas.siswaList.length - 5} lainnya
                     </span>
                   )}
