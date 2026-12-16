@@ -8,7 +8,7 @@ import KelasManagerIsland from '@/components/islands/KelasManagerIsland';
     <!-- Header -->
     <div class="space-y-1">
       <div class="flex items-center gap-2 text-xs font-semibold text-plm-text-muted mb-1">
-        <a href="/guru/dashboard" class="hover:text-plm-accent">Dashboard</a>
+        <a href="/guru/dashboard" class="inline-flex items-center min-h-[44px] hover:text-plm-accent-strong focus-visible:outline-2 focus-visible:outline-plm-accent rounded-lg">Dashboard</a>
         <span>/</span>
         <span class="text-plm-text">Manajemen Kelas</span>
       </div>
@@ -16,7 +16,7 @@ import KelasManagerIsland from '@/components/islands/KelasManagerIsland';
         <span>🏫</span> Manajemen Kelas
       </h1>
       <p class="text-sm text-plm-text-muted leading-relaxed max-w-xl">
-        Buat kelas baru, daftarkan siswa, dan bagikan <strong>kode kelas</strong> + <strong>kode siswa</strong> kepada murid-muridmu. Siswa tidak perlu email atau password!
+        Buat kelas baru, daftarkan siswa, dan bagikan <strong>kode kelas</strong> + <strong>kode siswa</strong> kepada siswa Anda. Siswa tidak perlu email atau kata sandi.
       </p>
     </div>
 
@@ -28,14 +28,14 @@ import KelasManagerIsland from '@/components/islands/KelasManagerIsland';
         { step: '3', icon: '📋', title: 'Bagikan Kode', desc: 'Berikan kode kelas & kode siswa kepada murid.' },
       ].map((item) => (
         <div class="bg-plm-surface border border-plm-accent-muted/20 rounded-xl p-4 flex gap-3 items-start">
-          <div class="w-8 h-8 rounded-xl bg-plm-accent/15 text-plm-accent font-bold text-xs flex items-center justify-center shrink-0">
+          <div class="w-8 h-8 rounded-xl bg-plm-accent/15 text-plm-accent-strong font-bold text-xs flex items-center justify-center shrink-0">
             {item.step}
           </div>
           <div>
             <h3 class="text-sm font-bold font-display text-plm-text flex items-center gap-1">
               <span>{item.icon}</span> {item.title}
             </h3>
-            <p class="text-[11px] text-plm-text-muted mt-0.5 leading-relaxed">{item.desc}</p>
+            <p class="text-xs text-plm-text-muted mt-0.5 leading-relaxed">{item.desc}</p>
           </div>
         </div>
       ))}

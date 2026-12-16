@@ -43,7 +43,7 @@ function getKategori(laju: number): { label: string; variant: 'info' | 'success'
 ---
 
 <LayoutGuru
-  title="Buku Piktogram Kelas — Rekap Pengukuran Napas | Pulmo Edu"
+  title="Piktogram Kelas — Rekap Pengukuran Napas | Pulmo Edu"
   guruNama={guruNama}
   kelasNama={kelasNama}
   sekolahNama={sekolahNama}
@@ -56,7 +56,7 @@ function getKategori(laju: number): { label: string; variant: 'info' | 'success'
           <a
             href={`/guru/pengukuran?kelasId=${encodeURIComponent(k.id)}`}
             class:list={[
-              'text-xs font-bold px-3 py-1.5 rounded-xl border transition',
+              'inline-flex items-center min-h-[44px] text-xs font-bold px-4 rounded-full border transition',
               k.id === recap.kelas.id
                 ? 'bg-plm-accent text-white border-plm-accent'
                 : 'bg-plm-bg text-plm-text border-plm-accent-muted/25 hover:border-plm-accent/50',
@@ -71,9 +71,9 @@ function getKategori(laju: number): { label: string; variant: 'info' | 'success'
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div class="space-y-1">
         <div class="flex items-center gap-2 text-xs font-semibold text-plm-text-muted">
-          <a href="/guru/dashboard" class="hover:text-plm-accent">Dashboard Guru</a>
+          <a href="/guru/dashboard" class="inline-flex items-center min-h-[44px] hover:text-plm-accent-strong focus-visible:outline-2 focus-visible:outline-plm-accent rounded-lg">Dashboard Guru</a>
           <span>/</span>
-          <span class="text-plm-text">Buku Piktogram Kelas</span>
+          <span class="text-plm-text">Piktogram Kelas</span>
         </div>
         <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text flex items-center gap-2">
           <span>🫁</span> Rekap Pengukuran Napas Kelas
@@ -97,29 +97,29 @@ function getKategori(laju: number): { label: string; variant: 'info' | 'success'
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
       <Card variant="surface" class="text-center p-5 space-y-1">
         <span class="text-3xl block">📊</span>
-        <span class="text-2xl font-bold font-mono text-plm-accent block">{recap.totalPengukuran}</span>
-        <span class="text-[11px] text-plm-text-muted block">Total Pengukuran Kelas</span>
+        <span class="text-2xl font-bold font-mono text-plm-accent-strong block">{recap.totalPengukuran}</span>
+        <span class="text-xs text-plm-text-muted block">Total Pengukuran Kelas</span>
       </Card>
       <Card variant="surface" class="text-center p-5 space-y-1">
         <span class="text-3xl block">👥</span>
         <span class="text-2xl font-bold font-mono text-plm-success block">
           {recap.siswaSudahMengukur}/{recap.totalSiswa}
         </span>
-        <span class="text-[11px] text-plm-text-muted block">Siswa Sudah Mengukur</span>
+        <span class="text-xs text-plm-text-muted block">Siswa Sudah Mengukur</span>
       </Card>
       <Card variant="surface" class="text-center p-5 space-y-1">
         <span class="text-3xl block">🫁</span>
         <span class="text-2xl font-bold font-mono text-plm-text block">
           {recap.rataKelasNapasPerMenit !== null ? recap.rataKelasNapasPerMenit : '—'}
         </span>
-        <span class="text-[11px] text-plm-text-muted block">Rata-rata Kelas (x/menit)</span>
+        <span class="text-xs text-plm-text-muted block">Rata-rata Kelas (x/menit)</span>
       </Card>
       <Card variant="surface" class="text-center p-5 space-y-1">
         <span class="text-3xl block">✅</span>
         <span class="text-2xl font-bold font-mono text-plm-warning block">
           {recap.distribusiKategori.normal}
         </span>
-        <span class="text-[11px] text-plm-text-muted block">
+        <span class="text-xs text-plm-text-muted block">
           Laju Normal (12–20/mnt)
         </span>
       </Card>
@@ -138,9 +138,9 @@ function getKategori(laju: number): { label: string; variant: 'info' | 'success'
               <div class="flex items-center justify-between bg-plm-bg px-3.5 py-2.5 rounded-xl border border-plm-accent-muted/15">
                 <div>
                   <span class="text-sm font-semibold text-plm-text block">{labelKondisi[kondisi]}</span>
-                  <span class="text-[11px] text-plm-text-muted">{stat.jumlah} catatan pengukuran</span>
+                  <span class="text-xs text-plm-text-muted">{stat.jumlah} catatan pengukuran</span>
                 </div>
-                <span class="font-mono font-bold text-base text-plm-accent">
+                <span class="font-mono font-bold text-base text-plm-accent-strong">
                   {stat.rataRata !== null ? `${stat.rataRata} /mnt` : '—'}
                 </span>
               </div>
@@ -159,27 +159,27 @@ function getKategori(laju: number): { label: string; variant: 'info' | 'success'
             <span class="text-xl font-bold font-mono text-plm-text block">
               {recap.distribusiKategori.lambat}
             </span>
-            <span class="text-[11px] font-semibold text-plm-text-muted block">Lambat (&lt;12)</span>
+            <span class="text-xs font-semibold text-plm-text-muted block">Lambat (&lt;12)</span>
           </div>
           <div class="bg-plm-bg rounded-xl p-4 text-center border border-plm-success/30 space-y-1">
             <span class="text-2xl block">✅</span>
             <span class="text-xl font-bold font-mono text-plm-success block">
               {recap.distribusiKategori.normal}
             </span>
-            <span class="text-[11px] font-semibold text-plm-text-muted block">Normal (12–20)</span>
+            <span class="text-xs font-semibold text-plm-text-muted block">Normal (12–20)</span>
           </div>
           <div class="bg-plm-bg rounded-xl p-4 text-center border border-plm-error/30 space-y-1">
             <span class="text-2xl block">⚡</span>
-            <span class="text-xl font-bold font-mono text-plm-error block">
+            <span class="text-xl font-bold font-mono text-plm-error-strong block">
               {recap.distribusiKategori.cepat}
             </span>
-            <span class="text-[11px] font-semibold text-plm-text-muted block">Cepat (&gt;20)</span>
+            <span class="text-xs font-semibold text-plm-text-muted block">Cepat (&gt;20)</span>
           </div>
         </div>
       </Card>
     </div>
 
-    <!-- Rekap Per Siswa (Buku Piktogram Kelas) -->
+    <!-- Rekap Per Siswa (Piktogram Kelas) -->
     <div class="space-y-4">
       <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
         <span>📋</span> Rekap Laju Napas per Siswa
@@ -207,7 +207,7 @@ function getKategori(laju: number): { label: string; variant: 'info' | 'success'
                     <td class="py-3 px-4">
                       <span class="font-semibold text-plm-text block">{row.nama}</span>
                       {row.kondisiTerakhir && (
-                        <span class="text-[11px] text-plm-text-muted">
+                        <span class="text-xs text-plm-text-muted">
                           {labelKondisi[row.kondisiTerakhir]}
                         </span>
                       )}
@@ -225,7 +225,7 @@ function getKategori(laju: number): { label: string; variant: 'info' | 'success'
                         <span class="text-xs text-plm-text-muted">Belum mengukur</span>
                       )}
                     </td>
-                    <td class="py-3 px-4 font-mono font-bold text-plm-accent">
+                    <td class="py-3 px-4 font-mono font-bold text-plm-accent-strong">
                       {row.rataRataNapas !== null ? `${row.rataRataNapas}/mnt` : '—'}
                     </td>
                     <td class="py-3 px-4">
@@ -270,11 +270,11 @@ function getKategori(laju: number): { label: string; variant: 'info' | 'success'
                   <div>
                     <a
                       href={`/guru/siswa/${item.siswaId}`}
-                      class="font-bold text-sm text-plm-text hover:text-plm-accent"
+                      class="font-bold text-sm text-plm-text hover:text-plm-accent-strong"
                     >
                       {item.siswaNama}
                     </a>
-                    <p class="text-[11px] text-plm-text-muted">
+                    <p class="text-xs text-plm-text-muted">
                       {labelKondisi[item.kondisi]} ·{' '}
                       {new Date(item.createdAt).toLocaleString('id-ID', {
                         dateStyle: 'medium',
