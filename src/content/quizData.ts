@@ -14,7 +14,8 @@ export type KonsepId =
   | 'membaca-piktogram-napas'
   | 'bahaya-polusi-dan-asap'
   | 'gangguan-dan-etika-napas'
-  | 'model-paru-dan-tekanan-udara';
+  | 'model-paru-dan-tekanan-udara'
+| 'kapasitas-volume-paru';
 
 export interface QuizQuestion {
   id: string;
