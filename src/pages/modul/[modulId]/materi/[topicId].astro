@@ -123,12 +123,14 @@ const showDoDontActivity = modulId === '4' && topicId === 'kesehatan-pernapasan'
       </nav>
 
       <!-- Kontrol Bacakan Materi (Web Speech API Bahasa Indonesia) -->
-      <BacakanMateriIsland
-        client:load
-        materiId={`${modulId}-${topicId}`}
-        judul={materi.data.title}
-        kontenTeks={materi.body}
-      />
+      <div class="pt-3 sm:pt-4">
+        <BacakanMateriIsland
+          client:load
+          materiId={`${modulId}-${topicId}`}
+          judul={materi.data.title}
+          kontenTeks={materi.body}
+        />
+      </div>
 
       <div class="materi-prose max-w-none font-sans text-plm-text">
         <Content />
