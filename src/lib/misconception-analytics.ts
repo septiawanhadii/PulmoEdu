@@ -87,6 +87,19 @@ export const KONSEP_CATALOG: Record<KonsepId, KonsepRemedialGuide> = {
     simulasiUrl: '/simulasi-napas',
     simulasiLabel: 'Lihat Gerak Diafragma di Simulasi Napas',
   },
+  'kapasitas-volume-paru': {
+    id: 'kapasitas-volume-paru',
+    label: 'Kapasitas & volume paru-paru',
+    ikon: '🫁',
+    modulId: '2',
+    penjelasanSingkat:
+      'Paru-paru tidak pernah kosong sepenuhnya. Udara tidal keluar-masuk saat bernapas santai, udara cadangan dipakai saat menarik atau mengembuskan napas sekuatnya, dan udara sisa (residu) selalu tertinggal agar paru-paru tidak mengempis.',
+    tipsIngat: 'Residu = sisa yang selalu tinggal. Kapasitas vital = embusan terbesar setelah tarikan terdalam.',
+    materiUrl: '/modul/2/materi/kapasitas-paru',
+    materiLabel: 'Baca Materi Modul 2: Kapasitas & Volume Paru-Paru',
+    simulasiUrl: '/simulasi-napas',
+    simulasiLabel: 'Amati Volume Napas di Simulasi Napas',
+  },
   'laju-napas-dan-aktivitas': {
     id: 'laju-napas-dan-aktivitas',
     label: 'Pengaruh aktivitas pada laju napas',
