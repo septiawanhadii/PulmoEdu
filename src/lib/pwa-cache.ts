@@ -4,7 +4,7 @@
  * materi, kuis, dan simulasi), serta pengklasifikasi strategi caching Service Worker.
  */
 
-export const PWA_CACHE_VERSION = 'v2';
+export const PWA_CACHE_VERSION = 'v3';
 
 export const PWA_CACHE_NAMES = {
   static: `pulmoedu-static-${PWA_CACHE_VERSION}`,
@@ -38,16 +38,16 @@ export const MATERI_TOPIC_ROUTES: readonly MateriRouteEntry[] = [
 export const STATIC_SHELL_URLS: readonly string[] = [
   '/',
   PWA_MANIFEST_URL,
-  '/favicon.png',
-  '/icon.svg',
-  '/pwa-192x192.png',
-  '/pwa-512x512.png',
-  '/pwa-maskable-512x512.png',
-  '/apple-touch-icon.png',
+  '/favicon.png?v=hitam1',
+  '/icon.svg?v=hitam1',
+  '/pwa-192x192.png?v=hitam1',
+  '/pwa-512x512.png?v=hitam1',
+  '/pwa-maskable-512x512.png?v=hitam1',
+  '/apple-touch-icon.png?v=hitam1',
 ] as const;
 
 const STATIC_ASSET_EXTENSIONS_RE =
-  /\.(?:js|mjs|css|png|jpg|jpeg|webp|svg|ico|woff|woff2|ttf|webmanifest)$/i;
+  /\.(?:js|mjs|css|png|jpg|jpeg|webp|svg|ico|woff|woff2|ttf|webmanifest)(?:\?.*)?$/i;
 
 /**
  * Membangun daftar URL app shell & aset statis yang di-precache saat install SW.

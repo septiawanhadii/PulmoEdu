@@ -231,10 +231,10 @@ test('buildPrecacheUrlList mencakup app shell, manifest, dan seluruh ikon PWA', 
   const list = buildPrecacheUrlList();
   assert.ok(list.includes('/'));
   assert.ok(list.includes(PWA_MANIFEST_URL));
-  assert.ok(list.includes('/pwa-192x192.png'));
-  assert.ok(list.includes('/pwa-512x512.png'));
-  assert.ok(list.includes('/pwa-maskable-512x512.png'));
-  assert.ok(list.includes('/apple-touch-icon.png'));
+  assert.ok(list.includes('/pwa-192x192.png?v=hitam1'));
+  assert.ok(list.includes('/pwa-512x512.png?v=hitam1'));
+  assert.ok(list.includes('/pwa-maskable-512x512.png?v=hitam1'));
+  assert.ok(list.includes('/apple-touch-icon.png?v=hitam1'));
   assert.equal(PWA_SW_URL, '/sw.js');
 });
 
@@ -259,7 +259,7 @@ test('buildStudentOfflineUrls mencakup kelima modul, seluruh materi, kuis, dan s
 test('classifySwRequestStrategy mengklasifikasikan cache-first, network-first, dan network-only secara tepat', () => {
   // Static assets & materi & simulasi -> cache-first
   assert.equal(classifySwRequestStrategy('/_astro/QuizIsland.abc123.js', 'GET'), 'cache-first');
-  assert.equal(classifySwRequestStrategy('/pwa-192x192.png', 'GET'), 'cache-first');
+  assert.equal(classifySwRequestStrategy('/pwa-192x192.png?v=hitam1', 'GET'), 'cache-first');
   assert.equal(classifySwRequestStrategy('/modul/2/materi/proses-inspirasi-ekspirasi', 'GET', 'text/html'), 'cache-first');
   assert.equal(classifySwRequestStrategy('/simulasi-napas', 'GET', 'text/html'), 'cache-first');
 
