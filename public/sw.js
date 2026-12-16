@@ -12,7 +12,7 @@
  *   RBAC, dan AI Tutor (9Router) tidak pernah melayani data palsu dari cache.
  */
 
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const STATIC_CACHE = `pulmoedu-static-${CACHE_VERSION}`;
 const MATERI_CACHE = `pulmoedu-materi-${CACHE_VERSION}`;
 const PAGES_CACHE = `pulmoedu-pages-${CACHE_VERSION}`;
@@ -21,15 +21,15 @@ const ACTIVE_CACHES = [STATIC_CACHE, MATERI_CACHE, PAGES_CACHE];
 const STATIC_SHELL_URLS = [
   '/',
   '/manifest.webmanifest',
-  '/favicon.png',
-  '/icon.svg',
-  '/pwa-192x192.png',
-  '/pwa-512x512.png',
-  '/pwa-maskable-512x512.png',
-  '/apple-touch-icon.png',
+  '/favicon.png?v=hitam1',
+  '/icon.svg?v=hitam1',
+  '/pwa-192x192.png?v=hitam1',
+  '/pwa-512x512.png?v=hitam1',
+  '/pwa-maskable-512x512.png?v=hitam1',
+  '/apple-touch-icon.png?v=hitam1',
 ];
 
-const STATIC_EXT_RE = /\.(?:js|mjs|css|png|jpg|jpeg|webp|svg|ico|woff|woff2|ttf|webmanifest)$/i;
+const STATIC_EXT_RE = /\.(?:js|mjs|css|png|jpg|jpeg|webp|svg|ico|woff|woff2|ttf|webmanifest)(?:\?.*)?$/i;
 
 function isNetworkOnlyPath(pathname) {
   const normalized = pathname.endsWith('/') && pathname !== '/' ? pathname.slice(0, -1) : pathname;
