@@ -193,7 +193,7 @@ export default function SimulasiNapasIsland() {
       <div
         className={`rounded-2xl border p-4 sm:p-5 transition-colors ${
           guided.active
-            ? 'bg-plm-accent/10 border-plm-accent shadow-md'
+            ? 'bg-plm-accent/10 border-[rgb(var(--plm-accent-strong))] shadow-md'
             : guided.isFinished
             ? 'bg-plm-success/15 border-plm-success shadow-md'
             : 'bg-plm-surface border-plm-accent-muted/25 shadow-sm'
@@ -219,7 +219,7 @@ export default function SimulasiNapasIsland() {
             <button
               type="button"
               onClick={handleStartGuided}
-              className="inline-flex items-center justify-center gap-2 bg-plm-accent hover:bg-plm-accent-muted text-white font-bold text-sm px-5 py-3 rounded-xl transition shadow-md active:scale-[0.98] min-h-[46px] shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-bold text-sm px-5 py-3 rounded-xl transition motion-reduce:transition-none shadow-md active:scale-[0.98] min-h-[46px] shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--plm-accent-strong))]"
             >
               <span>▶</span>
               <span>Mulai Bernapas Bersama</span>
@@ -231,19 +231,19 @@ export default function SimulasiNapasIsland() {
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-14 h-14 rounded-2xl bg-plm-accent text-white flex flex-col items-center justify-center shadow-md shrink-0">
-                  <span className="text-[10px] font-bold uppercase leading-none opacity-90">Siklus</span>
+                <div className="w-14 h-14 rounded-2xl bg-[rgb(var(--plm-accent-strong))] text-white flex flex-col items-center justify-center shadow-md shrink-0">
+                  <span className="text-xs font-bold uppercase leading-none opacity-90">Siklus</span>
                   <span className="text-2xl font-mono font-bold leading-tight">
                     {currentGuidedCycleDisplay}/{guided.targetCycles}
                   </span>
                 </div>
                 <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-plm-accent block">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--plm-accent-strong))] block">
                     Mode Bernapas Bersama Sedang Berjalan
                   </span>
                   <p className="text-lg sm:text-2xl font-bold font-display text-plm-text" aria-live="polite">
                     {faseInfo.perintahTerpandu}{' '}
-                    <span className="font-mono text-base sm:text-lg text-plm-accent">
+                    <span className="font-mono text-base sm:text-lg text-[rgb(var(--plm-accent-strong))]">
                       ({formatDetikPendek(frame.phaseRemainingSec)} dtk)
                     </span>
                   </p>
@@ -253,7 +253,7 @@ export default function SimulasiNapasIsland() {
               <button
                 type="button"
                 onClick={handleStopGuided}
-                className="inline-flex items-center justify-center gap-1.5 bg-plm-surface hover:bg-plm-error/10 text-plm-error border border-plm-error/40 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition min-h-[42px] shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 bg-plm-surface hover:bg-plm-error/10 text-[rgb(var(--plm-error-strong))] border border-plm-error/40 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition min-h-[44px] shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--plm-accent-strong))]"
               >
                 <span>⏹</span>
                 <span>Hentikan Sesi</span>
@@ -307,15 +307,15 @@ export default function SimulasiNapasIsland() {
             <div className="flex flex-col sm:flex-row gap-3 pt-1">
               <a
                 href="/pengukuran-napas"
-                className="flex-1 inline-flex items-center justify-center gap-2 bg-plm-accent hover:bg-plm-accent-muted text-white font-bold text-sm px-5 py-3.5 rounded-xl transition shadow-md min-h-[48px]"
+                className="flex-1 inline-flex items-center justify-center gap-2 bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-bold text-sm px-5 py-3.5 rounded-xl transition motion-reduce:transition-none shadow-md min-h-[48px]"
               >
                 <span>⏱️</span>
-                <span>Ukur Napasmu Sendiri ➔</span>
+                <span>Ukur Napasmu Sendiri</span>
               </a>
               <button
                 type="button"
                 onClick={handleStartGuided}
-                className="inline-flex items-center justify-center gap-2 bg-plm-surface hover:bg-plm-bg text-plm-text border border-plm-accent-muted/35 font-bold text-sm px-5 py-3.5 rounded-xl transition min-h-[48px] cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 bg-plm-surface hover:bg-plm-bg text-plm-text border border-plm-accent-muted/35 font-bold text-sm px-5 py-3.5 rounded-xl transition min-h-[48px] cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--plm-accent-strong))]"
               >
                 <span>🔄</span>
                 <span>Ulangi 6 Siklus</span>
@@ -352,7 +352,7 @@ export default function SimulasiNapasIsland() {
                 <button
                   type="button"
                   onClick={() => setIsPlaying((p) => !p)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-plm-accent-muted/35 bg-plm-bg hover:border-plm-accent text-xs font-bold text-plm-text transition cursor-pointer min-h-[36px]"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-plm-accent-muted/35 bg-plm-bg hover:border-[rgb(var(--plm-accent-strong))] text-xs font-bold text-plm-text transition cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--plm-accent-strong))] min-h-[44px]"
                 >
                   <span>{isPlaying ? '⏸' : '▶'}</span>
                   <span>{isPlaying ? 'Jeda Animasi' : 'Lanjut Animasi'}</span>
@@ -595,7 +595,7 @@ export default function SimulasiNapasIsland() {
                     fill={isInspirasi ? '#0284c7' : '#ea580c'}
                   />
                   <text x="0" y="3" textAnchor="middle" fontSize="11" fontWeight="700" fill="#ffffff">
-                    {isInspirasi ? 'O₂ Masuk ➔' : '← CO₂ Keluar'}
+                    {isInspirasi ? 'O₂ Masuk' : '← CO₂ Keluar'}
                   </text>
                 </g>
 
@@ -673,10 +673,10 @@ export default function SimulasiNapasIsland() {
                     ? 'Hentikan pembacaan keterangan fase'
                     : 'Bacakan keterangan fase saat ini'
                 }
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition min-h-[38px] cursor-pointer disabled:opacity-50 ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition min-h-[44px] cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--plm-accent-strong))] disabled:opacity-50 ${
                   isReadingCaption
-                    ? 'bg-plm-surface border-plm-error text-plm-error'
-                    : 'bg-plm-surface hover:bg-plm-accent/10 border-plm-accent/40 text-plm-accent'
+                    ? 'bg-plm-surface border-plm-error text-[rgb(var(--plm-error-strong))]'
+                    : 'bg-plm-surface hover:bg-plm-accent/10 border-plm-accent/40 text-[rgb(var(--plm-accent-strong))]'
                 }`}
               >
                 <span aria-hidden="true">{isReadingCaption ? '⏹' : '🔊'}</span>
@@ -713,9 +713,9 @@ export default function SimulasiNapasIsland() {
                     type="button"
                     onClick={() => handleSelectPreset(preset)}
                     aria-pressed={isSelected}
-                    className={`w-full text-left p-3.5 rounded-xl border transition flex items-start gap-3 cursor-pointer ${
+                    className={`w-full text-left p-3.5 rounded-xl border transition flex items-start gap-3 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--plm-accent-strong))] ${
                       isSelected
-                        ? 'bg-plm-accent/10 border-2 border-plm-accent shadow-sm'
+                        ? 'bg-plm-accent/10 border-2 border-[rgb(var(--plm-accent-strong))] shadow-sm'
                         : 'bg-plm-bg/60 border-plm-accent-muted/25 hover:border-plm-accent/50'
                     }`}
                   >
@@ -725,11 +725,11 @@ export default function SimulasiNapasIsland() {
                         <span className="text-sm font-bold font-display text-plm-text">
                           {preset.label}
                         </span>
-                        <span className="text-xs font-mono font-bold text-plm-accent bg-plm-surface px-2 py-0.5 rounded-lg border border-plm-accent-muted/25">
+                        <span className="text-xs font-mono font-bold text-[rgb(var(--plm-accent-strong))] bg-plm-surface px-2 py-0.5 rounded-lg border border-plm-accent-muted/25">
                           {preset.ratePerMinute} /mnt • {formatDetik(presetTiming.cycleDurationSec)} dtk
                         </span>
                       </div>
-                      <p className="text-[11px] text-plm-text-muted mt-1 leading-snug">
+                      <p className="text-xs text-plm-text-muted mt-1 leading-snug">
                         {preset.deskripsiSingkat}
                       </p>
                     </div>
@@ -745,7 +745,7 @@ export default function SimulasiNapasIsland() {
               <label htmlFor="slider-laju-napas" className="text-sm font-bold font-display text-plm-text">
                 2. Atur Laju Napas
               </label>
-              <span className="text-lg font-mono font-bold text-plm-accent">
+              <span className="text-lg font-mono font-bold text-[rgb(var(--plm-accent-strong))]">
                 {ratePerMinute} <span className="text-xs font-sans font-semibold">napas/menit</span>
               </span>
             </div>
@@ -759,9 +759,9 @@ export default function SimulasiNapasIsland() {
                 step={1}
                 value={ratePerMinute}
                 onChange={(e) => handleChangeRate(Number(e.target.value))}
-                className="w-full accent-plm-accent h-2.5 bg-plm-accent/20 rounded-lg cursor-pointer"
+                className="w-full accent-plm-accent h-2.5 bg-plm-accent/20 rounded-lg cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--plm-accent-strong))]"
               />
-              <div className="flex justify-between text-[11px] font-mono text-plm-text-muted">
+              <div className="flex justify-between text-xs font-mono text-plm-text-muted">
                 <span>{MIN_BREATH_RATE} /mnt (Sangat Pelan)</span>
                 <span>{MAX_BREATH_RATE} /mnt (Sangat Cepat)</span>
               </div>
@@ -777,13 +777,13 @@ export default function SimulasiNapasIsland() {
               </div>
               <div className="grid grid-cols-2 gap-2 pt-1 border-t border-plm-accent-muted/20 text-xs">
                 <div className="bg-plm-surface rounded-lg px-2.5 py-2 border border-plm-accent-muted/20">
-                  <span className="text-[10px] font-bold uppercase text-sky-700 block">Inspirasi (40%)</span>
+                  <span className="text-xs font-bold uppercase text-sky-700 block">Inspirasi (40%)</span>
                   <span className="font-mono font-bold text-plm-text">
                     {formatDetik(timing.inspirasiDurationSec)} dtk
                   </span>
                 </div>
                 <div className="bg-plm-surface rounded-lg px-2.5 py-2 border border-plm-accent-muted/20">
-                  <span className="text-[10px] font-bold uppercase text-amber-700 block">Ekspirasi (60%)</span>
+                  <span className="text-xs font-bold uppercase text-amber-700 block">Ekspirasi (60%)</span>
                   <span className="font-mono font-bold text-plm-text">
                     {formatDetik(timing.ekspirasiDurationSec)} dtk
                   </span>
@@ -808,14 +808,14 @@ export default function SimulasiNapasIsland() {
                 type="button"
                 aria-pressed={kedalaman === 'biasa'}
                 onClick={() => setKedalaman('biasa')}
-                className={`p-3 rounded-xl border text-center transition min-h-[48px] cursor-pointer ${
+                className={`p-3 rounded-xl border text-center transition min-h-[48px] cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--plm-accent-strong))] ${
                   kedalaman === 'biasa'
-                    ? 'bg-plm-accent text-white border-plm-accent font-bold shadow-sm'
-                    : 'bg-plm-bg text-plm-text border-plm-accent-muted/30 hover:border-plm-accent'
+                    ? 'bg-[rgb(var(--plm-accent-strong))] text-white border-[rgb(var(--plm-accent-strong))] font-bold shadow-sm'
+                    : 'bg-plm-bg text-plm-text border-plm-accent-muted/30 hover:border-[rgb(var(--plm-accent-strong))]'
                 }`}
               >
                 <span className="block text-sm font-display">Napas Biasa</span>
-                <span className={`block text-[10px] mt-0.5 ${kedalaman === 'biasa' ? 'text-white/85' : 'text-plm-text-muted'}`}>
+                <span className={`block text-xs mt-0.5 ${kedalaman === 'biasa' ? 'text-white/85' : 'text-plm-text-muted'}`}>
                   Pengembangan sedang
                 </span>
               </button>
@@ -824,14 +824,14 @@ export default function SimulasiNapasIsland() {
                 type="button"
                 aria-pressed={kedalaman === 'dalam'}
                 onClick={() => setKedalaman('dalam')}
-                className={`p-3 rounded-xl border text-center transition min-h-[48px] cursor-pointer ${
+                className={`p-3 rounded-xl border text-center transition min-h-[48px] cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--plm-accent-strong))] ${
                   kedalaman === 'dalam'
-                    ? 'bg-plm-accent text-white border-plm-accent font-bold shadow-sm'
-                    : 'bg-plm-bg text-plm-text border-plm-accent-muted/30 hover:border-plm-accent'
+                    ? 'bg-[rgb(var(--plm-accent-strong))] text-white border-[rgb(var(--plm-accent-strong))] font-bold shadow-sm'
+                    : 'bg-plm-bg text-plm-text border-plm-accent-muted/30 hover:border-[rgb(var(--plm-accent-strong))]'
                 }`}
               >
                 <span className="block text-sm font-display">Napas Dalam</span>
-                <span className={`block text-[10px] mt-0.5 ${kedalaman === 'dalam' ? 'text-white/85' : 'text-plm-text-muted'}`}>
+                <span className={`block text-xs mt-0.5 ${kedalaman === 'dalam' ? 'text-white/85' : 'text-plm-text-muted'}`}>
                   Pengembangan maksimal
                 </span>
               </button>
@@ -842,15 +842,15 @@ export default function SimulasiNapasIsland() {
           <div className="bg-plm-accent/10 border border-plm-accent/25 rounded-2xl p-4 flex items-center justify-between gap-3">
             <div>
               <p className="text-xs font-bold text-plm-text">Ingin tahu laju napasmu sendiri?</p>
-              <p className="text-[11px] text-plm-text-muted">
+              <p className="text-xs text-plm-text-muted">
                 Gunakan stopwatch di halaman Pengukuran Napas.
               </p>
             </div>
             <a
               href="/pengukuran-napas"
-              className="inline-flex items-center justify-center bg-plm-surface hover:bg-plm-accent hover:text-white text-plm-accent border border-plm-accent/40 font-bold text-xs px-3.5 py-2.5 rounded-xl transition shrink-0 min-h-[40px]"
+              className="inline-flex items-center justify-center bg-plm-surface hover:bg-[rgb(var(--plm-accent-strong))] hover:text-white text-[rgb(var(--plm-accent-strong))] border border-plm-accent/40 font-bold text-xs px-3.5 py-2.5 rounded-xl transition shrink-0 min-h-[44px]"
             >
-              Ukur Napasmu ➔
+              Ukur Napasmu
             </a>
           </div>
         </div>
