@@ -24,7 +24,7 @@ const TIPS_BY_MODUL: Record<string, { judul: string; tip: string }> = {
   },
   '4': {
     judul: 'Tips Pak Alvi — Jaga Paru-Paru Tetap Sehat',
-    tip: 'Coba aktivitas Do & Don’t di topik Kesehatan Pernapasan untuk membedakan kebiasaan baik dan bahaya asap rokok/polusi.',
+    tip: 'Coba aktivitas Boleh & Hindari di topik Kesehatan Pernapasan untuk membedakan kebiasaan baik dan bahaya asap rokok/polusi.',
   },
   '5': {
     judul: 'Tips Pak Alvi — Rakit & Uji Model Botol-Balon',
@@ -40,23 +40,19 @@ const tipData = TIPS_BY_MODUL[modulId] || {
 
 <Card
   variant="surface"
-  class="bg-plm-accent/5 border-plm-accent/30 rounded-[28px] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+  class="bg-plm-accent/5 border-plm-accent/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
 >
   <div class="flex items-start gap-3">
-    <div
-      class="w-16 h-16 rounded-full bg-plm-accent-muted/25 border border-plm-accent-muted/30 flex items-center justify-center text-4xl shrink-0"
-      aria-hidden="true"
-    >
-      🧑‍🏫
-    </div>
+    <picture class="contents"><source media="(prefers-reduced-motion: reduce)" srcset="/mascot/pak-alvi-teacher.png" /><img src="/mascot/pak-alvi-teacher.webp" alt="Pak Alvi memberi tips belajar modul ini" width="435" height="388" loading="lazy" decoding="async" class="w-16 sm:w-20 h-auto shrink-0" /></picture>
     <div class="space-y-1">
       <div class="flex items-center gap-2 flex-wrap">
-        <span class="text-base font-bold font-display text-plm-text">{tipData.judul}</span>
+        <span class="text-sm font-bold font-display text-plm-text">{tipData.judul}</span>
+        <Badge variant="accent">Pak Alvi</Badge>
       </div>
-      <p class="text-sm text-plm-text-muted leading-relaxed">
+      <p class="text-xs text-plm-text-muted leading-relaxed">
         {tipData.tip}
         {allTopicsDone && (
-          <span class="font-semibold text-plm-success">
+          <span class="font-semibold text-[rgb(var(--plm-accent-strong))]">
             {' '}Semua topik modul ini sudah tuntas — kamu siap mengerjakan kuis!
           </span>
         )}
@@ -66,8 +62,8 @@ const tipData = TIPS_BY_MODUL[modulId] || {
 
   <a
     href="/tutor"
-    class="inline-flex items-center justify-center gap-1.5 bg-plm-accent hover:bg-plm-accent/90 text-white text-sm font-bold px-6 rounded-full transition shadow-sm shrink-0 min-h-[48px]"
+    class="inline-flex items-center justify-center gap-1.5 bg-[rgb(var(--plm-accent-strong))] hover:bg-[rgb(var(--plm-accent-strong))]/90 text-white text-xs font-bold px-4 py-2.5 rounded-full transition shrink-0 min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] motion-reduce:transition-none"
   >
-    💬 Tanya Pak Alvi ➔
+    Tanya Pak Alvi
   </a>
 </Card>

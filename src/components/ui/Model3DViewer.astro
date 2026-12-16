@@ -21,29 +21,23 @@ const {
   <!-- Header -->
   <div class="px-5 pt-5 pb-3 space-y-1 border-b border-plm-accent-muted/15">
     <div class="flex items-center gap-2">
-      <span class="w-8 h-8 rounded-lg bg-plm-accent/15 text-plm-accent flex items-center justify-center text-lg shrink-0">🫁</span>
+      <span class="w-8 h-8 rounded-lg bg-plm-accent/15 text-[rgb(var(--plm-accent-strong))] flex items-center justify-center text-lg shrink-0">🫁</span>
       <div>
         <h3 class="text-base font-bold font-display text-plm-text">{title}</h3>
-        <p class="text-sm text-plm-text-muted leading-snug">{deskripsi}</p>
+        <p class="text-xs text-plm-text-muted leading-snug">{deskripsi}</p>
       </div>
     </div>
     <div class="flex items-center gap-2 pt-1">
-      <span class="text-xs font-bold text-plm-accent bg-plm-accent/10 px-3 py-1.5 rounded-full border border-plm-accent/20">
-        🖱️ Klik & Drag untuk Memutar
+      <span class="text-xs font-bold text-[rgb(var(--plm-accent-strong))] bg-plm-accent/10 px-2 py-0.5 rounded-full border border-plm-accent/20">
+        Geser untuk memutar
       </span>
-      <span class="text-xs font-bold text-plm-text-muted bg-plm-bg px-3 py-1.5 rounded-full border border-plm-accent-muted/20">
-        🔍 Scroll untuk Zoom
+      <span class="text-xs font-bold text-plm-text-muted bg-plm-bg px-2 py-0.5 rounded-full border border-plm-accent-muted/20">
+        Cubit untuk zoom
       </span>
     </div>
   </div>
 
   <!-- Sketchfab 3D Embed — struktur asli tidak diubah, dirender via Fragment -->
-  <div class="relative bg-plm-bg">
-    <div aria-hidden="true" class="absolute inset-0 flex flex-col items-center justify-center gap-2 text-plm-text-muted">
-      <span class="text-4xl animate-pulse">🫁</span>
-      <span class="text-sm font-bold">Memuat model 3D…</span>
-    </div>
-    <div class="relative">
   <Fragment set:html={`<div style="overflow: hidden; width: 100%; height: 500px; position: relative;">
     <iframe
       title="Organ pernapasan pada manusia"
@@ -56,19 +50,17 @@ const {
       loading="lazy"
     ></iframe>
   </div>`} />
-    </div>
-  </div>
 
   <!-- Footer Info -->
   <div class="px-5 py-3 border-t border-plm-accent-muted/15 flex items-center justify-between">
     <span class="text-xs text-plm-text-muted">
-      Sumber: <a href="https://sketchfab.com" target="_blank" rel="noopener noreferrer" class="text-plm-accent hover:underline">Sketchfab</a>
+      Sumber: <a href="https://sketchfab.com" target="_blank" rel="noopener noreferrer" class="text-[rgb(var(--plm-accent-strong))] hover:underline">Sketchfab</a>
     </span>
     <a
       href="https://sketchfab.com/models/30b30c0bc02f4737a585b43aef75e90e"
       target="_blank"
       rel="noopener noreferrer"
-      class="text-xs font-semibold text-plm-accent hover:underline flex items-center gap-1 min-h-[44px]"
+      class="text-xs font-semibold text-[rgb(var(--plm-accent-strong))] hover:underline flex items-center gap-1"
     >
       Buka di Sketchfab ↗
     </a>
