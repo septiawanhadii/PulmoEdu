@@ -77,11 +77,11 @@ const tanggal = (iso: string | null) =>
       })
     : '—';
 const inputCls =
-  'w-full rounded-xl border border-plm-accent-muted/40 bg-plm-bg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-plm-accent/50';
+  'w-full rounded-full border border-plm-accent-muted/40 bg-plm-bg px-4 text-sm min-h-[48px] focus:outline-none focus:ring-2 focus:ring-plm-accent/50';
 const btnCls =
-  'rounded-xl bg-plm-accent text-white text-xs font-bold px-4 py-2 hover:opacity-90 transition';
+  'inline-flex items-center justify-center rounded-full bg-[rgb(var(--plm-accent-strong))] text-white text-sm font-bold px-5 min-h-[48px] hover:opacity-90 hover:-translate-y-0.5 active:scale-[0.98] transition shadow-sm focus:outline-none focus:ring-2 focus:ring-plm-accent/60 focus:ring-offset-2';
 const btnGhostCls =
-  'rounded-xl border border-plm-accent-muted/40 text-xs font-bold px-3 py-1.5 hover:border-plm-accent/60 transition';
+  'inline-flex items-center justify-center rounded-full border border-plm-accent-muted/40 text-sm font-bold px-4 min-h-[44px] hover:border-plm-accent/60 hover:bg-plm-accent/5 transition focus:outline-none focus:ring-2 focus:ring-plm-accent/60';
 ---
 
 <html lang="id">
@@ -96,13 +96,16 @@ const btnGhostCls =
   <body class="bg-plm-bg text-plm-text min-h-screen antialiased">
     <header class="bg-plm-surface border-b border-plm-accent-muted/20 sticky top-0 z-10">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div class="flex items-center gap-3">
+          <span class="w-12 h-12 rounded-full bg-plm-accent-muted/25 border border-plm-accent-muted/30 flex items-center justify-center text-2xl shrink-0" aria-hidden="true">🛡️</span>
+          <div>
           <h1 class="text-xl sm:text-2xl font-bold font-display">
-            🛡️ Super Admin <span class="text-plm-accent">PulmoEdu</span>
+            Super Admin <span class="text-[rgb(var(--plm-accent-strong))]">PulmoEdu</span>
           </h1>
           <p class="text-xs text-plm-text-muted">
             Kelola guru &amp; murid, monitoring mendetail, dan prediksi kesiapan Naive Bayes.
           </p>
+          </div>
         </div>
         <button id="tombol-keluar" class={btnGhostCls}>Keluar</button>
       </div>
@@ -110,11 +113,12 @@ const btnGhostCls =
         {tabs.map((t) => (
           <a
             href={`/admin/dashboard?tab=${t.id}`}
+            aria-current={tab === t.id ? 'page' : undefined}
             class:list={[
-              'text-xs font-bold px-4 py-2 rounded-xl border transition',
+              'inline-flex items-center text-sm font-bold px-4 min-h-[44px] rounded-full border transition focus:outline-none focus:ring-2 focus:ring-plm-accent/60',
               tab === t.id
-                ? 'bg-plm-accent text-white border-plm-accent'
-                : 'bg-plm-bg border-plm-accent-muted/30 hover:border-plm-accent/60',
+                ? 'bg-[rgb(var(--plm-accent-strong))] text-white border-transparent shadow-sm'
+                : 'bg-plm-bg border-plm-accent-muted/30 hover:border-plm-accent/60 hover:bg-plm-accent/5',
             ]}
           >
             {t.label}
@@ -143,18 +147,18 @@ const btnGhostCls =
                 icon: '🫁',
               },
             ].map((stat) => (
-              <Card variant="surface" class="text-center p-5 space-y-1">
-                <span class="text-3xl block">{stat.icon}</span>
+              <Card variant="surface" class="rounded-[28px] text-center p-5 space-y-1">
+                <span class="w-14 h-14 mx-auto rounded-full bg-plm-accent-muted/25 border border-plm-accent-muted/30 flex items-center justify-center text-3xl">{stat.icon}</span>
                 <span class="text-2xl font-bold font-mono block">{stat.value}</span>
-                <span class="text-[11px] text-plm-text-muted leading-tight block">{stat.label}</span>
+                <span class="text-xs text-plm-text-muted leading-tight block">{stat.label}</span>
               </Card>
             ))}
           </div>
 
-          <Card variant="surface" class="p-5 space-y-3">
+          <Card variant="surface" class="rounded-[28px] p-5 sm:p-6 space-y-3">
             <h2 class="font-bold font-display">Distribusi Prediksi per Kelas</h2>
             <div class="overflow-x-auto">
-              <table class="w-full text-sm">
+              <table class="w-full min-w-[640px] text-sm">
                 <thead>
                   <tr class="text-left text-xs text-plm-text-muted border-b border-plm-accent-muted/20">
                     <th class="py-2 pr-3">Kelas</th><th class="py-2 pr-3">Sekolah</th>
@@ -176,7 +180,7 @@ const btnGhostCls =
                 </tbody>
               </table>
             </div>
-            <a href="/admin/dashboard?tab=naive-bayes" class="text-xs font-bold text-plm-accent hover:underline">
+            <a href="/admin/dashboard?tab=naive-bayes" class="text-xs font-bold text-[rgb(var(--plm-accent-strong))] hover:underline">
               Lihat detail model Naive Bayes ➔
             </a>
           </Card>
@@ -185,7 +189,7 @@ const btnGhostCls =
 
       {tab === 'guru' && (
         <section class="space-y-6">
-          <Card variant="surface" class="p-5 space-y-4">
+          <Card variant="surface" class="rounded-[28px] p-5 sm:p-6 space-y-4">
             <h2 class="font-bold font-display">➕ Tambah Guru</h2>
             <form id="form-tambah-guru" class="grid sm:grid-cols-3 gap-3">
               <input name="nama" required minlength="2" placeholder="Nama guru" class={inputCls} />
@@ -195,7 +199,7 @@ const btnGhostCls =
                 <legend class="text-xs font-bold text-plm-text-muted">Kelas yang diampu (boleh kosong, bisa diatur nanti)</legend>
                 <div class="flex flex-wrap gap-2">
                   {data.kelasList.map((kelas) => (
-                    <label class="text-xs font-bold border border-plm-accent-muted/30 rounded-xl px-3 py-1.5 flex items-center gap-2 cursor-pointer">
+                    <label class="text-sm font-bold border border-plm-accent-muted/30 rounded-full px-4 min-h-[44px] flex items-center gap-2 cursor-pointer hover:bg-plm-accent/5 transition">
                       <input type="checkbox" name="kelasIds" value={kelas.id} />
                       {kelas.namaKelas} ({kelas.sekolah})
                     </label>
@@ -203,7 +207,7 @@ const btnGhostCls =
                 </div>
               </fieldset>
             </form>
-            <p class="text-[11px] text-plm-text-muted">
+            <p class="text-xs text-plm-text-muted">
               Kode akses pribadi guru ditampilkan sekali setelah dibuat dan dipakai login di Portal Guru.
               Guru bawaan Ibu Sari tetap login memakai kode bersama dari server.
             </p>
@@ -211,13 +215,13 @@ const btnGhostCls =
 
           <div class="space-y-4">
             {guruList.map((guru) => (
-              <Card variant="surface" class="p-5 space-y-3">
+              <Card variant="surface" class="rounded-[28px] p-5 sm:p-6 space-y-3">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h3 class="font-bold font-display">
                       {guru.nama}
-                      {guru.isDefault && <span class="text-[10px] align-middle ml-2 bg-plm-accent/15 text-plm-accent rounded-full px-2 py-0.5">GURU BAWAAN</span>}
-                      {!guru.isActive && <span class="text-[10px] align-middle ml-2 bg-plm-error/15 text-plm-error rounded-full px-2 py-0.5">NONAKTIF</span>}
+                      {guru.isDefault && <span class="text-xs align-middle ml-2 bg-plm-accent/15 text-[rgb(var(--plm-accent-strong))] rounded-full px-2 py-0.5">GURU BAWAAN</span>}
+                      {!guru.isActive && <span class="text-xs align-middle ml-2 bg-plm-error/15 text-[rgb(var(--plm-error-strong))] rounded-full px-2 py-0.5">NONAKTIF</span>}
                     </h3>
                     <p class="text-xs text-plm-text-muted">
                       {guru.sekolah} · {guru.kelasList.length} kelas ·{' '}
@@ -239,14 +243,14 @@ const btnGhostCls =
                       {guru.isActive ? 'Nonaktifkan' : 'Aktifkan'}
                     </button>
                     {!guru.isDefault && (
-                      <button class="rounded-xl border border-plm-error/50 text-plm-error text-xs font-bold px-3 py-1.5 hover:bg-plm-error/10 transition" data-aksi-guru="hapus" data-guru-id={guru.id} data-guru-nama={guru.nama}>
+                      <button class="inline-flex items-center justify-center rounded-full border border-plm-error/50 text-[rgb(var(--plm-error-strong))] text-sm font-bold px-4 min-h-[44px] hover:bg-plm-error/10 transition focus:outline-none focus:ring-2 focus:ring-plm-error/50" data-aksi-guru="hapus" data-guru-id={guru.id} data-guru-nama={guru.nama}>
                         Hapus
                       </button>
                     )}
                   </div>
                 </div>
                 <details>
-                  <summary class="text-xs font-bold text-plm-accent cursor-pointer">Edit profil &amp; kelas diampu</summary>
+                  <summary class="text-sm font-bold text-[rgb(var(--plm-accent-strong))] cursor-pointer inline-flex items-center min-h-[44px] rounded-full px-2 -ml-2 hover:bg-plm-accent/5 focus:outline-none focus:ring-2 focus:ring-plm-accent/60">Edit profil &amp; kelas diampu</summary>
                   <form class="form-edit-guru grid sm:grid-cols-3 gap-3 mt-3" data-guru-id={guru.id}>
                     <input name="nama" required minlength="2" value={guru.nama} class={inputCls} />
                     <input name="sekolah" required minlength="2" value={guru.sekolah} class={inputCls} />
@@ -255,13 +259,13 @@ const btnGhostCls =
                       <legend class="text-xs font-bold text-plm-text-muted">Kelas diampu</legend>
                       <div class="flex flex-wrap gap-2">
                         {data.kelasList.map((kelas) => (
-                          <label class="text-xs font-bold border border-plm-accent-muted/30 rounded-xl px-3 py-1.5 flex items-center gap-2 cursor-pointer">
+                          <label class="text-sm font-bold border border-plm-accent-muted/30 rounded-full px-4 min-h-[44px] flex items-center gap-2 cursor-pointer hover:bg-plm-accent/5 transition">
                             <input type="checkbox" name="kelasIds" value={kelas.id} checked={guru.kelasIds.includes(kelas.id)} />
                             {kelas.namaKelas} ({kelas.sekolah})
                           </label>
                         ))}
                       </div>
-                      <p class="text-[11px] text-plm-text-muted">
+                      <p class="text-xs text-plm-text-muted">
                         Kelas yang dicentang berpindah ke guru ini. Kelas yang dilepas kembali ke guru bawaan.
                       </p>
                     </fieldset>
@@ -275,7 +279,7 @@ const btnGhostCls =
 
       {tab === 'murid' && (
         <section class="space-y-6">
-          <Card variant="surface" class="p-5 space-y-4">
+          <Card variant="surface" class="rounded-[28px] p-5 sm:p-6 space-y-4">
             <h2 class="font-bold font-display">➕ Tambah Murid</h2>
             <form id="form-tambah-murid" class="grid sm:grid-cols-3 gap-3">
               <input name="nama" required minlength="2" placeholder="Nama murid" class={inputCls} />
@@ -307,12 +311,12 @@ const btnGhostCls =
               const kelas = kelasById.get(siswa.kelasId);
               const prediksi = data.prediksiBySiswaId.get(siswa.id);
               return (
-                <Card variant="surface" class="p-4 space-y-3">
+                <Card variant="surface" class="rounded-[28px] p-4 sm:p-5 space-y-3">
                   <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <h3 class="font-bold">
                         {siswa.nama}
-                        {!siswa.isActive && <span class="text-[10px] align-middle ml-2 bg-plm-error/15 text-plm-error rounded-full px-2 py-0.5">NONAKTIF</span>}
+                        {!siswa.isActive && <span class="text-xs align-middle ml-2 bg-plm-error/15 text-[rgb(var(--plm-error-strong))] rounded-full px-2 py-0.5">NONAKTIF</span>}
                       </h3>
                       <p class="text-xs text-plm-text-muted">
                         {kelas?.namaKelas ?? siswa.kelasId} · {kelas?.sekolah ?? ''} · Kode{' '}
@@ -328,13 +332,13 @@ const btnGhostCls =
                       <button class={btnGhostCls} data-aksi-murid="reset-progres" data-siswa-id={siswa.id} data-siswa-nama={siswa.nama}>
                         Reset Progres
                       </button>
-                      <button class="rounded-xl border border-plm-error/50 text-plm-error text-xs font-bold px-3 py-1.5 hover:bg-plm-error/10 transition" data-aksi-murid="hapus" data-siswa-id={siswa.id} data-siswa-nama={siswa.nama}>
+                      <button class="inline-flex items-center justify-center rounded-full border border-plm-error/50 text-[rgb(var(--plm-error-strong))] text-sm font-bold px-4 min-h-[44px] hover:bg-plm-error/10 transition focus:outline-none focus:ring-2 focus:ring-plm-error/50" data-aksi-murid="hapus" data-siswa-id={siswa.id} data-siswa-nama={siswa.nama}>
                         Hapus
                       </button>
                     </div>
                   </div>
                   <details>
-                    <summary class="text-xs font-bold text-plm-accent cursor-pointer">Edit profil / pindah kelas</summary>
+                    <summary class="text-sm font-bold text-[rgb(var(--plm-accent-strong))] cursor-pointer inline-flex items-center min-h-[44px] rounded-full px-2 -ml-2 hover:bg-plm-accent/5 focus:outline-none focus:ring-2 focus:ring-plm-accent/60">Edit profil / pindah kelas</summary>
                     <form class="form-edit-murid grid sm:grid-cols-4 gap-3 mt-3" data-siswa-id={siswa.id}>
                       <input name="nama" required minlength="2" value={siswa.nama} class={inputCls} />
                       <select name="kelasId" required class={inputCls}>
@@ -352,7 +356,7 @@ const btnGhostCls =
               );
             })}
             {muridTerfilter.length === 0 && (
-              <p class="text-sm text-plm-text-muted">Tidak ada murid yang cocok dengan filter.</p>
+              <div class="border-2 border-dashed border-plm-accent-muted/35 rounded-[28px] p-8 text-center space-y-2"><span class="text-4xl block" aria-hidden="true">🔍</span><p class="text-sm font-bold">Tidak ada murid yang cocok dengan filter.</p><p class="text-sm text-plm-text-muted">Coba longgarkan filter kelas atau kata pencarian.</p></div>
             )}
           </div>
         </section>
@@ -360,14 +364,14 @@ const btnGhostCls =
 
       {tab === 'monitoring' && (
         <section class="space-y-6">
-          <Card variant="surface" class="p-5 space-y-3">
+          <Card variant="surface" class="rounded-[28px] p-5 sm:p-6 space-y-3">
             <h2 class="font-bold font-display">🔍 Monitoring Semua Murid</h2>
             <p class="text-xs text-plm-text-muted">
               Klik nama murid untuk detail lengkap: progres modul, riwayat jawaban &amp; miskonsepsi,
               pengukuran laju napas, proyek akhir, sertifikat, dan prediksi Naive Bayes.
             </p>
             <div class="overflow-x-auto">
-              <table class="w-full text-sm">
+              <table class="w-full min-w-[640px] text-sm">
                 <thead>
                   <tr class="text-left text-xs text-plm-text-muted border-b border-plm-accent-muted/20">
                     <th class="py-2 pr-3">Murid</th><th class="py-2 pr-3">Kelas</th>
@@ -382,10 +386,10 @@ const btnGhostCls =
                     return (
                       <tr class="border-b border-plm-accent-muted/10">
                         <td class="py-2 pr-3">
-                          <a class="font-bold text-plm-accent hover:underline" href={`/admin/dashboard?tab=monitoring&siswaId=${encodeURIComponent(siswa.id)}`}>
+                          <a class="font-bold text-[rgb(var(--plm-accent-strong))] hover:underline" href={`/admin/dashboard?tab=monitoring&siswaId=${encodeURIComponent(siswa.id)}`}>
                             {siswa.nama}
                           </a>
-                          {!siswa.isActive && <span class="text-[10px] ml-1 text-plm-error font-bold">NONAKTIF</span>}
+                          {!siswa.isActive && <span class="text-xs ml-1 text-[rgb(var(--plm-error-strong))] font-bold">NONAKTIF</span>}
                         </td>
                         <td class="py-2 pr-3">{kelasById.get(siswa.kelasId)?.namaKelas ?? siswa.kelasId}</td>
                         <td class="py-2 pr-3 font-mono">{countModulSelesai(siswa)}/5</td>
@@ -395,7 +399,7 @@ const btnGhostCls =
                         <td class="py-2">
                           {prediksi && (
                             <span class:list={[
-                              'text-[11px] font-bold rounded-full px-2 py-0.5',
+                              'text-xs font-bold rounded-full px-2 py-0.5',
                               prediksi.hasil.label === 'siap-lanjut'
                                 ? 'bg-plm-success/15 text-plm-success'
                                 : 'bg-plm-warning/15 text-plm-warning',
@@ -435,13 +439,13 @@ const btnGhostCls =
                   <Card variant="surface" class="text-center p-4 space-y-1">
                     <span class="text-2xl block">{stat.icon}</span>
                     <span class="text-lg font-bold font-mono block">{stat.value}</span>
-                    <span class="text-[11px] text-plm-text-muted block">{stat.label}</span>
+                    <span class="text-xs text-plm-text-muted block">{stat.label}</span>
                   </Card>
                 ))}
               </div>
 
               {detail.prediksi && (
-                <Card variant="surface" class="p-5 space-y-3 border-l-4 border-l-plm-accent">
+                <Card variant="surface" class="rounded-[28px] p-5 sm:p-6 space-y-3 border-l-4 border-l-plm-accent">
                   <h3 class="font-bold font-display">
                     🤖 Prediksi Naive Bayes: {detail.prediksi.hasil.labelTeks}
                     <span class="text-sm font-normal text-plm-text-muted">
@@ -464,17 +468,17 @@ const btnGhostCls =
                       </li>
                     ))}
                   </ul>
-                  <p class="text-[11px] text-plm-text-muted">
+                  <p class="text-xs text-plm-text-muted">
                     Label pembanding ambang kurikulum: {LABEL_KESESIAPAN_TEKS[detail.prediksi.labelAmbang]}.
                     Prediksi bersifat bantuan intervensi, bukan penilaian resmi.
                   </p>
                 </Card>
               )}
 
-              <Card variant="surface" class="p-5 space-y-3">
+              <Card variant="surface" class="rounded-[28px] p-5 sm:p-6 space-y-3">
                 <h3 class="font-bold font-display">Progres 5 Modul</h3>
                 <div class="overflow-x-auto">
-                  <table class="w-full text-sm">
+                  <table class="w-full min-w-[640px] text-sm">
                     <thead>
                       <tr class="text-left text-xs text-plm-text-muted border-b border-plm-accent-muted/20">
                         <th class="py-2 pr-3">Modul</th><th class="py-2 pr-3">Status</th>
@@ -510,7 +514,7 @@ const btnGhostCls =
               </Card>
 
               <div class="grid lg:grid-cols-2 gap-4">
-                <Card variant="surface" class="p-5 space-y-3">
+                <Card variant="surface" class="rounded-[28px] p-5 sm:p-6 space-y-3">
                   <h3 class="font-bold font-display">
                     Miskonsepsi ({detail.miskonsepsi.length} konsep)
                   </h3>
@@ -520,13 +524,13 @@ const btnGhostCls =
                   {detail.miskonsepsi.map((m) => (
                     <div class="text-xs border-b border-plm-accent-muted/10 pb-2">
                       <strong>{m.label}</strong> — salah {m.jumlahSalah}/{m.totalJawaban} ({m.tingkatKesalahanPersen}%)
-                      {m.berulang && <span class="text-plm-error font-bold"> · berulang</span>}
+                      {m.berulang && <span class="text-[rgb(var(--plm-error-strong))] font-bold"> · berulang</span>}
                       <p class="text-plm-text-muted mt-0.5">💡 {m.tipsIngat}</p>
                     </div>
                   ))}
                 </Card>
 
-                <Card variant="surface" class="p-5 space-y-3">
+                <Card variant="surface" class="rounded-[28px] p-5 sm:p-6 space-y-3">
                   <h3 class="font-bold font-display">
                     Riwayat Pengukuran Laju Napas ({detail.pengukuran.length})
                   </h3>
@@ -542,7 +546,7 @@ const btnGhostCls =
                 </Card>
               </div>
 
-              <Card variant="surface" class="p-5 space-y-3">
+              <Card variant="surface" class="rounded-[28px] p-5 sm:p-6 space-y-3">
                 <h3 class="font-bold font-display">
                   Riwayat Jawaban per Soal ({detail.totalBenar}/{detail.totalJawaban} benar)
                 </h3>
@@ -550,7 +554,7 @@ const btnGhostCls =
                   <p class="text-xs text-plm-text-muted">Belum ada jawaban kuis terekam untuk murid ini.</p>
                 )}
                 <div class="overflow-x-auto max-h-96 overflow-y-auto">
-                  <table class="w-full text-xs">
+                  <table class="w-full min-w-[560px] text-sm">
                     <thead>
                       <tr class="text-left text-plm-text-muted border-b border-plm-accent-muted/20">
                         <th class="py-2 pr-3">Waktu</th><th class="py-2 pr-3">Modul</th>
@@ -582,7 +586,7 @@ const btnGhostCls =
 
       {tab === 'naive-bayes' && (
         <section class="space-y-6">
-          <Card variant="surface" class="p-5 space-y-3">
+          <Card variant="surface" class="rounded-[28px] p-5 sm:p-6 space-y-3">
             <h2 class="font-bold font-display">🤖 Model Gaussian Naive Bayes — Kesiapan Murid</h2>
             <p class="text-sm">
               Mode model:{' '}
@@ -622,7 +626,7 @@ const btnGhostCls =
               )}
             </div>
             <div class="overflow-x-auto">
-              <table class="w-full text-xs">
+              <table class="w-full min-w-[560px] text-sm">
                 <thead>
                   <tr class="text-left text-plm-text-muted border-b border-plm-accent-muted/20">
                     <th class="py-2 pr-3">Fitur</th>
@@ -653,7 +657,7 @@ const btnGhostCls =
             </p>
           </Card>
 
-          <Card variant="surface" class="p-5 space-y-3">
+          <Card variant="surface" class="rounded-[28px] p-5 sm:p-6 space-y-3">
             <h3 class="font-bold font-display">Distribusi Prediksi per Kelas</h3>
             {distribusiPerKelas.map(({ kelas, total, siap, perlu }) => (
               <div class="space-y-1">
@@ -665,7 +669,7 @@ const btnGhostCls =
             ))}
           </Card>
 
-          <Card variant="surface" class="p-5 space-y-3">
+          <Card variant="surface" class="rounded-[28px] p-5 sm:p-6 space-y-3">
             <h3 class="font-bold font-display">
               ⚠️ Daftar Murid Berisiko untuk Intervensi ({muridBerisiko.length})
             </h3>
@@ -680,7 +684,7 @@ const btnGhostCls =
               {muridBerisiko.map(({ siswa, prediksi }) => (
                 <div class="border-b border-plm-accent-muted/10 pb-3 space-y-1">
                   <p class="text-sm">
-                    <a class="font-bold text-plm-accent hover:underline" href={`/admin/dashboard?tab=monitoring&siswaId=${encodeURIComponent(siswa.id)}`}>
+                    <a class="font-bold text-[rgb(var(--plm-accent-strong))] hover:underline" href={`/admin/dashboard?tab=monitoring&siswaId=${encodeURIComponent(siswa.id)}`}>
                       {siswa.nama}
                     </a>
                     <span class="text-xs text-plm-text-muted">
@@ -717,6 +721,13 @@ const btnGhostCls =
       )}
     </main>
 
+    <footer class="border-t border-plm-accent-muted/20 py-6">
+      <p class="max-w-6xl mx-auto px-4 sm:px-6 text-xs text-plm-text-muted text-center">© 2026 <strong class="text-plm-text">PulmoEdu</strong> — Portal Super Admin · Edukasi Sistem Pernapasan untuk SD Kelas 5–6</p>
+    </footer>
+    <style>
+      main table th:first-child, main table td:first-child { position: sticky; left: 0; background: rgb(var(--plm-surface)); }
+    </style>
+
     <script>
       const pesan = document.getElementById('pesan-admin') as HTMLParagraphElement;
 
@@ -724,7 +735,7 @@ const btnGhostCls =
         pesan.textContent = teks;
         pesan.className = sukses
           ? 'text-sm font-bold rounded-2xl px-4 py-3 border text-plm-success bg-plm-success/10 border-plm-success/40'
-          : 'text-sm font-bold rounded-2xl px-4 py-3 border text-plm-error bg-plm-error/10 border-plm-error/40';
+          : 'text-sm font-bold rounded-2xl px-4 py-3 border text-[rgb(var(--plm-error-strong))] bg-plm-error/10 border-plm-error/40';
         pesan.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
 
