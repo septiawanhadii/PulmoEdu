@@ -15,23 +15,16 @@ export default function StreakBadgeToastIsland({
   newBadgeName,
 }: Props) {
   const [showToast, setShowToast] = useState<boolean>(!!newBadgeName);
-  const [showStreak, setShowStreak] = useState<boolean>(true);
   const showNewBadge = showToast && !!newBadgeName;
 
   return (
-    <div className={`grid gap-4 mt-6 ${showStreak ? 'sm:grid-cols-2' : 'sm:grid-cols-1'}`}>
-      {/* Kartu Streak (bisa ditutup seperti kartu lencana) */}
-      <AnimatePresence initial={false}>
-      {showStreak && (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {/* Kartu Streak */}
       <motion.div
-        key="kartu-streak"
         variants={fadeUp}
         initial="hidden"
         animate="visible"
-        exit={{ opacity: 0, y: -12, scale: 0.97 }}
-        transition={{ duration: 0.3 }}
-        className={`${cardClass} relative`}
-        role="status"
+        className={cardClass}
       >
         <motion.div
           variants={pictogramPop}
@@ -49,21 +42,11 @@ export default function StreakBadgeToastIsland({
           <p className="text-xs text-plm-text-muted font-sans leading-relaxed">
             Pertahankan streak belajar kamu setiap hari untuk bonus XP ekstra.
           </p>
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-plm-accent bg-plm-accent/10 border border-plm-accent/20 px-3 py-1 rounded-full">
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-[rgb(var(--plm-accent-strong))] bg-plm-accent/10 border border-plm-accent/20 px-3 py-1 rounded-full">
             {streakCount > 0 ? 'Streak Aktif ⚡' : 'Mulai streak hari ini ⚡'}
           </span>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowStreak(false)}
-          aria-label="Tutup notifikasi streak"
-          className="absolute top-3 right-3 inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full text-plm-text-muted hover:text-plm-text hover:bg-plm-bg transition cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plm-accent"
-        >
-          <span aria-hidden="true" className="text-base font-bold">✕</span>
-        </button>
       </motion.div>
-      )}
-      </AnimatePresence>
 
       {/* Kartu Lencana: lencana baru (bisa ditutup) atau penyemangat */}
       <AnimatePresence mode="wait" initial={false}>
@@ -84,7 +67,7 @@ export default function StreakBadgeToastIsland({
               🏅
             </span>
             <div className="min-w-0 flex-1 space-y-1">
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-plm-accent">
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-[rgb(var(--plm-accent-strong))]">
                 Lencana Baru Dibuka
               </p>
               <p className="text-base sm:text-lg font-bold font-display text-plm-text leading-snug">
@@ -128,9 +111,9 @@ export default function StreakBadgeToastIsland({
               </p>
               <a
                 href="/profil"
-                className="inline-flex items-center min-h-[44px] text-xs font-bold text-plm-accent hover:underline underline-offset-4 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plm-accent"
+                className="inline-flex items-center min-h-[44px] text-xs font-bold text-[rgb(var(--plm-accent-strong))] hover:underline underline-offset-4 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plm-accent"
               >
-                Lihat Buku Lencana ➔
+                Lihat Buku Lencana
               </a>
             </div>
           </motion.div>
