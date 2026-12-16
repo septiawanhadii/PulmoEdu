@@ -8,9 +8,9 @@ import SimulasiNapasIsland from '@/components/islands/SimulasiNapasIsland';
     <!-- Breadcrumb & Header -->
     <div class="space-y-2">
       <div class="flex items-center gap-2 text-xs font-semibold text-plm-text-muted">
-        <a href="/dashboard" class="hover:text-plm-accent">Dashboard</a>
+        <a href="/dashboard" class="hover:text-[rgb(var(--plm-accent-strong))]">Dashboard</a>
         <span>/</span>
-        <a href="/modul/2" class="hover:text-plm-accent">Modul 2</a>
+        <a href="/modul/2" class="hover:text-[rgb(var(--plm-accent-strong))]">Modul 2</a>
         <span>/</span>
         <span class="text-plm-text">Simulasi Napas</span>
       </div>
@@ -18,7 +18,7 @@ import SimulasiNapasIsland from '@/components/islands/SimulasiNapasIsland';
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text flex items-center gap-2">
-            <span>🫁</span> Simulasi Napas Interaktif
+            <picture class="contents"><source media="(prefers-reduced-motion: reduce)" srcset="/mascot/pak-alvi-wave.png" /><img src="/mascot/pak-alvi-wave.webp" alt="Pak Alvi menyambutmu di simulasi napas" width="373" height="385" loading="lazy" decoding="async" class="w-14 sm:w-16 h-auto flex-none" /></picture> Simulasi Napas Interaktif
           </h1>
           <p class="text-sm text-plm-text-muted max-w-2xl leading-relaxed mt-1">
             Amati bagaimana <strong>diafragma</strong>, <strong>tulang rusuk</strong>, dan <strong>paru-paru</strong> bergerak saat kamu menghirup (inspirasi) dan mengembuskan napas (ekspirasi).
@@ -28,13 +28,13 @@ import SimulasiNapasIsland from '@/components/islands/SimulasiNapasIsland';
         <div class="flex items-center gap-2 shrink-0 flex-wrap">
           <a
             href="/modul/2"
-            class="text-xs font-bold px-3 py-2 rounded-xl bg-plm-surface border border-plm-accent-muted/30 text-plm-text hover:border-plm-accent transition"
+            class="text-xs font-bold px-3 py-2 rounded-xl bg-plm-surface border border-plm-accent-muted/30 text-plm-text hover:border-[rgb(var(--plm-accent-strong))] transition"
           >
             ← Modul 2
           </a>
           <a
             href="/modul/5"
-            class="text-xs font-bold px-3 py-2 rounded-xl bg-plm-surface border border-plm-accent-muted/30 text-plm-text hover:border-plm-accent transition"
+            class="text-xs font-bold px-3 py-2 rounded-xl bg-plm-surface border border-plm-accent-muted/30 text-plm-text hover:border-[rgb(var(--plm-accent-strong))] transition"
           >
             ← Modul 5
           </a>
