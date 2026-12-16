@@ -1,7 +1,6 @@
 ---
 import '@/styles/global.css';
 import SidebarGuru from '@/components/layout/SidebarGuru.astro';
-import Footer from '@/components/layout/Footer.astro';
 import { DEFAULT_KELAS_ID, getKelasSummary } from '@/lib/app-store';
 
 export interface Props {
@@ -36,7 +35,7 @@ const currentPath = Astro.url.pathname;
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
   </head>
-  <body class="bg-plm-bg text-plm-text min-h-screen flex antialiased print:bg-white">
+  <body class="bg-plm-bg text-plm-text min-h-screen flex flex-col lg:flex-row antialiased print:bg-white">
     <SidebarGuru
       guruNama={guruNama}
       kelasNama={kelasNama}
@@ -44,12 +43,21 @@ const currentPath = Astro.url.pathname;
       currentPath={currentPath}
     />
     <div class="flex-1 flex flex-col min-h-screen min-w-0">
-      <main class="flex-1 p-6 sm:p-8 max-w-6xl w-full mx-auto print:p-0 print:max-w-none">
+      <main class="flex-1 p-4 pb-24 sm:p-8 lg:pb-8 max-w-6xl w-full mx-auto print:p-0 print:max-w-none">
         <slot />
       </main>
-      <div class="print:hidden">
-        <Footer />
-      </div>
+      <footer class="print:hidden border-t border-plm-accent-muted/20 py-4 px-4 text-center text-xs text-plm-text-muted">
+        PulmoEdu — Portal Guru · Edukasi Sistem Pernapasan SD
+      </footer>
     </div>
+    <style>
+      main table th:first-child, main table td:first-child {
+        position: sticky; left: 0; z-index: 1;
+        background: var(--color-plm-surface, #fff);
+      }
+      @media (max-width: 1023px) {
+        main .overflow-x-auto { -webkit-overflow-scrolling: touch; }
+      }
+    </style>
   </body>
 </html>
