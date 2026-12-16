@@ -9,13 +9,13 @@ export type KonsepId =
   | 'fungsi-alveolus'
   | 'perbedaan-inspirasi-ekspirasi'
   | 'arah-gerak-diafragma'
+  | 'kapasitas-volume-paru'
   | 'laju-napas-dan-aktivitas'
   | 'frekuensi-napas-normal'
   | 'membaca-piktogram-napas'
   | 'bahaya-polusi-dan-asap'
   | 'gangguan-dan-etika-napas'
-  | 'model-paru-dan-tekanan-udara'
-| 'kapasitas-volume-paru';
+  | 'model-paru-dan-tekanan-udara';
 
 export interface QuizQuestion {
   id: string;
@@ -219,7 +219,7 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
           { id: 'A', teks: '12 - 20 kali per menit' },
           { id: 'B', teks: '80 - 100 kali per menit' },
           { id: 'C', teks: '1 - 2 kali per menit' },
-          { id: 'D', teks: '500 kali per menit' },
+          { id: 'D', teks: '30 - 40 kali per menit' },
         ],
         kunciJawaban: 'A',
         penjelasan: 'Frekuensi pernapasan wajar anak saat istirahat tenang berkisar antara 12 hingga 20 kali napas dalam satu menit.',
@@ -368,8 +368,8 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
         pilihan: [
           { id: 'A', teks: 'Balon makin membesar' },
           { id: 'B', teks: 'Balon mengempis (udara keluar)' },
-          { id: 'C', teks: 'Balon meletus' },
-          { id: 'D', teks: 'Botol pecah' },
+          { id: 'C', teks: 'Balon tetap mengembang' },
+          { id: 'D', teks: 'Udara masuk makin banyak' },
         ],
         kunciJawaban: 'B',
         penjelasan: 'Saat karet dilepas (ekspirasi), tekanan di dalam botol meningkat dan mendesak udara keluar sehingga balon mengempis.',
@@ -395,7 +395,7 @@ export const QUIZ_DATA: Record<string, { judulKuis: string; soalList: QuizQuesti
         pertanyaan: 'Apa kesimpulan utama dari eksperimen model paru-paru buatan ini?',
         pilihan: [
           { id: 'A', teks: 'Perubahan volume rongga dada mempengaruhi tekanan dan aliran udara napas' },
-          { id: 'B', teks: 'Paru-paru terbuat dari plastik keras' },
+          { id: 'B', teks: 'Diafragma tidak berperan dalam bernapas' },
           { id: 'C', teks: 'Manusia bernapas tanpa otot' },
           { id: 'D', teks: 'Udara tidak bisa masuk ke balon' },
         ],

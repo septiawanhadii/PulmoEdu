@@ -191,17 +191,17 @@ export default function StopwatchNapas({
           <h3 className="text-sm font-bold font-display text-plm-text flex items-center gap-1.5">
             <span>⏱️</span> Stopwatch &amp; Ketuk Napas
           </h3>
-          <p className="text-[11px] text-plm-text-muted">
+          <p className="text-xs text-plm-text-muted">
             Bantu hitung napas otomatis, lalu gunakan hasilnya untuk mengisi input manual.
           </p>
         </div>
 
         <span
-          className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${
+          className={`text-xs font-bold px-2.5 py-1 rounded-full ${
             isFinished
               ? 'bg-plm-success text-white'
               : isRunning
-              ? 'bg-plm-accent text-white'
+              ? 'bg-[rgb(var(--plm-accent-strong))] text-white'
               : isPaused
               ? 'bg-plm-warning/25 text-plm-text'
               : 'bg-plm-surface text-plm-text-muted border border-plm-accent-muted/30'
@@ -219,7 +219,7 @@ export default function StopwatchNapas({
 
       {/* Pilihan Durasi Preset */}
       <div className="space-y-1.5">
-        <span className="text-[11px] font-bold uppercase text-plm-text-muted tracking-wide block">
+        <span className="text-xs font-bold uppercase text-plm-text-muted tracking-wide block">
           Pilih Durasi
         </span>
         <div className="grid grid-cols-3 gap-2">
@@ -232,10 +232,10 @@ export default function StopwatchNapas({
                 disabled={isRunning}
                 aria-pressed={aktif}
                 onClick={() => handleSelectPreset(detik)}
-                className={`py-2 px-3 rounded-xl text-xs font-bold transition min-h-[40px] border disabled:opacity-60 disabled:cursor-not-allowed ${
+                className={`py-2 px-3 rounded-xl text-xs font-bold transition min-h-[44px] border disabled:opacity-60 disabled:cursor-not-allowed ${
                   aktif
-                    ? 'bg-plm-accent text-white border-plm-accent shadow-sm'
-                    : 'bg-plm-surface text-plm-text border-plm-accent-muted/30 hover:border-plm-accent'
+                    ? 'bg-[rgb(var(--plm-accent-strong))] text-white border-[rgb(var(--plm-accent-strong))] shadow-sm'
+                    : 'bg-plm-surface text-plm-text border-plm-accent-muted/30 hover:border-[rgb(var(--plm-accent-strong))]'
                 }`}
               >
                 {detik} detik
@@ -248,23 +248,23 @@ export default function StopwatchNapas({
       {/* Tampilan Timer & Jumlah Napas Berdampingan */}
       <div className="grid grid-cols-2 gap-3">
         <div className="bg-plm-surface border border-plm-accent-muted/20 rounded-xl p-3.5 text-center space-y-1">
-          <span className="text-[11px] font-bold uppercase text-plm-text-muted block">
+          <span className="text-xs font-bold uppercase text-plm-text-muted block">
             Waktu Berjalan
           </span>
           <div
             data-testid="stopwatch-timer"
-            className="text-3xl sm:text-4xl font-bold font-mono tabular-nums text-plm-accent leading-none"
+            className="text-3xl sm:text-4xl font-bold font-mono tabular-nums text-[rgb(var(--plm-accent-strong))] leading-none"
           >
             {detikTampil}
             <span className="text-sm font-sans font-semibold text-plm-text-muted ml-1">dtk</span>
           </div>
-          <span className="text-[10px] text-plm-text-muted block">
+          <span className="text-xs text-plm-text-muted block">
             Target: {presetDetik} detik
           </span>
           <div className="w-full h-1.5 bg-plm-accent/15 rounded-full overflow-hidden mt-1">
             <div
               className={`h-full transition-all duration-100 ${
-                isFinished ? 'bg-plm-success' : 'bg-plm-accent'
+                isFinished ? 'bg-plm-success' : 'bg-[rgb(var(--plm-accent-strong))]'
               }`}
               style={{ width: `${progressPersen}%` }}
             />
@@ -272,18 +272,18 @@ export default function StopwatchNapas({
         </div>
 
         <div className="bg-plm-surface border border-plm-accent-muted/20 rounded-xl p-3.5 text-center flex flex-col justify-center space-y-1">
-          <span className="text-[11px] font-bold uppercase text-plm-text-muted block">
+          <span className="text-xs font-bold uppercase text-plm-text-muted block">
             Jumlah Napas
           </span>
           <div
             data-testid="stopwatch-breath-count"
             className={`text-3xl sm:text-4xl font-bold font-mono tabular-nums text-plm-text leading-none transition-transform duration-100 ${
-              tapPulse ? 'scale-110 text-plm-accent' : 'scale-100'
+              tapPulse ? 'scale-110 text-[rgb(var(--plm-accent-strong))]' : 'scale-100'
             }`}
           >
             {jumlahNapas}
           </div>
-          <span className="text-[10px] text-plm-text-muted block">kali ketukan napas</span>
+          <span className="text-xs text-plm-text-muted block">kali ketukan napas</span>
         </div>
       </div>
 
@@ -292,10 +292,10 @@ export default function StopwatchNapas({
         type="button"
         onClick={handleTapNapas}
         disabled={isPaused || isFinished}
-        className={`w-full min-h-[84px] rounded-2xl p-4 font-display transition shadow-md flex flex-col items-center justify-center gap-1 select-none active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed ${
+        className={`w-full min-h-[84px] rounded-2xl p-4 font-display transition motion-reduce:transition-none shadow-md flex flex-col items-center justify-center gap-1 select-none active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed ${
           isRunning
-            ? 'bg-plm-accent hover:bg-plm-accent-muted text-white ring-4 ring-plm-accent/20'
-            : 'bg-plm-surface hover:border-plm-accent text-plm-text border-2 border-dashed border-plm-accent/50'
+            ? 'bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white ring-4 ring-plm-accent/20'
+            : 'bg-plm-surface hover:border-[rgb(var(--plm-accent-strong))] text-plm-text border-2 border-dashed border-plm-accent/50'
         }`}
       >
         <span className="text-lg sm:text-xl font-bold flex items-center gap-2">
@@ -322,7 +322,7 @@ export default function StopwatchNapas({
           <button
             type="button"
             onClick={handleMulai}
-            className="flex-1 bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition shadow-sm min-h-[44px]"
+            className="flex-1 bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition motion-reduce:transition-none shadow-sm min-h-[44px]"
           >
             ▶ Mulai
           </button>
@@ -340,7 +340,7 @@ export default function StopwatchNapas({
             <button
               type="button"
               onClick={handleHentikan}
-              className="flex-1 bg-plm-success hover:opacity-90 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition shadow-sm min-h-[44px]"
+              className="flex-1 bg-plm-success hover:opacity-90 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition motion-reduce:transition-none shadow-sm min-h-[44px]"
             >
               ⏹ Selesai
             </button>
@@ -352,14 +352,14 @@ export default function StopwatchNapas({
             <button
               type="button"
               onClick={handleLanjut}
-              className="flex-1 bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition shadow-sm min-h-[44px]"
+              className="flex-1 bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition motion-reduce:transition-none shadow-sm min-h-[44px]"
             >
               ▶ Lanjut
             </button>
             <button
               type="button"
               onClick={handleHentikan}
-              className="flex-1 bg-plm-success hover:opacity-90 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition shadow-sm min-h-[44px]"
+              className="flex-1 bg-plm-success hover:opacity-90 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition motion-reduce:transition-none shadow-sm min-h-[44px]"
             >
               ⏹ Selesai
             </button>
@@ -388,7 +388,7 @@ export default function StopwatchNapas({
                 ? '⏱️ Waktu Habis — Pengukuran Selesai!'
                 : '✅ Pengukuran Dihentikan — Selesai!'}
             </span>
-            <span className="text-[11px] font-mono text-plm-text-muted">
+            <span className="text-xs font-mono text-plm-text-muted">
               {lastResult.jumlahNapas} napas / {lastResult.detikBerjalan.toFixed(1)} dtk
             </span>
           </div>
@@ -397,7 +397,7 @@ export default function StopwatchNapas({
             <>
               <p className="text-sm text-plm-text">
                 Perkiraan laju napasmu:{' '}
-                <strong className="font-mono text-base text-plm-accent">
+                <strong className="font-mono text-base text-[rgb(var(--plm-accent-strong))]">
                   {lastResult.lajuPerMenit} kali/menit
                 </strong>
               </p>
@@ -410,14 +410,14 @@ export default function StopwatchNapas({
                 <button
                   type="button"
                   onClick={() => onConfirmRate(lastResult.lajuPerMenit!)}
-                  className="flex-1 bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition shadow-sm min-h-[40px]"
+                  className="flex-1 bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-semibold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition motion-reduce:transition-none shadow-sm min-h-[44px]"
                 >
-                  ✅ Pakai {lastResult.lajuPerMenit} kali/menit &amp; Lihat Piktogram ➔
+                  ✅ Pakai {lastResult.lajuPerMenit} kali/menit &amp; Lihat Piktogram
                 </button>
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-plm-surface border border-plm-accent-muted/30 text-plm-text-muted hover:text-plm-text transition min-h-[40px]"
+                  className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-plm-surface border border-plm-accent-muted/30 text-plm-text-muted hover:text-plm-text transition min-h-[44px]"
                 >
                   Ukur Ulang
                 </button>

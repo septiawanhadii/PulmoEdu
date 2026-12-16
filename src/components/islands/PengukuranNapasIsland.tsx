@@ -114,7 +114,7 @@ export default function PengukuranNapasIsland() {
         <div className="bg-plm-surface p-8 rounded-2xl shadow-xl border border-plm-accent-muted/20 space-y-5 text-center">
           <span className="text-5xl block">{kat.emoji}</span>
           <div>
-            <h2 className="text-3xl font-bold font-mono text-plm-accent">
+            <h2 className="text-3xl font-bold font-mono text-[rgb(var(--plm-accent-strong))]">
               {hasilNapas} <span className="text-base font-sans text-plm-text-muted">kali/menit</span>
             </h2>
             <p className="text-sm font-bold text-plm-text mt-1">{kat.label}</p>
@@ -127,7 +127,7 @@ export default function PengukuranNapasIsland() {
 
           {/* Piktogram Visual */}
           <div className="bg-plm-bg rounded-xl p-4 space-y-2">
-            <span className="text-[11px] font-bold uppercase text-plm-text-muted tracking-wider block">
+            <span className="text-xs font-bold uppercase text-plm-text-muted tracking-wider block">
               Piktogram Napas Kamu
             </span>
             <div className="flex flex-wrap gap-2 justify-center">
@@ -135,7 +135,7 @@ export default function PengukuranNapasIsland() {
                 <span key={i} className="text-3xl">🫁</span>
               ))}
             </div>
-            <span className="text-[10px] text-plm-text-muted">1 ikon = {NAPAS_PER_IKON} kali napas</span>
+            <span className="text-xs text-plm-text-muted">1 ikon = {NAPAS_PER_IKON} kali napas</span>
           </div>
 
           {submitted ? (
@@ -150,7 +150,7 @@ export default function PengukuranNapasIsland() {
               <div className="bg-plm-success/15 border border-plm-success text-plm-text text-sm font-semibold p-3 rounded-xl space-y-1">
                 <p>✅ Data berhasil disimpan ke Buku Piktogram-mu!</p>
                 {xpGained > 0 ? (
-                  <p className="text-xs font-mono text-plm-accent">+{xpGained} XP ditambahkan!</p>
+                  <p className="text-xs font-mono text-[rgb(var(--plm-accent-strong))]">+{xpGained} XP ditambahkan!</p>
                 ) : (
                   <p className="text-xs text-plm-text-muted">
                     Tercatat di riwayat (bonus XP untuk kondisi ini sudah pernah kamu raih).
@@ -164,7 +164,7 @@ export default function PengukuranNapasIsland() {
                 type="button"
                 onClick={() => handleSave(hasilNapas)}
                 disabled={submitting}
-                className="flex-1 bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold py-3.5 px-6 rounded-xl transition shadow-md min-h-[44px] disabled:opacity-60"
+                className="flex-1 bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-semibold py-3.5 px-6 rounded-xl transition motion-reduce:transition-none shadow-md min-h-[44px] disabled:opacity-60"
               >
                 {submitting ? '🔄 Menyimpan...' : '💾 Simpan ke Buku Piktogram'}
               </button>
@@ -183,9 +183,9 @@ export default function PengukuranNapasIsland() {
               <a href="/buku-piktogram" className="flex-1">
                 <button
                   type="button"
-                  className="w-full bg-plm-accent/10 hover:bg-plm-accent/20 text-plm-accent font-semibold py-3 rounded-xl transition min-h-[44px]"
+                  className="w-full bg-plm-accent/10 hover:bg-plm-accent/20 text-[rgb(var(--plm-accent-strong))] font-semibold py-3 rounded-xl transition min-h-[44px]"
                 >
-                  📖 Lihat Buku Piktogram ➔
+                  📖 Lihat Buku Piktogram
                 </button>
               </a>
               <button
@@ -198,7 +198,7 @@ export default function PengukuranNapasIsland() {
             </div>
           )}
 
-          {errorMsg && <p className="text-xs text-plm-error">{errorMsg}</p>}
+          {errorMsg && <p className="text-xs text-[rgb(var(--plm-error-strong))]">{errorMsg}</p>}
         </div>
       </motion.div>
     );
@@ -229,15 +229,15 @@ export default function PengukuranNapasIsland() {
               type="button"
               onClick={() => setKondisi(opt.value)}
               aria-pressed={kondisi === opt.value}
-              className={`p-3.5 rounded-xl border text-left space-y-1 transition min-h-[60px] hover:border-plm-accent ${
+              className={`p-3.5 rounded-xl border text-left space-y-1 transition min-h-[60px] hover:border-[rgb(var(--plm-accent-strong))] ${
                 kondisi === opt.value
-                  ? 'border-2 border-plm-accent bg-plm-accent/10'
+                  ? 'border-2 border-[rgb(var(--plm-accent-strong))] bg-plm-accent/10'
                   : 'border-plm-accent-muted/30 bg-plm-bg'
               }`}
             >
               <span className="text-2xl block">{opt.emoji}</span>
               <span className="font-bold text-xs text-plm-text block">{opt.label}</span>
-              <span className="text-[11px] text-plm-text-muted leading-snug block">{opt.desc}</span>
+              <span className="text-xs text-plm-text-muted leading-snug block">{opt.desc}</span>
             </button>
           ))}
         </div>
@@ -259,7 +259,7 @@ export default function PengukuranNapasIsland() {
               Jumlah Napas / Menit
             </label>
             {prefilledFromStopwatch && (
-              <span className="text-[11px] font-semibold text-plm-accent bg-plm-accent/10 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-semibold text-[rgb(var(--plm-accent-strong))] bg-plm-accent/10 px-2 py-0.5 rounded-full">
                 ✨ Terisi dari stopwatch (bisa diubah)
               </span>
             )}
@@ -276,16 +276,16 @@ export default function PengukuranNapasIsland() {
               setErrorMsg('');
             }}
             placeholder="Contoh: 16"
-            className="w-full border border-plm-accent-muted/30 rounded-xl px-4 py-3 text-sm text-plm-text bg-plm-bg focus:outline-none focus:border-plm-accent"
+            className="w-full border border-plm-accent-muted/30 rounded-xl px-4 py-3 text-sm text-plm-text bg-plm-bg focus:outline-none focus:border-[rgb(var(--plm-accent-strong))]"
           />
-          {errorMsg && <p className="text-xs text-plm-error">{errorMsg}</p>}
+          {errorMsg && <p className="text-xs text-[rgb(var(--plm-error-strong))]">{errorMsg}</p>}
         </div>
 
         <button
           type="submit"
-          className="w-full bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold py-3.5 rounded-xl transition shadow-md min-h-[44px]"
+          className="w-full bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-semibold py-3.5 rounded-xl transition motion-reduce:transition-none shadow-md min-h-[44px]"
         >
-          Lihat Hasil &amp; Piktogram ➔
+          Lihat Hasil &amp; Piktogram
         </button>
       </form>
     </motion.div>

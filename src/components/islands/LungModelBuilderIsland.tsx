@@ -148,7 +148,7 @@ export default function LungModelBuilderIsland() {
         <button
           type="button"
           onClick={() => setAppState('building')}
-          className="bg-plm-accent hover:bg-plm-accent-muted text-white font-semibold py-3.5 px-10 rounded-xl transition shadow-md min-h-[44px]"
+          className="bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-semibold py-3.5 px-10 rounded-xl transition motion-reduce:transition-none shadow-md min-h-[44px]"
         >
           Mulai Merakit 🔨
         </button>
@@ -163,11 +163,11 @@ export default function LungModelBuilderIsland() {
         {/* Header Progress */}
         <div className="bg-plm-surface p-4 rounded-xl border border-plm-accent-muted/20 shadow-sm flex items-center justify-between">
           <span className="text-sm font-bold text-plm-text">
-            🔧 Komponen Terpasang: <span className="text-plm-accent font-mono">{terpasangCount}</span> / {komponen.length}
+            🔧 Komponen Terpasang: <span className="text-[rgb(var(--plm-accent-strong))] font-mono">{terpasangCount}</span> / {komponen.length}
           </span>
           <div className="w-1/2 bg-plm-accent/15 h-2.5 rounded-full overflow-hidden">
             <div
-              className="bg-plm-accent h-full transition-all duration-500"
+              className="bg-[rgb(var(--plm-accent-strong))] h-full transition-all duration-500"
               style={{ width: `${(terpasangCount / komponen.length) * 100}%` }}
             />
           </div>
@@ -232,9 +232,9 @@ export default function LungModelBuilderIsland() {
                 <button
                   type="button"
                   onClick={() => handlePasang(k.id)}
-                  className="bg-plm-accent hover:bg-plm-accent-muted text-white text-xs font-bold px-4 py-2 rounded-lg transition min-h-[36px] shrink-0"
+                  className="bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white text-xs font-bold px-4 py-2 rounded-lg transition min-h-[44px] shrink-0"
                 >
-                  Pasang ➔
+                  Pasang
                 </button>
               )}
             </div>
@@ -246,9 +246,9 @@ export default function LungModelBuilderIsland() {
             <button
               type="button"
               onClick={() => setAppState('simulation')}
-              className="w-full bg-plm-accent hover:bg-plm-accent-muted text-white font-bold py-4 rounded-xl transition shadow-md"
+              className="w-full bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-bold py-4 rounded-xl transition motion-reduce:transition-none shadow-md"
             >
-              🎉 Semua Terpasang! Lanjut Simulasi ➔
+              🎉 Semua Terpasang! Lanjut Simulasi
             </button>
           </motion.div>
         )}
@@ -300,7 +300,7 @@ export default function LungModelBuilderIsland() {
               type="button"
               onClick={handleSimulasi}
               disabled={pulling}
-              className="bg-plm-accent hover:bg-plm-accent-muted text-white font-bold py-3.5 px-8 rounded-xl transition shadow-md min-h-[44px] disabled:opacity-60"
+              className="bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-bold py-3.5 px-8 rounded-xl transition motion-reduce:transition-none shadow-md min-h-[44px] disabled:opacity-60"
             >
               {pulling ? '💨 Menghirup...' : '⬇️ Tarik Napas'}
             </button>
@@ -319,9 +319,9 @@ export default function LungModelBuilderIsland() {
               initial="hidden"
               animate="visible"
               onClick={() => setAppState('reflection')}
-              className="w-full bg-plm-warning hover:bg-yellow-400 text-plm-text font-bold py-3.5 rounded-xl transition shadow-md min-h-[44px]"
+              className="w-full bg-plm-warning hover:bg-yellow-400 text-plm-text font-bold py-3.5 rounded-xl transition motion-reduce:transition-none shadow-md min-h-[44px]"
             >
-              ✍️ Selesai! Tulis Refleksiku ➔
+              ✍️ Selesai! Tulis Refleksiku
             </motion.button>
           )}
         </div>
@@ -357,18 +357,18 @@ export default function LungModelBuilderIsland() {
             }}
             rows={5}
             placeholder="Contoh: Saya jadi mengerti bahwa diafragma bekerja seperti karet di bawah botol..."
-            className="w-full border border-plm-accent-muted/30 rounded-xl px-4 py-3 text-sm text-plm-text bg-plm-bg focus:outline-none focus:border-plm-accent resize-none leading-relaxed"
+            className="w-full border border-plm-accent-muted/30 rounded-xl px-4 py-3 text-sm text-plm-text bg-plm-bg focus:outline-none focus:border-[rgb(var(--plm-accent-strong))] resize-none leading-relaxed"
           />
-          {refleksiError && <p className="text-xs text-plm-error">{refleksiError}</p>}
-          <p className="text-[11px] text-plm-text-muted">{refleksi.length} karakter (minimal 20)</p>
+          {refleksiError && <p className="text-xs text-[rgb(var(--plm-error-strong))]">{refleksiError}</p>}
+          <p className="text-xs text-plm-text-muted">{refleksi.length} karakter (minimal 20)</p>
         </div>
         <button
           type="button"
           onClick={handleSubmitRefleksi}
           disabled={submitting}
-          className="w-full bg-plm-accent hover:bg-plm-accent-muted text-white font-bold py-3.5 rounded-xl transition shadow-md min-h-[44px] disabled:opacity-60"
+          className="w-full bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-bold py-3.5 rounded-xl transition motion-reduce:transition-none shadow-md min-h-[44px] disabled:opacity-60"
         >
-          {submitting ? '🔄 Menyimpan...' : '🚀 Selesaikan Proyek STEM ➔'}
+          {submitting ? '🔄 Menyimpan...' : '🚀 Selesaikan Proyek STEM'}
         </button>
       </motion.div>
     );
@@ -410,15 +410,15 @@ export default function LungModelBuilderIsland() {
           <a href="/modul/5/kuis" className="flex-1">
             <button
               type="button"
-              className="w-full bg-plm-accent hover:bg-plm-accent-muted text-white font-bold py-3.5 rounded-xl transition shadow-md min-h-[44px]"
+              className="w-full bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-bold py-3.5 rounded-xl transition motion-reduce:transition-none shadow-md min-h-[44px]"
             >
-              📝 Lanjut ke Kuis Modul 5 ➔
+              📝 Lanjut ke Kuis Modul 5
             </button>
           </a>
           <a href="/dashboard" className="flex-1">
             <button
               type="button"
-              className="w-full bg-plm-accent/10 hover:bg-plm-accent/20 text-plm-accent font-bold py-3.5 rounded-xl transition min-h-[44px]"
+              className="w-full bg-plm-accent/10 hover:bg-plm-accent/20 text-[rgb(var(--plm-accent-strong))] font-bold py-3.5 rounded-xl transition min-h-[44px]"
             >
               🏠 Ke Dashboard
             </button>

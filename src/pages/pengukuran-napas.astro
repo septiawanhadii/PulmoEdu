@@ -8,14 +8,14 @@ import PengukuranNapasIsland from '@/components/islands/PengukuranNapasIsland';
     <!-- Breadcrumb & Header -->
     <div class="space-y-1">
       <div class="flex items-center gap-2 text-xs font-semibold text-plm-text-muted mb-1">
-        <a href="/dashboard" class="hover:text-plm-accent">Dashboard</a>
+        <a href="/dashboard" class="hover:text-[rgb(var(--plm-accent-strong))]">Dashboard</a>
         <span>/</span>
-        <a href="/modul/3" class="hover:text-plm-accent">Modul 3</a>
+        <a href="/modul/3" class="hover:text-[rgb(var(--plm-accent-strong))]">Modul 3</a>
         <span>/</span>
         <span class="text-plm-text">Pengukuran Napas</span>
       </div>
       <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text flex items-center gap-2">
-        <span>⏱️</span> Ukur Laju Napasku
+        <picture class="contents"><source media="(prefers-reduced-motion: reduce)" srcset="/mascot/pak-alvi-thinking.png" /><img src="/mascot/pak-alvi-thinking.webp" alt="Pak Alvi menemanimu mengukur laju napas" width="373" height="385" loading="lazy" decoding="async" class="w-14 sm:w-16 h-auto flex-none" /></picture> Ukur Laju Napasku
       </h1>
       <p class="text-sm text-plm-text-muted max-w-xl leading-relaxed">
         Hitung laju napasmu selama 1 menit secara manual, lalu masukkan angkanya untuk membuat piktogram dan menyimpannya ke <strong>Buku Piktogram-mu</strong>.
@@ -31,9 +31,9 @@ import PengukuranNapasIsland from '@/components/islands/PengukuranNapasIsland';
       ].map((item) => (
         <div class="bg-plm-surface border border-plm-accent-muted/20 rounded-xl p-4 space-y-1.5">
           <div class="text-3xl">{item.icon}</div>
-          <span class="text-[10px] font-bold uppercase text-plm-accent tracking-wider">Langkah {item.step}</span>
+          <span class="text-xs font-bold uppercase text-[rgb(var(--plm-accent-strong))] tracking-wider">Langkah {item.step}</span>
           <h3 class="text-sm font-bold font-display text-plm-text">{item.title}</h3>
-          <p class="text-[11px] text-plm-text-muted leading-snug">{item.desc}</p>
+          <p class="text-xs text-plm-text-muted leading-snug">{item.desc}</p>
         </div>
       ))}
     </div>
@@ -43,8 +43,8 @@ import PengukuranNapasIsland from '@/components/islands/PengukuranNapasIsland';
 
     <!-- Link ke Buku Piktogram -->
     <div class="text-center pt-2">
-      <a href="/buku-piktogram" class="text-sm font-bold text-plm-accent hover:underline">
-        📖 Lihat Riwayat Buku Piktogram-mu ➔
+      <a href="/buku-piktogram" class="text-sm font-bold text-[rgb(var(--plm-accent-strong))] hover:underline">
+        📖 Lihat Riwayat Buku Piktogram-mu
       </a>
     </div>
   </div>
