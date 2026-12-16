@@ -27,12 +27,12 @@ const navItems = [
           class:list={[
             'flex flex-col items-center justify-center min-w-[56px] min-h-[44px] py-1 px-2 rounded-xl transition duration-150',
             isActive
-              ? 'text-plm-accent font-bold scale-105'
+              ? 'text-[rgb(var(--plm-accent-strong))] font-bold scale-105'
               : 'text-plm-text-muted hover:text-plm-text',
           ]}
         >
           <span class="text-lg leading-none">{item.icon}</span>
-          <span class="text-[10px] mt-0.5 font-sans leading-tight">{item.label}</span>
+          <span class="text-xs mt-0.5 font-sans leading-tight">{item.label}</span>
         </a>
       );
     })}
