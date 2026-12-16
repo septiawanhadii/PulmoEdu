@@ -7,7 +7,6 @@ description: "Mengenal berbagai volume dan kapasitas paru-paru serta cara menguk
 estimatedMinutes: 4
 ---
 
-# Kapasitas dan Volume Paru-Paru
 
 Paru-paru kita tidak selalu menampung jumlah udara yang sama. Saat duduk santai, udara yang keluar masuk lebih sedikit dibandingkan saat kita tarik napas dalam-dalam atau selesai berlari.
 

@@ -7,7 +7,6 @@ description: "Cara dan kebiasaan baik untuk merawat paru-paru dan organ pernapas
 estimatedMinutes: 5
 ---
 
-# Menjaga Kesehatan Organ Pernapasan
 
 Paru-paru yang sehat adalah kunci tubuh yang kuat dan berenergi.
 

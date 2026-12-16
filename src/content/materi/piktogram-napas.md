@@ -7,7 +7,6 @@ description: "Membaca dan menginterpretasikan data laju napas dalam bentuk pikto
 estimatedMinutes: 4
 ---
 
-# Piktogram Laju Napas
 
 Piktogram adalah cara visual menyajikan data frekuensi napas memakai gambar atau ikon sehingga cepat dibaca dan dibandingkan.
 

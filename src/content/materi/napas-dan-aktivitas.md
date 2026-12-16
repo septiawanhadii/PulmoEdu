@@ -7,7 +7,6 @@ description: "Mengapa frekuensi pernapasan meningkat saat kita bergerak aktif at
 estimatedMinutes: 5
 ---
 
-# Laju Napas dan Aktivitas Fisik
 
 Frekuensi pernapasan manusia berubah sesuai dengan tingkat aktivitas fisik yang dilakukan.
 

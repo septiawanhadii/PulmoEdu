@@ -7,7 +7,6 @@ description: "Mengenal organ-organ utama dalam sistem pernapasan manusia dan fun
 estimatedMinutes: 5
 ---
 
-# Organ Pernapasan Manusia
 
 Sistem pernapasan manusia terdiri dari beberapa organ penting yang bekerja sama untuk mengambil oksigen dari udara dan mengeluarkan karbon dioksida.
 

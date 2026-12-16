@@ -7,7 +7,6 @@ description: "Memahami cara kerja sistem pernapasan melalui simulasi model paru-
 estimatedMinutes: 5
 ---
 
-# Merakit Model Paru-Paru Sederhana (Proyek STEM)
 
 Untuk melihat bagaimana paru-paru mengembang dan mengempis saat kita bernapas, kita dapat membuat model paru-paru sederhana menggunakan botol plastik, sedotan, dan balon.
 

@@ -7,7 +7,6 @@ description: "Memahami bagaimana otot diafragma dan dada bekerja saat menghirup 
 estimatedMinutes: 5
 ---
 
-# Proses Inspirasi dan Ekspirasi
 
 Pernapasan terdiri dari dua fase utama: **Inspirasi** (menghirup udara) dan **Ekspirasi** (mengembuskan udara).
 
