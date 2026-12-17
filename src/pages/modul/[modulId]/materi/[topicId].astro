@@ -52,6 +52,12 @@ const stepMap = buildModuleStepMap(
   completedTopics
 );
 
+// Kunci urutan (B5): topik terkunci tidak bisa dibuka langsung lewat URL.
+const stepSaatIni = stepMap.steps.find((step) => step.topicId === topicId);
+if (stepSaatIni && !stepSaatIni.canOpen) {
+  return Astro.redirect(`/modul/${modulId}`);
+}
+
 const flashcards = buildFlashcardsFromMateriEntries(
   sortedMateri.map((m) => ({
     modulId: m.data.modulId,
@@ -113,11 +119,16 @@ const showDoDontActivity = modulId === '4' && topicId === 'kesehatan-pernapasan'
 
       <!-- Peta langkah materi modul ini -->
       <nav aria-label="Langkah materi modul ini" class="flex flex-wrap items-center gap-2">
-        {stepMap.steps.map((step) => (
+        {stepMap.steps.map((step) => step.canOpen ? (
           <a href={`/modul/${modulId}/materi/${step.topicId}`} aria-current={step.topicId === topicId ? 'step' : undefined}
              class:list={['inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold border transition motion-reduce:transition-none', step.topicId === topicId ? 'bg-[rgb(var(--plm-accent-strong))] text-white border-transparent' : step.status === 'selesai' ? 'bg-plm-accent/10 text-[rgb(var(--plm-accent-strong))] border-plm-accent/30' : 'bg-plm-bg text-plm-text-muted border-plm-accent-muted/40']}>
             <span aria-hidden="true">{step.status === 'selesai' ? '✓' : step.stepNumber}</span> {step.title}
           </a>
+        ) : (
+          <span aria-disabled="true" title="Selesaikan materi sebelumnya dulu ya"
+             class="inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold border bg-plm-bg text-plm-text-muted border-plm-accent-muted/40 opacity-70">
+            <span aria-hidden="true">🔒</span> {step.title}
+          </span>
         ))}
         <span class="inline-flex min-h-[44px] items-center rounded-full px-4 py-2 text-xs font-semibold bg-plm-warning/20 text-plm-text">Kuis Modul</span>
       </nav>
