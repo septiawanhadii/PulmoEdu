@@ -10,6 +10,12 @@ export interface Props {
   title?: string;
   siswaNama?: string;
   xpTotal?: number;
+  /**
+   * @deprecated Header siswa selalu buram (opaque). Header lengket yang
+   * transparan membuat teks materi tembus terbaca di belakangnya saat
+   * digulir (temuan playthrough 17 Des, lebar tablet ±995px), jadi prop
+   * ini diterima demi kompatibilitas pemanggil lama tetapi diabaikan.
+   */
   transparentHeader?: boolean;
 }
 
@@ -19,9 +25,12 @@ const siswaId = activeSiswa?.id || '';
 const {
   title = 'Pulmo Edu — Belajar Sistem Pernapasan',
   siswaNama = activeSiswa?.nama || 'Siswa',
+  // Nilai awal dari server; chip XP di header kemudian disegarkan dari
+  // /api/progress oleh skrip di bawah (halaman materi/simulasi dilayani
+  // cache-first oleh service worker, jadi HTML-nya bisa memuat XP lama).
   xpTotal = activeSiswa?.xpTotal ?? 0,
-  transparentHeader = false,
 } = Astro.props;
+const siswaLoggedIn = Boolean(activeSiswa);
 
 const currentPath = Astro.url.pathname;
 ---
@@ -76,14 +85,90 @@ const currentPath = Astro.url.pathname;
       siswaId={siswaId}
       siswaNama={siswaNama}
       xpTotal={xpTotal}
-      transparent={transparentHeader}
+      transparent={false}
     />
     <PWAStatusBarIsland client:load isStudentLoggedIn={Boolean(activeSiswa)} />
-    <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 pb-28 sm:pb-20">
+    {/* pb besar: tombol melayang "Tanya Pak Alvi" + navigasi bawah tidak
+        menutupi tombol utama di akhir halaman — isi selalu bisa digulir
+        sampai bebas dari keduanya. */}
+    <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 pb-44 sm:pb-32">
       <slot />
     </main>
     <Footer />
     <FloatingTutorDrawerIsland client:load />
     <BottomNavSiswa currentPath={currentPath} />
+    {siswaLoggedIn && (
+      <script is:inline>
+        (function () {
+          // Segarkan chip XP di header dari sumber data yang sama dengan
+          // dashboard (/api/progress, no-store). HTML halaman materi &
+          // simulasi dilayani cache-first oleh service worker sehingga XP
+          // hasil render server bisa basi; nilai dari API selalu terbaru.
+          var chip = document.querySelector('header [aria-label^="Total "][aria-label$=" XP"]');
+          if (!chip) return;
+          var label = chip.querySelector('.font-mono') || chip;
+          var shown = parseInt((label.textContent || '').replace(/[^0-9]/g, ''), 10);
+          if (!isFinite(shown)) shown = 0;
+          var rafId = 0;
+          var lastFetch = 0;
+
+          function render(value) {
+            label.textContent = value + ' XP';
+            chip.setAttribute('aria-label', 'Total ' + value + ' XP');
+          }
+
+          function animateTo(target) {
+            target = Math.max(0, Math.round(target));
+            if (target === shown) { render(target); return; }
+            cancelAnimationFrame(rafId);
+            var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (reduce) { shown = target; render(target); return; }
+            var from = shown;
+            var start = performance.now();
+            var duration = 600;
+            function tick(now) {
+              var t = Math.min(1, (now - start) / duration);
+              var eased = 1 - Math.pow(1 - t, 3); // ease-out, tidak pernah melewati target
+              var value = Math.round(from + (target - from) * eased);
+              // Kunci di antara nilai awal dan target: tanpa overshoot.
+              value = target > from
+                ? Math.min(value, target)
+                : Math.max(value, target);
+              shown = value;
+              render(value);
+              if (t < 1) rafId = requestAnimationFrame(tick);
+              else { shown = target; render(target); }
+            }
+            rafId = requestAnimationFrame(tick);
+          }
+
+          function refresh() {
+            var now = Date.now();
+            if (now - lastFetch < 3000) return;
+            lastFetch = now;
+            fetch('/api/progress', { credentials: 'same-origin', cache: 'no-store' })
+              .then(function (res) { return res.ok ? res.json() : null; })
+              .then(function (data) {
+                var xp = data && data.siswa ? Number(data.siswa.xpTotal) : NaN;
+                if (isFinite(xp)) animateTo(xp);
+              })
+              .catch(function () { /* offline: biarkan nilai terakhir tampil */ });
+          }
+
+          refresh();
+          window.addEventListener('pageshow', refresh);
+          document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') refresh();
+          });
+          // Island yang memberi XP (kuis/proyek) dapat mengumumkan total
+          // terbaru agar header langsung ikut berubah tanpa muat ulang.
+          window.addEventListener('pulmoedu:xp-updated', function (event) {
+            var xp = event && event.detail ? Number(event.detail.xpTotal) : NaN;
+            if (isFinite(xp)) animateTo(xp);
+            else refresh();
+          });
+        })();
+      </script>
+    )}
   </body>
 </html>
