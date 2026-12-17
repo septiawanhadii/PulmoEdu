@@ -8,6 +8,7 @@ interface Message {
   role: 'user' | 'assistant';
   content: string;
   timestamp: Date;
+  retryQuestion?: string;
 }
 
 const SUGGESTED_QUESTIONS = [
@@ -40,11 +41,14 @@ export default function ChatTutorIsland() {
   const [messages, setMessages] = useState<Message[]>([WELCOME_MESSAGE]);
   const [input, setInput] = useState<string>('');
   const [isTyping, setIsTyping] = useState<boolean>(false);
+  const [waitStage, setWaitStage] = useState<0 | 1 | 2>(0);
   const [isDemo, setIsDemo] = useState<boolean>(false);
   const [isOnline, setIsOnline] = useState<boolean>(true);
   const [ttsState, setTtsState] = useState<TtsState>(() => speechController.getState());
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const waitTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => {
     const syncOnlineStatus = () => {
@@ -61,6 +65,8 @@ export default function ChatTutorIsland() {
       window.removeEventListener('online', syncOnlineStatus);
       window.removeEventListener('offline', syncOnlineStatus);
       unsubscribe();
+      abortRef.current?.abort();
+      waitTimersRef.current.forEach(clearTimeout);
       const current = speechController.getState();
       if (current.activeId?.startsWith('tutor-')) {
         speechController.stop();
@@ -87,6 +93,17 @@ export default function ChatTutorIsland() {
     }
   };
 
+  const waitText =
+    waitStage === 2
+      ? 'Masih berpikir… kadang butuh waktu agak lama, tunggu sebentar lagi ya.'
+      : waitStage === 1
+      ? 'Pak Alvi sedang berpikir, tunggu sebentar ya…'
+      : 'Sedang mengetik...';
+
+  const cancelWaiting = () => {
+    abortRef.current?.abort();
+  };
+
   const sendMessage = async (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || isTyping) return;
@@ -107,6 +124,14 @@ export default function ChatTutorIsland() {
     setMessages((prev) => [...prev, userMessage]);
     setInput('');
     setIsTyping(true);
+    setWaitStage(0);
+    waitTimersRef.current.forEach(clearTimeout);
+    waitTimersRef.current = [
+      setTimeout(() => setWaitStage(1), 8000),
+      setTimeout(() => setWaitStage(2), 25000),
+    ];
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     // Bangun riwayat untuk konteks API (max 10 pesan terakhir)
     const riwayat = messages
@@ -120,7 +145,12 @@ export default function ChatTutorIsland() {
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ pesan: trimmed, riwayat }),
+        signal: controller.signal,
       });
+
+      if (!res.ok) {
+        throw new Error(`Server Pak Alvi menjawab ${res.status}`);
+      }
 
       const data = (await res.json()) as { jawaban?: string; isDemo?: boolean; error?: string };
 
@@ -134,21 +164,32 @@ export default function ChatTutorIsland() {
       };
 
       setMessages((prev) => [...prev, assistantMessage]);
-    } catch {
-      const offlineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
-      if (offlineNow) {
-        setIsOnline(false);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        // Dibatalkan anak: kembalikan pertanyaannya ke kotak input.
+        setMessages((prev) => prev.filter((m) => m.id !== userMessage.id));
+        setInput(trimmed);
+      } else {
+        const offlineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
+        if (offlineNow) {
+          setIsOnline(false);
+        }
+        const errorMessage: Message = {
+          id: `error-${Date.now()}`,
+          role: 'assistant',
+          content: offlineNow
+            ? 'Kamu sedang offline. Pak Alvi tidak bisa menjawab saat offline karena membutuhkan koneksi internet ke layanan AI (9Router). Sambungkan internet dulu ya!'
+            : 'Ups! Pak Alvi sedang tidak bisa menjawab sekarang. Tidak apa-apa, coba tanyakan lagi ya! 😅',
+          timestamp: new Date(),
+          retryQuestion: offlineNow ? undefined : trimmed,
+        };
+        setMessages((prev) => [...prev, errorMessage]);
       }
-      const errorMessage: Message = {
-        id: `error-${Date.now()}`,
-        role: 'assistant',
-        content: offlineNow
-          ? 'Kamu sedang offline. Pak Alvi tidak bisa menjawab saat offline karena membutuhkan koneksi internet ke layanan AI (9Router). Sambungkan internet dulu ya!'
-          : 'Ups! Koneksi ke layanan AI Pak Alvi sedang terganggu. Pastikan internet terhubung lalu coba tanyakan lagi ya! 😅',
-        timestamp: new Date(),
-      };
-      setMessages((prev) => [...prev, errorMessage]);
     } finally {
+      waitTimersRef.current.forEach(clearTimeout);
+      waitTimersRef.current = [];
+      abortRef.current = null;
+      setWaitStage(0);
       setIsTyping(false);
       inputRef.current?.focus();
     }
@@ -180,7 +221,7 @@ export default function ChatTutorIsland() {
               {!isOnline
                 ? 'Offline, butuh koneksi internet'
                 : isTyping
-                ? 'Sedang mengetik...'
+                ? waitText
                 : 'Online, siap membantu'}
             </span>
           </div>
@@ -302,6 +343,17 @@ export default function ChatTutorIsland() {
                       <span>{isReadingThis ? 'Berhenti' : 'Dengarkan'}</span>
                     </button>
                   )}
+                  {msg.retryQuestion && (
+                    <button
+                      type="button"
+                      disabled={isTyping || !isOnline}
+                      onClick={() => sendMessage(msg.retryQuestion!)}
+                      className="inline-flex min-h-[44px] items-center gap-1 px-3 py-1 rounded-full border border-plm-accent-muted/35 bg-plm-surface hover:bg-plm-accent/10 text-xs font-bold text-[rgb(var(--plm-accent-strong))] transition motion-reduce:transition-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))]"
+                    >
+                      <span aria-hidden="true">↻</span>
+                      <span>Coba lagi</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </motion.div>
@@ -312,10 +364,20 @@ export default function ChatTutorIsland() {
         {isTyping && (
           <motion.div variants={fadeUp} initial="hidden" animate="visible" className="flex gap-2 flex-row">
             <div className="w-8 h-8 rounded-full bg-plm-accent/15 text-[rgb(var(--plm-accent-strong))] flex items-center justify-center text-xs font-bold shrink-0" aria-hidden="true">PA</div>
-            <div className="bg-plm-bg border border-plm-accent-muted/20 rounded-[28px] rounded-tl-none px-4 py-3 flex items-center gap-1" role="status" aria-label="Pak Alvi sedang mengetik">
-              <span className="w-2 h-2 bg-[rgb(var(--plm-accent-strong))] rounded-full animate-bounce motion-reduce:animate-none" style={{ animationDelay: '0ms' }} />
-              <span className="w-2 h-2 bg-[rgb(var(--plm-accent-strong))] rounded-full animate-bounce motion-reduce:animate-none" style={{ animationDelay: '150ms' }} />
-              <span className="w-2 h-2 bg-[rgb(var(--plm-accent-strong))] rounded-full animate-bounce motion-reduce:animate-none" style={{ animationDelay: '300ms' }} />
+            <div className="bg-plm-bg border border-plm-accent-muted/20 rounded-[28px] rounded-tl-none px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2" role="status" aria-live="polite" aria-label={waitText}>
+              <span className="flex items-center gap-1" aria-hidden="true">
+                <span className="w-2 h-2 bg-[rgb(var(--plm-accent-strong))] rounded-full animate-bounce motion-reduce:animate-none" style={{ animationDelay: '0ms' }} />
+                <span className="w-2 h-2 bg-[rgb(var(--plm-accent-strong))] rounded-full animate-bounce motion-reduce:animate-none" style={{ animationDelay: '150ms' }} />
+                <span className="w-2 h-2 bg-[rgb(var(--plm-accent-strong))] rounded-full animate-bounce motion-reduce:animate-none" style={{ animationDelay: '300ms' }} />
+              </span>
+              <span className="text-xs text-plm-text-muted">{waitText}</span>
+              <button
+                type="button"
+                onClick={cancelWaiting}
+                className="inline-flex min-h-[44px] items-center px-3 py-1 rounded-full border border-[rgb(var(--plm-error-strong))] bg-plm-surface hover:bg-plm-error/10 text-xs font-bold text-[rgb(var(--plm-error-strong))] transition motion-reduce:transition-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-error-strong))]"
+              >
+                Batalkan
+              </button>
             </div>
           </motion.div>
         )}

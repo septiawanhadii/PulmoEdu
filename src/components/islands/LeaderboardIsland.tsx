@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { fadeUp } from '@/lib/animations';
 import { getLeaderboardEntries, type LeaderboardEntryItem } from '@/lib/api';
@@ -30,6 +30,15 @@ const RANK_STYLES: Record<number, { bg: string; border: string; badge: string; m
   },
 };
 
+// Privasi anak: teman sekelas tampil nama depan + inisial nama belakang.
+// Nama sendiri tetap utuh agar baris "Kamu" mudah dikenali.
+function displayName(entry: LeaderboardEntryItem, isCurrentUser: boolean): string {
+  if (isCurrentUser) return entry.nama;
+  const parts = entry.nama.trim().split(/\s+/);
+  if (parts.length < 2) return parts[0] ?? entry.nama;
+  return `${parts[0]} ${parts[parts.length - 1].charAt(0).toUpperCase()}.`;
+}
+
 export default function LeaderboardIsland({
   initialEntries = [],
   activeSiswaId: initialActiveId,
@@ -38,23 +47,27 @@ export default function LeaderboardIsland({
   const [entries, setEntries] = useState<LeaderboardEntryItem[]>(initialEntries);
   const [activeSiswaId, setActiveSiswaId] = useState<string | undefined>(initialActiveId);
   const [activeTab, setActiveTab] = useState<'xp' | 'modul' | 'streak'>('xp');
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const loadEntries = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const res = await getLeaderboardEntries(kelasId);
+      setEntries(res.entries);
+      setActiveSiswaId(res.activeSiswaId);
+      setRefreshFailed(false);
+    } catch (err) {
+      console.warn('[Leaderboard refresh warning]:', err);
+      setRefreshFailed(true);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [kelasId]);
 
   useEffect(() => {
-    let cancelled = false;
-    getLeaderboardEntries(kelasId)
-      .then((res) => {
-        if (!cancelled) {
-          setEntries(res.entries);
-          setActiveSiswaId(res.activeSiswaId);
-        }
-      })
-      .catch((err) => {
-        console.warn('[Leaderboard refresh warning]:', err);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [kelasId]);
+    loadEntries();
+  }, [loadEntries]);
 
   const sorted = [...entries].sort((a, b) => {
     if (activeTab === 'xp') return b.xpTotal - a.xpTotal || b.modulSelesai - a.modulSelesai;
@@ -63,17 +76,64 @@ export default function LeaderboardIsland({
   });
 
 
+  const staleBanner = refreshFailed && (
+    <div
+      role="status"
+      aria-live="polite"
+      className="bg-plm-warning/25 border border-plm-warning rounded-[28px] px-4 py-3 flex flex-wrap items-center gap-3"
+    >
+      <p className="text-xs text-plm-text flex-1 min-w-[180px]">
+        <span className="font-bold">Data peringkat mungkin belum terbaru.</span>{' '}
+        <span className="text-plm-text-muted">Koneksi sedang terganggu, jadi yang tampil bisa jadi data sebelumnya.</span>
+      </p>
+      <button
+        type="button"
+        onClick={loadEntries}
+        disabled={refreshing}
+        className="inline-flex min-h-[44px] items-center gap-1 px-4 py-2 rounded-full bg-[rgb(var(--plm-accent-strong))] text-white text-xs font-bold transition motion-reduce:transition-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2"
+      >
+        <span aria-hidden="true">↻</span>
+        <span>{refreshing ? 'Memuat…' : 'Coba lagi'}</span>
+      </button>
+    </div>
+  );
+
   if (sorted.length === 0) {
     return (
-      <div className="bg-plm-surface rounded-[28px] border border-plm-accent-muted/20 p-10 text-center space-y-2">
-        <span className="text-4xl block">🏆</span>
-        <p className="text-sm font-bold text-plm-text">Belum ada data peringkat di kelas ini.</p>
+      <div className="space-y-4">
+        {staleBanner}
+        <div className="bg-plm-surface rounded-[28px] border border-plm-accent-muted/20 p-10 text-center space-y-2">
+          <span className="text-4xl block">🏆</span>
+          <p className="text-sm font-bold text-plm-text">Belum ada data peringkat di kelas ini.</p>
+          <p className="text-xs text-plm-text-muted">Selesaikan modul dan kuis untuk mengumpulkan XP, namamu akan muncul di sini.</p>
+          <a
+            href="/modul"
+            className="inline-flex min-h-[44px] items-center px-5 py-2 rounded-full bg-[rgb(var(--plm-accent-strong))] text-white text-xs font-bold transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2"
+          >
+            Mulai belajar
+          </a>
+        </div>
       </div>
     );
   }
 
+  // Privasi anak: tampilkan top-10; bila peringkatmu di luar itu,
+  // tampilkan juga barismu beserta tetangga peringkat (satu di atas, satu di bawah).
+  const currentIdx = sorted.findIndex((e) => e.siswaId === activeSiswaId);
+  const visibleIdx = new Set<number>();
+  sorted.slice(0, 10).forEach((_, i) => visibleIdx.add(i));
+  if (currentIdx >= 10) {
+    [currentIdx - 1, currentIdx, currentIdx + 1].forEach((i) => {
+      if (i >= 0 && i < sorted.length) visibleIdx.add(i);
+    });
+  }
+  const visible = sorted
+    .map((entry, idx) => ({ entry, idx }))
+    .filter(({ idx }) => visibleIdx.has(idx));
+
   return (
     <div className="space-y-5">
+      {staleBanner}
       {/* Tab Filter */}
       <div role="tablist" aria-label="Urutkan leaderboard" className="flex gap-2 bg-plm-surface border border-plm-accent-muted/20 p-1 rounded-full w-fit">
         {(
@@ -142,9 +202,10 @@ export default function LeaderboardIsland({
         })}
       </div>
 
-      {/* Tabel Lengkap */}
+      {/* Tabel Peringkat (top-10 + baris Kamu beserta tetangga peringkat) */}
       <div className="bg-plm-surface rounded-[28px] border border-plm-accent-muted/20 overflow-hidden shadow-sm">
-        {sorted.map((entry, idx) => {
+        {visible.map(({ entry, idx }, visPos) => {
+          const showGap = visPos > 0 && idx > visible[visPos - 1].idx + 1;
           const rank = idx + 1;
           const style = RANK_STYLES[rank];
           const isTop3 = rank <= 3;
@@ -154,14 +215,19 @@ export default function LeaderboardIsland({
           const xpPct = Math.min(100, (tabValue / tabMax) * 100);
 
           return (
+            <div key={entry.siswaId}>
+              {showGap && (
+                <div aria-hidden="true" className="px-4 py-2 text-center text-xs font-bold tracking-widest text-plm-text-muted border-b border-plm-accent-muted/10">
+                  • • •
+                </div>
+              )}
             <motion.div
-              key={entry.siswaId}
               variants={fadeUp}
               initial="hidden"
               animate="visible"
-              transition={{ delay: idx * 0.05 }}
+              transition={{ delay: visPos * 0.05 }}
               role="listitem"
-              aria-label={`Peringkat ${rank}: ${entry.nama}, ${entry.xpTotal} XP`}
+              aria-label={`Peringkat ${rank}: ${displayName(entry, isCurrentUser)}, ${entry.xpTotal} XP`}
               className={`flex items-center gap-3 px-4 py-3.5 border-b border-plm-accent-muted/10 last:border-0 transition motion-reduce:transition-none ${
                 isCurrentUser
                   ? 'bg-plm-accent/10 ring-1 ring-inset ring-plm-accent/30'
@@ -190,7 +256,7 @@ export default function LeaderboardIsland({
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <span className="font-bold text-sm text-plm-text truncate flex items-center gap-1.5">
-                    <span className="truncate">{entry.nama}</span>
+                    <span className="truncate">{displayName(entry, isCurrentUser)}</span>
                     {isCurrentUser && (
                       <span className="text-xs font-bold bg-[rgb(var(--plm-accent-strong))] text-white px-2 py-0.5 rounded-full shrink-0">
                         Kamu
@@ -205,7 +271,7 @@ export default function LeaderboardIsland({
                       : `🔥 ${entry.streakCount}`}
                   </span>
                 </div>
-                <div className="w-full bg-plm-accent/10 h-1.5 rounded-full overflow-hidden" role="progressbar" aria-valuenow={Math.round(xpPct)} aria-valuemin={0} aria-valuemax={100} aria-label={`Kemajuan relatif ${entry.nama}`}>
+                <div className="w-full bg-plm-accent/10 h-1.5 rounded-full overflow-hidden" role="progressbar" aria-valuenow={Math.round(xpPct)} aria-valuemin={0} aria-valuemax={100} aria-label={`Kemajuan relatif ${displayName(entry, isCurrentUser)}`}>
                   <div
                     className="bg-[rgb(var(--plm-accent-strong))] h-full transition-all duration-500 motion-reduce:transition-none"
                     style={{ width: `${xpPct}%` }}
@@ -213,6 +279,7 @@ export default function LeaderboardIsland({
                 </div>
               </div>
             </motion.div>
+            </div>
           );
         })}
       </div>
