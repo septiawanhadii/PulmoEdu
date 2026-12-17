@@ -81,11 +81,9 @@ export default function FloatingTutorDrawerIsland() {
           aria-expanded={isOpen}
           aria-controls={FLOATING_TUTOR_DIALOG_ID}
           aria-label="Tanya Pak Alvi, buka panel chat AI Tutor"
-          className="inline-flex items-center gap-2.5 bg-plm-accent hover:bg-plm-accent-muted text-white font-bold font-display text-xs sm:text-sm px-4 py-3 rounded-full shadow-lg border-2 border-white/80 transition-transform hover:scale-[1.03] active:scale-[0.98] min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plm-accent focus-visible:ring-offset-2"
+          className="inline-flex items-center gap-2.5 bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-bold font-display text-xs sm:text-sm px-4 py-3 rounded-full shadow-lg border-2 border-white/80 transition motion-reduce:transition-none hover:scale-[1.03] motion-reduce:hover:scale-100 active:scale-[0.98] motion-reduce:active:scale-100 min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2"
         >
-          <span className="text-lg leading-none" aria-hidden="true">
-            🧑‍🏫
-          </span>
+          <picture className="contents"><source media="(prefers-reduced-motion: reduce)" srcSet="/mascot/pak-alvi-teacher.png" /><img src="/mascot/pak-alvi-teacher.webp" alt="" width="32" height="32" loading="lazy" className="w-8 h-auto" /></picture>
           <span>Tanya Pak Alvi</span>
         </button>
       </div>
@@ -110,7 +108,7 @@ export default function FloatingTutorDrawerIsland() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="pak-alvi-drawer-title"
-            className="w-full sm:max-w-md bg-plm-bg rounded-t-2xl sm:rounded-2xl shadow-2xl border border-plm-accent-muted/30 overflow-hidden flex flex-col max-h-[90vh]"
+            className="w-full sm:max-w-md bg-plm-bg rounded-t-[28px] sm:rounded-[28px] shadow-2xl border border-plm-accent-muted/30 overflow-hidden flex flex-col max-h-[90vh]"
           >
             {/* Bar Kontrol Drawer */}
             <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-plm-surface border-b border-plm-accent-muted/20 shrink-0">
@@ -129,16 +127,16 @@ export default function FloatingTutorDrawerIsland() {
               <div className="flex items-center gap-2 shrink-0">
                 <a
                   href="/tutor"
-                  className="text-[11px] font-semibold text-plm-accent hover:underline px-2 py-1 rounded-lg"
+                  className="inline-flex min-h-[44px] items-center text-xs font-semibold text-[rgb(var(--plm-accent-strong))] hover:underline px-3 py-1 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))]"
                 >
-                  Halaman Penuh ↗
+                  Halaman Penuh
                 </a>
                 <button
                   ref={closeButtonRef}
                   type="button"
                   onClick={closeDrawer}
                   aria-label="Tutup panel chat Pak Alvi"
-                  className="inline-flex items-center justify-center gap-1 bg-plm-bg hover:bg-plm-error/10 text-plm-text hover:text-plm-error border border-plm-accent-muted/35 text-xs font-bold px-3 py-1.5 rounded-xl transition min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plm-accent"
+                  className="inline-flex items-center justify-center gap-1 bg-plm-bg hover:bg-plm-error/10 text-plm-text hover:text-[rgb(var(--plm-error-strong))] border border-plm-accent-muted/35 text-xs font-bold px-3 py-1.5 rounded-full transition motion-reduce:transition-none min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))]"
                 >
                   <span aria-hidden="true">✕</span>
                   <span>Tutup</span>

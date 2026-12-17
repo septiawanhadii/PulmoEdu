@@ -70,7 +70,8 @@ export default function ChatTutorIsland() {
 
   // Auto-scroll ke pesan terbaru
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    messagesEndRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
   }, [messages, isTyping]);
 
   const handleToggleReadMessage = (msg: Message) => {
@@ -163,12 +164,10 @@ export default function ChatTutorIsland() {
   const isTtsUnsupported = ttsState.status === 'unsupported';
 
   return (
-    <div className="flex flex-col h-[600px] max-h-[80vh] bg-plm-surface rounded-2xl shadow-xl border border-plm-accent-muted/20 overflow-hidden">
+    <div className="flex flex-col h-[600px] max-h-[80vh] bg-plm-surface rounded-[28px] border border-plm-accent-muted/20 overflow-hidden">
       {/* Header Chat */}
-      <div className="bg-plm-accent px-5 py-4 flex items-center gap-3 shrink-0">
-        <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-xl shrink-0">
-          🧑‍🏫
-        </div>
+      <div className="bg-[rgb(var(--plm-accent-strong))] px-5 py-4 flex items-center gap-3 shrink-0">
+        <picture className="contents"><source media="(prefers-reduced-motion: reduce)" srcSet="/mascot/pak-alvi-teacher.png" /><img src="/mascot/pak-alvi-teacher.webp" alt="" width="48" height="48" loading="lazy" className="w-12 h-auto shrink-0" /></picture>
         <div>
           <h3 className="text-white font-bold text-sm font-display">Pak Alvi — AI Tutor</h3>
           <div className="flex items-center gap-1.5">
@@ -177,22 +176,22 @@ export default function ChatTutorIsland() {
                 isOnline ? 'bg-plm-warning animate-pulse' : 'bg-plm-error'
               }`}
             />
-            <span className="text-white/80 text-[11px]">
+            <span className="text-white text-xs">
               {!isOnline
-                ? 'Offline • Butuh koneksi internet'
+                ? 'Offline, butuh koneksi internet'
                 : isTyping
                 ? 'Sedang mengetik...'
-                : 'Online • Siap membantu'}
+                : 'Online, siap membantu'}
             </span>
           </div>
         </div>
         {!isOnline ? (
-          <span className="ml-auto text-[10px] font-bold bg-plm-error/90 text-white px-2.5 py-1 rounded-full">
+          <span className="ml-auto text-xs font-bold bg-[rgb(var(--plm-error-strong))] text-white px-2.5 py-1 rounded-full">
             Offline
           </span>
         ) : (
           isDemo && (
-            <span className="ml-auto text-[10px] font-bold bg-white/20 text-white px-2 py-1 rounded-full">
+            <span className="ml-auto text-xs font-bold bg-white text-[rgb(var(--plm-accent-strong))] px-2.5 py-1 rounded-full">
               Mode Demo
             </span>
           )
@@ -214,11 +213,11 @@ export default function ChatTutorIsland() {
             <p className="text-plm-text-muted leading-relaxed">
               AI Tutor membutuhkan koneksi internet ke layanan AI (9Router) untuk menjawab pertanyaanmu.
               Sambil menunggu koneksi kembali, kamu tetap bisa membuka{' '}
-              <a href="/modul" className="underline font-semibold text-plm-accent">
+              <a href="/modul" className="underline font-semibold text-[rgb(var(--plm-accent-strong))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] rounded">
                 Materi Modul
               </a>
               ,{' '}
-              <a href="/simulasi-napas" className="underline font-semibold text-plm-accent">
+              <a href="/simulasi-napas" className="underline font-semibold text-[rgb(var(--plm-accent-strong))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] rounded">
                 Simulasi Napas
               </a>
               , atau mengerjakan kuis!
@@ -227,8 +226,15 @@ export default function ChatTutorIsland() {
         </div>
       )}
 
+      {isOnline && isDemo && (
+        <div role="status" aria-live="polite" className="bg-plm-warning/25 border-b border-plm-warning px-4 py-3 text-xs text-plm-text shrink-0">
+          <p className="font-bold">Mode Demo aktif</p>
+          <p className="text-plm-text-muted leading-relaxed">Layanan AI Pak Alvi belum tersambung, jadi jawaban yang tampil adalah jawaban contoh. Untuk belajar tetap gunakan materi modul.</p>
+        </div>
+      )}
+
       {/* Area Pesan */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-3 scroll-smooth">
+      <div className="flex-1 overflow-y-auto p-4 space-y-3" role="log" aria-live="polite" aria-label="Percakapan dengan Pak Alvi">
         {messages.map((msg) => {
           const speechId = `tutor-${msg.id}`;
           const isReadingThis =
@@ -246,25 +252,25 @@ export default function ChatTutorIsland() {
               {/* Avatar */}
               <div className={`w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-sm font-bold ${
                 msg.role === 'assistant'
-                  ? 'bg-plm-accent/20 text-plm-accent'
+                  ? 'bg-plm-accent/15 text-[rgb(var(--plm-accent-strong))]'
                   : 'bg-plm-warning/20 text-plm-text'
               }`}>
-                {msg.role === 'assistant' ? '🧑‍🏫' : '🧒'}
+                {msg.role === 'assistant' ? 'PA' : 'Kamu'}
               </div>
 
               {/* Bubble Pesan */}
-              <div className={`max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+              <div className={`max-w-[82%] rounded-[28px] px-4 py-3 text-sm leading-relaxed ${
                 msg.role === 'assistant'
                   ? 'bg-plm-bg border border-plm-accent-muted/20 text-plm-text rounded-tl-none'
-                  : 'bg-plm-accent text-white rounded-tr-none'
+                  : 'bg-[rgb(var(--plm-accent-strong))] text-white rounded-tr-none'
               }`}>
                 <p
                   dangerouslySetInnerHTML={{ __html: parseMarkdownBold(msg.content) }}
                   className="font-sans"
                 />
                 <div className="flex items-center justify-between gap-2 mt-2">
-                  <span suppressHydrationWarning className={`text-[10px] ${
-                    msg.role === 'assistant' ? 'text-plm-text-muted' : 'text-white/60'
+                  <span suppressHydrationWarning className={`text-xs ${
+                    msg.role === 'assistant' ? 'text-plm-text-muted' : 'text-white'
                   }`}>
                     {msg.timestamp.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
                   </span>
@@ -286,10 +292,10 @@ export default function ChatTutorIsland() {
                           ? 'Hentikan pembacaan'
                           : 'Dengarkan jawaban ini'
                       }
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                      className={`inline-flex min-h-[44px] items-center gap-1 px-3 py-1 rounded-full border text-xs font-bold transition motion-reduce:transition-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] ${
                         isReadingThis
-                          ? 'bg-plm-error/10 border-plm-error text-plm-error'
-                          : 'bg-plm-surface hover:bg-plm-accent/10 border-plm-accent-muted/35 text-plm-accent'
+                          ? 'bg-plm-error/10 border-[rgb(var(--plm-error-strong))] text-[rgb(var(--plm-error-strong))]'
+                          : 'bg-plm-surface hover:bg-plm-accent/10 border-plm-accent-muted/35 text-[rgb(var(--plm-accent-strong))]'
                       }`}
                     >
                       <span aria-hidden="true">{isReadingThis ? '⏹' : '🔊'}</span>
@@ -305,13 +311,11 @@ export default function ChatTutorIsland() {
         {/* Typing Indicator */}
         {isTyping && (
           <motion.div variants={fadeUp} initial="hidden" animate="visible" className="flex gap-2 flex-row">
-            <div className="w-8 h-8 rounded-full bg-plm-accent/20 flex items-center justify-center text-sm shrink-0">
-              🧑‍🏫
-            </div>
-            <div className="bg-plm-bg border border-plm-accent-muted/20 rounded-2xl rounded-tl-none px-4 py-3 flex items-center gap-1">
-              <span className="w-2 h-2 bg-plm-accent rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-              <span className="w-2 h-2 bg-plm-accent rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-              <span className="w-2 h-2 bg-plm-accent rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+            <div className="w-8 h-8 rounded-full bg-plm-accent/15 text-[rgb(var(--plm-accent-strong))] flex items-center justify-center text-xs font-bold shrink-0" aria-hidden="true">PA</div>
+            <div className="bg-plm-bg border border-plm-accent-muted/20 rounded-[28px] rounded-tl-none px-4 py-3 flex items-center gap-1" role="status" aria-label="Pak Alvi sedang mengetik">
+              <span className="w-2 h-2 bg-[rgb(var(--plm-accent-strong))] rounded-full animate-bounce motion-reduce:animate-none" style={{ animationDelay: '0ms' }} />
+              <span className="w-2 h-2 bg-[rgb(var(--plm-accent-strong))] rounded-full animate-bounce motion-reduce:animate-none" style={{ animationDelay: '150ms' }} />
+              <span className="w-2 h-2 bg-[rgb(var(--plm-accent-strong))] rounded-full animate-bounce motion-reduce:animate-none" style={{ animationDelay: '300ms' }} />
             </div>
           </motion.div>
         )}
@@ -321,7 +325,7 @@ export default function ChatTutorIsland() {
       {/* Suggested Questions */}
       {messages.length <= 2 && (
         <div className="px-4 pb-2 shrink-0">
-          <p className="text-[10px] font-bold uppercase text-plm-text-muted tracking-wider mb-2">
+          <p className="text-xs font-bold uppercase text-plm-text-muted tracking-wider mb-2">
             Coba tanya:
           </p>
           <div className="flex flex-wrap gap-2">
@@ -331,7 +335,7 @@ export default function ChatTutorIsland() {
                 type="button"
                 disabled={!isOnline || isTyping}
                 onClick={() => sendMessage(q)}
-                className="text-xs font-semibold text-plm-accent bg-plm-accent/10 hover:bg-plm-accent/20 border border-plm-accent/20 px-3 py-1.5 rounded-full transition min-h-[32px] disabled:opacity-45 disabled:cursor-not-allowed"
+                className="text-xs font-semibold text-[rgb(var(--plm-accent-strong))] bg-plm-accent/10 hover:bg-plm-accent/20 border border-plm-accent/30 px-4 py-2 rounded-full transition motion-reduce:transition-none min-h-[44px] disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))]"
               >
                 {q}
               </button>
@@ -343,7 +347,9 @@ export default function ChatTutorIsland() {
       {/* Input Area */}
       <div className="border-t border-plm-accent-muted/20 p-3 shrink-0">
         <div className="flex gap-2 items-center">
+          <label htmlFor="tutor-input" className="sr-only">Pertanyaan untuk Pak Alvi</label>
           <input
+            id="tutor-input"
             ref={inputRef}
             type="text"
             value={input}
@@ -355,24 +361,24 @@ export default function ChatTutorIsland() {
                 : 'Butuh koneksi internet untuk bertanya ke Pak Alvi...'
             }
             disabled={!isOnline || isTyping}
-            className="flex-1 border border-plm-accent-muted/30 rounded-xl px-4 py-2.5 text-sm text-plm-text bg-plm-bg focus:outline-none focus:border-plm-accent transition disabled:opacity-60 min-h-[44px]"
+            className="flex-1 border border-plm-accent-muted/30 rounded-full px-4 py-2.5 text-sm text-plm-text bg-plm-bg focus:outline-none focus:ring-2 focus:ring-[rgb(var(--plm-accent-strong))] transition motion-reduce:transition-none disabled:opacity-60 min-h-[44px]"
           />
           <button
             type="button"
             onClick={() => sendMessage(input)}
             disabled={!isOnline || !input.trim() || isTyping}
             aria-label="Kirim pertanyaan ke Pak Alvi"
-            className="w-11 h-11 bg-plm-accent hover:bg-plm-accent-muted text-white rounded-xl flex items-center justify-center transition shrink-0 disabled:opacity-50 active:scale-95"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white rounded-full flex items-center justify-center transition motion-reduce:transition-none shrink-0 disabled:opacity-50 active:scale-95 motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2"
           >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
               <path d="M3.105 2.288a.75.75 0 0 0-.826.95l1.703 5.882H13.5a.75.75 0 0 1 0 1.5H3.982l-1.703 5.882a.75.75 0 0 0 .826.95 28.896 28.896 0 0 0 15.293-7.154.75.75 0 0 0 0-1.115A28.897 28.897 0 0 0 3.105 2.288Z" />
             </svg>
           </button>
         </div>
-        <p className="text-[10px] text-plm-text-muted text-center mt-1.5">
+        <p className="text-xs text-plm-text-muted text-center mt-1.5">
           {isOnline
-            ? 'Pak Alvi hanya menjawab topik Sistem Pernapasan Manusia 🫁'
-            : 'Mode Offline: AI Tutor akan aktif kembali otomatis begitu perangkat online 📡'}
+            ? isDemo ? 'Mode Demo: jawaban contoh karena layanan AI belum tersambung, bukan jawaban AI langsung.' : 'Pak Alvi hanya menjawab topik Sistem Pernapasan Manusia.'
+            : 'Mode Offline: AI Tutor aktif kembali begitu perangkat online.'}
         </p>
       </div>
     </div>
