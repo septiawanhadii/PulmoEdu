@@ -55,12 +55,27 @@ const moduleStats = modules.map((modul) => {
   const persen =
     status === 'selesai'
       ? 100
-      : Math.min(100, Math.round((materiSelesai / modul.jumlahMateri) * 100));
+      : Math.min(
+          100,
+          Math.max(0, Math.round((materiSelesai / modul.jumlahMateri) * 100)),
+        );
   return { modul, prog, status, materiSelesai, persen };
 });
 
 const activeStats =
   moduleStats.find((s) => s.modul.id === activeModule.id) ?? moduleStats[0];
+
+/**
+ * Alur akhir yang eksplisit (tidak tersembunyi): 5 modul selesai →
+ * Proyek Akhir STEM adalah langkah terakhir → sertifikat terbuka.
+ * Syarat sertifikat sama dengan evaluateCertificateEligibility:
+ * kelima modul selesai DAN proyek akhir terkumpul.
+ */
+const modulSelesaiCount = moduleStats.filter((s) => s.status === 'selesai').length;
+const semuaModulSelesai = modulSelesaiCount === modules.length;
+const proyekAkhirSelesai = Boolean(siswa.proyekAkhir);
+const sertifikatSiap = semuaModulSelesai && proyekAkhirSelesai;
+const tinggalProyekAkhir = semuaModulSelesai && !proyekAkhirSelesai;
 
 const todayFormatted = new Date().toLocaleDateString('id-ID', {
   weekday: 'long',
@@ -92,7 +107,7 @@ const statusBadge: Record<string, { label: string; class: string }> = {
       <div class="space-y-3 min-w-0">
         <p class="text-xs font-semibold text-plm-text-muted">{todayFormatted}</p>
         <h1 class="text-2xl sm:text-4xl font-bold font-display text-plm-text leading-tight">
-          Halo, <span class="text-[rgb(var(--plm-accent-strong))]">{siswaNama}</span>!
+          Halo,{' '}<span class="text-[rgb(var(--plm-accent-strong))]">{siswaNama}</span>!
         </h1>
         <p class="text-sm sm:text-base text-plm-text-muted font-sans leading-relaxed">
           Lanjutkan belajar Sistem Pernapasan hari ini dari misi di bawah ini.
@@ -121,6 +136,64 @@ const statusBadge: Record<string, { label: string; class: string }> = {
     >
       <div class="flex gap-4 sm:gap-6">
         <div class="flex-1 min-w-0 space-y-3">
+          {sertifikatSiap ? (
+            <>
+              <span class="inline-flex items-center gap-1 text-xs font-bold text-plm-text bg-plm-warning/25 border border-plm-warning/50 px-3 py-1 rounded-full">
+                <span aria-hidden="true">🏆</span> Semua misi selesai
+              </span>
+              <h2 id="misi-hari-ini" class="text-xl sm:text-2xl font-bold font-display text-plm-text leading-snug">
+                Hebat, kamu sudah menyelesaikan semuanya!
+              </h2>
+              <p class="text-sm text-plm-text-muted font-sans leading-relaxed">
+                Kelima modul dan Proyek Akhir STEM sudah tuntas. Sertifikatmu
+                sudah terbuka — ayo lihat dan tunjukkan ke guru serta orang tuamu!
+              </p>
+              <div class="flex flex-wrap gap-3 pt-1">
+                <a
+                  href="/sertifikat"
+                  class:list={[
+                    'inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-full bg-[rgb(var(--plm-accent-strong))] text-white text-sm font-bold hover:opacity-90 transition',
+                    focusRing,
+                  ]}
+                >
+                  <span aria-hidden="true">🏆</span> Lihat Sertifikatku
+                </a>
+                <a
+                  href="/modul"
+                  class:list={[
+                    'inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-full border border-[rgb(var(--plm-accent-strong))]/50 text-[rgb(var(--plm-accent-strong))] text-sm font-bold hover:bg-plm-accent/10 transition',
+                    focusRing,
+                  ]}
+                >
+                  Pelajari Lagi Modulnya
+                </a>
+              </div>
+            </>
+          ) : tinggalProyekAkhir ? (
+            <>
+              <span class="inline-flex items-center gap-1 text-xs font-bold text-plm-text bg-plm-warning/25 border border-plm-warning/50 px-3 py-1 rounded-full">
+                <span aria-hidden="true">🔬</span> Langkah terakhir sebelum sertifikat
+              </span>
+              <h2 id="misi-hari-ini" class="text-xl sm:text-2xl font-bold font-display text-plm-text leading-snug">
+                Misi Hari Ini: Proyek Akhir STEM
+              </h2>
+              <p class="text-sm text-plm-text-muted font-sans leading-relaxed">
+                Kelima modul sudah selesai — tinggal satu langkah lagi!
+                Rakit model paru-paru virtual, simulasikan tarikan napasnya
+                3 kali, tulis refleksimu, lalu sertifikatmu terbuka.
+              </p>
+              <a
+                href="/proyek-akhir"
+                class:list={[
+                  'inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-full bg-[rgb(var(--plm-accent-strong))] text-white text-sm font-bold hover:opacity-90 transition',
+                  focusRing,
+                ]}
+              >
+                Mulai Proyek Akhir
+              </a>
+            </>
+          ) : (
+            <>
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-xs font-bold uppercase tracking-[0.14em] text-[rgb(var(--plm-accent-strong))]">
               Pos Aktif — Modul {activeModule.id}
@@ -174,6 +247,15 @@ const statusBadge: Record<string, { label: string; class: string }> = {
               ? 'Lanjutkan Misi'
               : 'Mulai Misi'}
           </a>
+          {(activeModule.id === '5' || modulSelesaiCount >= 4) && !proyekAkhirSelesai && (
+            <p class="text-xs sm:text-sm text-plm-text-muted font-sans leading-relaxed">
+              <span aria-hidden="true">🔬</span> Setelah Modul 5, langkah
+              terakhirmu adalah <strong class="text-plm-text">Proyek Akhir STEM</strong> —
+              selesaikan proyek itu dan sertifikatmu terbuka!
+            </p>
+          )}
+            </>
+          )}
         </div>
 
         <picture class="contents">
@@ -193,7 +275,7 @@ const statusBadge: Record<string, { label: string; class: string }> = {
       <!-- Stepper horizontal 5 modul (semua modul bisa dibuka, tidak ada yang terkunci) -->
       <nav aria-label="Pos modul pembelajaran">
         <ol class="flex">
-          {moduleStats.map(({ modul, status }, index) => {
+          {moduleStats.map(({ modul, status }) => {
             const isActive = modul.id === activeModule.id;
             const label =
               status === 'selesai'
@@ -205,12 +287,12 @@ const statusBadge: Record<string, { label: string; class: string }> = {
                     : 'Berikutnya';
             return (
               <li class="relative flex-1">
-                {index < moduleStats.length - 1 && (
-                  <span
-                    aria-hidden="true"
-                    class="absolute top-[27px] left-1/2 w-full border-t-2 border-dashed border-plm-accent-muted/60"
-                  ></span>
-                )}
+                {/* Garis penghubung selalu ada: setelah Modul 5 masih ada
+                    pos terakhir Proyek Akhir → Sertifikat. */}
+                <span
+                  aria-hidden="true"
+                  class="absolute top-[27px] left-1/2 w-full border-t-2 border-dashed border-plm-accent-muted/60"
+                ></span>
                 <a
                   href={`/modul/${modul.id}`}
                   aria-current={isActive ? 'step' : undefined}
@@ -248,6 +330,45 @@ const statusBadge: Record<string, { label: string; class: string }> = {
               </li>
             );
           })}
+          {/* Pos terakhir: Proyek Akhir STEM membuka sertifikat */}
+          <li class="relative flex-1">
+            <a
+              href={sertifikatSiap ? '/sertifikat' : '/proyek-akhir'}
+              aria-label={
+                sertifikatSiap
+                  ? 'Sertifikat — sudah terbuka, lihat sertifikatmu'
+                  : proyekAkhirSelesai
+                    ? 'Sertifikat — proyek akhir selesai, selesaikan semua modul untuk membukanya'
+                    : 'Langkah terakhir: Proyek Akhir STEM, lalu sertifikat terbuka'
+              }
+              class:list={[
+                'relative flex flex-col items-center gap-1 min-h-[44px] py-1 px-0.5 rounded-[20px] text-center group',
+                focusRing,
+              ]}
+            >
+              <span
+                aria-hidden="true"
+                class:list={[
+                  'w-11 h-11 rounded-full flex items-center justify-center text-lg border-2 transition group-hover:scale-105 motion-reduce:group-hover:scale-100',
+                  sertifikatSiap
+                    ? 'bg-plm-warning/40 border-plm-warning'
+                    : 'bg-plm-surface border-dashed border-plm-accent-muted/60',
+                ]}
+              >
+                🏆
+              </span>
+              <span class="text-xs font-bold text-plm-text leading-tight">
+                Sertifikat
+              </span>
+              <span class="text-xs font-semibold leading-tight text-plm-text-muted">
+                {sertifikatSiap
+                  ? 'Terbuka ✓'
+                  : proyekAkhirSelesai
+                    ? 'Hampir!'
+                    : 'Terakhir'}
+              </span>
+            </a>
+          </li>
         </ol>
       </nav>
     </section>
@@ -449,6 +570,11 @@ const statusBadge: Record<string, { label: string; class: string }> = {
               </div>
             </article>
           ))}
+          {badges.length > 3 && (
+            <a href="/profil" class="bg-plm-surface border border-dashed border-plm-accent/40 rounded-[24px] p-4 flex items-center justify-center gap-2 min-h-[44px] text-sm font-bold text-[rgb(var(--plm-accent-strong))] hover:bg-plm-accent/10 transition">
+              +{badges.length - 3} lencana lagi di Buku Lencana
+            </a>
+          )}
         </div>
       ) : (
         <div class="bg-plm-surface border border-plm-accent-muted/25 rounded-[24px] text-center py-8 px-4 space-y-2">
