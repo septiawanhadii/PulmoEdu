@@ -1,6 +1,19 @@
 ---
 import LayoutSiswa from '@/layouts/LayoutSiswa.astro';
 import LungModelBuilderIsland from '@/components/islands/LungModelBuilderIsland';
+import { OFFICIAL_MODULES } from '@/lib/api';
+import { computeModulProgress } from '@/lib/app-store';
+
+const siswa = Astro.locals.activeSiswa;
+if (!siswa) {
+  return Astro.redirect('/login-siswa');
+}
+const proyekAkhirSelesai = Boolean(siswa.proyekAkhir);
+const modulSelesaiCount = computeModulProgress(siswa).filter(
+  (p) => p.status === 'selesai',
+).length;
+const sertifikatSiap =
+  modulSelesaiCount === OFFICIAL_MODULES.length && proyekAkhirSelesai;
 ---
 
 <LayoutSiswa title="Proyek STEM Paru-Paru Virtual — Pulmo Edu">
@@ -18,17 +31,44 @@ import LungModelBuilderIsland from '@/components/islands/LungModelBuilderIsland'
         <picture class="contents"><source media="(prefers-reduced-motion: reduce)" srcset="/mascot/pak-alvi-treasure.png" /><img src="/mascot/pak-alvi-treasure.webp" alt="Pak Alvi merayakan proyek STEM paru-parumu" width="373" height="385" loading="lazy" decoding="async" class="w-14 sm:w-16 h-auto flex-none" /></picture> Proyek STEM Paru-Paru Virtual
       </h1>
       <p class="text-sm text-plm-text-muted max-w-xl leading-relaxed">
-        Rakit model paru-paru virtual dari komponen botol, balon, dan sedotan — lalu simulasikan cara kerja pernapasan dan tulis refleksimu!
+        Ini <strong class="text-plm-text">langkah terakhir sebelum sertifikatmu</strong>!
+        Rakit model paru-paru virtual dari komponen botol, balon, dan sedotan
+        secara berurutan, simulasikan tarikan napasnya <strong class="text-plm-text">3 kali</strong>,
+        lalu tulis refleksimu.
       </p>
     </div>
+
+    {proyekAkhirSelesai && (
+      <div class="bg-plm-warning/15 border border-plm-warning/50 rounded-[28px] p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+        <span class="text-4xl shrink-0" aria-hidden="true">🏆</span>
+        <div class="flex-1 min-w-0 space-y-1">
+          <h2 class="text-base font-bold font-display text-plm-text">
+            {sertifikatSiap
+              ? 'Proyekmu sudah terkumpul — sertifikatmu terbuka!'
+              : 'Proyekmu sudah terkumpul ✓'}
+          </h2>
+          <p class="text-xs sm:text-sm text-plm-text-muted leading-relaxed">
+            {sertifikatSiap
+              ? 'Semua modul juga sudah selesai. Ayo lihat sertifikatmu!'
+              : `Kamu sudah menyelesaikan ${modulSelesaiCount} dari ${OFFICIAL_MODULES.length} modul. Selesaikan modul sisanya, lalu sertifikatmu terbuka. Kamu juga boleh mengerjakan proyek ini lagi untuk memperbarui refleksimu.`}
+          </p>
+        </div>
+        <a
+          href={sertifikatSiap ? '/sertifikat' : '/modul'}
+          class="inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-full px-6 py-3 font-semibold transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] motion-reduce:transition-none bg-[rgb(var(--plm-accent-strong))] text-white"
+        >
+          {sertifikatSiap ? 'Lihat Sertifikatku' : 'Lihat Modulku'}
+        </a>
+      </div>
+    )}
 
     <!-- Alur Proyek -->
     <div class="grid grid-cols-4 gap-2 text-center">
       {[
-        { step: '1', icon: '🔧', label: 'Rakit' },
-        { step: '2', icon: '💨', label: 'Simulasi' },
+        { step: '1', icon: '🔧', label: 'Rakit Berurutan' },
+        { step: '2', icon: '💨', label: 'Simulasi 3×' },
         { step: '3', icon: '✍️', label: 'Refleksi' },
-        { step: '4', icon: '🏆', label: 'Selesai' },
+        { step: '4', icon: '🏆', label: 'Sertifikat' },
       ].map((item) => (
         <div class="bg-plm-surface border border-plm-accent-muted/20 rounded-xl p-3 space-y-1">
           <span class="text-2xl block">{item.icon}</span>

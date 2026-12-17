@@ -165,11 +165,14 @@ const statsProfile = [
 
     <!-- Koleksi Lencana -->
     <div class="space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
-          <span>🏅</span> Koleksi Lencana
-        </h2>
-        <Badge variant="accent">{badges.length} Diperoleh</Badge>
+      <div class="flex items-center justify-between gap-3 flex-wrap">
+        <div class="space-y-0.5">
+          <h2 class="text-xl font-bold font-display text-plm-text flex items-center gap-2">
+            <span>🏅</span> Koleksi Lencana
+          </h2>
+          <p class="text-xs text-plm-text-muted">Semua lencana yang sudah kamu buka ada di sini.</p>
+        </div>
+        <Badge variant="accent">{`${badges.length} lencana diperoleh`}</Badge>
       </div>
 
       {badges.length > 0 ? (
