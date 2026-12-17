@@ -8,6 +8,7 @@ import PakAlviGuide from '@/components/ui/PakAlviGuide.astro';
 import BacakanMateriIsland from '@/components/islands/BacakanMateriIsland';
 import { getCollection } from 'astro:content';
 import { OFFICIAL_MODULES } from '@/lib/api';
+import { computeModulProgress } from '@/lib/app-store';
 import { buildModuleStepMap } from '@/lib/modul-step-map';
 
 const { modulId } = Astro.params;
@@ -42,6 +43,21 @@ const stepMap = buildModuleStepMap(
   })),
   completedTopics
 );
+
+/**
+ * Kunci urutan (B5): kuis hanya terbuka setelah semua materi modul ini
+ * selesai — kecuali kuisnya memang sudah pernah dikerjakan (boleh ulang).
+ * Modul tanpa daftar materi (fallback) tidak dikunci agar tidak buntu.
+ */
+const kuisTerbuka =
+  materiModul.length === 0 || stepMap.allTopicsDone || quizCompleted;
+
+/** Alur akhir: Proyek Akhir STEM = langkah terakhir sebelum sertifikat. */
+const proyekAkhirSelesai = Boolean(siswa.proyekAkhir);
+const modulSelesaiCount = computeModulProgress(siswa).filter(
+  (p) => p.status === 'selesai',
+).length;
+const sertifikatSiap = modulSelesaiCount === OFFICIAL_MODULES.length && proyekAkhirSelesai;
 
 const teksBacaModul = [
   modul.deskripsi,
@@ -86,16 +102,6 @@ const teksBacaModul = [
       />
     </Card>
 
-    <!-- Model 3D Interaktif — Hanya Modul 1: Organ Pernapasan -->
-    {modul.id === '1' && (
-      <Model3DViewer
-        title="Eksplorasi 3D Organ Pernapasan Manusia"
-        deskripsi="Putar, zoom, dan klik setiap organ untuk mempelajari struktur sistem pernapasan secara visual."
-        class="mb-0"
-      />
-    )}
-
-    {/* Panduan Pak Alvi + Peta Langkah Modul (berbasis completedTopics asli) */}
     <PakAlviGuide modulId={modul.id} allTopicsDone={stepMap.allTopicsDone} />
 
     <ModuleStepMap
@@ -184,16 +190,35 @@ const teksBacaModul = [
       </h2>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {/* Tombol Kuis Modul */}
-        <Card variant="surface" class="space-y-3 border-plm-accent/30">
+        {/* Tombol Kuis Modul — terkunci sampai semua materi selesai (B5) */}
+        <Card variant="surface" class={`space-y-3 ${kuisTerbuka ? 'border-plm-accent/30' : 'border-dashed border-plm-accent-muted/40'}`}>
           <div class="flex items-center gap-2">
-            <span class="text-2xl">📝</span>
+            <span class="text-2xl" aria-hidden="true">{kuisTerbuka ? '📝' : '🔒'}</span>
             <h3 class="text-base font-bold font-display text-plm-text">Kuis Modul {modul.id}</h3>
+            {!kuisTerbuka && <Badge variant="info">Terkunci</Badge>}
           </div>
-          <p class="text-xs text-plm-text-muted leading-relaxed">
-            Uji pemahamanmu dari materi yang telah dibaca. XP yang kamu dapat bergantung pada jumlah soal dan jawaban benar.
-          </p>
-          <a href={`/modul/${modul.id}/kuis`} class="inline-flex min-h-[48px] items-center justify-center rounded-full px-6 py-3 font-semibold transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] motion-reduce:transition-none bg-[rgb(var(--plm-accent-strong))] text-white">Mulai Kuis</a>
+          {kuisTerbuka ? (
+            <>
+              <p class="text-xs text-plm-text-muted leading-relaxed">
+                Uji pemahamanmu dari materi yang telah dibaca. XP yang kamu dapat bergantung pada jumlah soal dan jawaban benar.
+              </p>
+              <a href={`/modul/${modul.id}/kuis`} class="inline-flex min-h-[48px] items-center justify-center rounded-full px-6 py-3 font-semibold transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] motion-reduce:transition-none bg-[rgb(var(--plm-accent-strong))] text-white">{quizCompleted ? 'Kerjakan Kuis Lagi' : 'Mulai Kuis'}</a>
+            </>
+          ) : (
+            <>
+              <p class="text-xs text-plm-text-muted leading-relaxed">
+                Kuisnya masih terkunci. Selesaikan dulu semua materinya ya —
+                baru {stepMap.completedCount} dari {stepMap.totalCount} materi
+                yang selesai. Setelah itu kuisnya terbuka sendiri!
+              </p>
+              <span
+                aria-disabled="true"
+                class="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-6 py-3 font-semibold bg-plm-accent-muted/20 text-plm-text-muted cursor-not-allowed"
+              >
+                <span aria-hidden="true">🔒</span> Selesaikan Materi Dulu
+              </span>
+            </>
+          )}
         </Card>
 
         {/* Modul 2: Aktivitas Khusus Simulasi Napas Interaktif */}
@@ -224,18 +249,28 @@ const teksBacaModul = [
           </Card>
         )}
 
-        {/* Modul 5: Aktivitas Khusus Simulasi Napas & Proyek STEM Paru-Paru */}
+        {/* Modul 5: Proyek Akhir STEM = langkah terakhir sebelum sertifikat */}
         {modul.id === '5' && (
           <>
-            <Card variant="surface" class="space-y-3 border-plm-accent">
-              <div class="flex items-center gap-2">
-                <span class="text-2xl">🔬</span>
-                <h3 class="text-base font-bold font-display text-plm-text">Proyek Model Paru-Paru</h3>
+            <Card variant="surface" class="space-y-3 border-plm-warning">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-2xl" aria-hidden="true">🔬</span>
+                <h3 class="text-base font-bold font-display text-plm-text">Proyek Akhir STEM</h3>
+                <Badge variant="accent">Langkah Terakhir</Badge>
+                {proyekAkhirSelesai && <Badge variant="success">Selesai ✓</Badge>}
               </div>
               <p class="text-xs text-plm-text-muted leading-relaxed">
-                Rakit virtual model paru-paru buatan dari botol dan balon.
+                {proyekAkhirSelesai
+                  ? sertifikatSiap
+                    ? 'Proyekmu sudah terkumpul dan semua modul selesai — sertifikatmu sudah terbuka!'
+                    : 'Proyekmu sudah terkumpul. Selesaikan modul yang belum tuntas, lalu sertifikatmu terbuka!'
+                  : 'Ini langkah terakhir sebelum sertifikatmu! Rakit model paru-paru virtual dari botol dan balon, simulasikan tarikan napasnya 3 kali, lalu tulis refleksimu.'}
               </p>
-              <a href="/proyek-akhir" class="inline-flex min-h-[48px] items-center justify-center rounded-full px-6 py-3 font-semibold transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] motion-reduce:transition-none border-[1.5px] border-[rgb(var(--plm-accent-strong))]/50 text-[rgb(var(--plm-accent-strong))] bg-plm-surface">Buka Simulasi STEM</a>
+              {sertifikatSiap ? (
+                <a href="/sertifikat" class="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-6 py-3 font-semibold transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] motion-reduce:transition-none bg-[rgb(var(--plm-accent-strong))] text-white"><span aria-hidden="true">🏆</span> Lihat Sertifikatku</a>
+              ) : (
+                <a href="/proyek-akhir" class="inline-flex min-h-[48px] items-center justify-center rounded-full px-6 py-3 font-semibold transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] motion-reduce:transition-none bg-[rgb(var(--plm-accent-strong))] text-white">{proyekAkhirSelesai ? 'Lihat / Perbarui Proyekku' : 'Mulai Proyek Akhir'}</a>
+              )}
             </Card>
 
             <Card variant="surface" class="space-y-3 border-plm-accent/50">

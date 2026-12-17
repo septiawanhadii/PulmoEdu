@@ -11,6 +11,12 @@ if (!siswa) {
 }
 const modules = OFFICIAL_MODULES;
 const progressList = computeModulProgress(siswa);
+
+/** Alur akhir eksplisit: 5 modul → Proyek Akhir STEM → sertifikat. */
+const modulSelesaiCount = progressList.filter((p) => p.status === 'selesai').length;
+const semuaModulSelesai = modulSelesaiCount === modules.length;
+const proyekAkhirSelesai = Boolean(siswa.proyekAkhir);
+const sertifikatSiap = semuaModulSelesai && proyekAkhirSelesai;
 ---
 
 <LayoutSiswa title="Daftar Modul Belajar — Pulmo Edu">
@@ -24,15 +30,58 @@ const progressList = computeModulProgress(siswa);
       </div>
       <h1 class="text-3xl font-bold font-display text-plm-text">Modul Belajar Pernapasan</h1>
       <p class="text-sm text-plm-text-muted font-sans max-w-xl">
-        Jelajahi 5 modul Sistem Pernapasan Manusia, selesaikan materi dan kuisnya, lalu kumpulkan lencana lengkapnya.
+        Jelajahi 5 modul Sistem Pernapasan Manusia. Di tiap modul, baca
+        materinya berurutan dulu — kuisnya terbuka setelah semua materi
+        selesai. Langkah terakhirmu adalah Proyek Akhir STEM di Modul 5,
+        lalu sertifikatmu terbuka!
       </p>
     </div>
+
+    {(sertifikatSiap || (semuaModulSelesai && !proyekAkhirSelesai)) && (
+      <div class="bg-plm-warning/15 border border-plm-warning/50 rounded-[28px] p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+        <span class="text-4xl shrink-0" aria-hidden="true">🏆</span>
+        <div class="flex-1 min-w-0 space-y-1">
+          <h2 class="text-base font-bold font-display text-plm-text">
+            {sertifikatSiap
+              ? 'Hebat, sertifikatmu sudah terbuka!'
+              : 'Tinggal satu langkah lagi: Proyek Akhir STEM!'}
+          </h2>
+          <p class="text-xs sm:text-sm text-plm-text-muted leading-relaxed">
+            {sertifikatSiap
+              ? 'Kelima modul dan Proyek Akhir STEM sudah tuntas. Ayo lihat sertifikatmu!'
+              : 'Kelima modul sudah selesai. Kerjakan Proyek Akhir STEM, lalu sertifikatmu terbuka.'}
+          </p>
+        </div>
+        <a
+          href={sertifikatSiap ? '/sertifikat' : '/proyek-akhir'}
+          class="inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-full px-6 py-3 font-semibold transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] motion-reduce:transition-none bg-[rgb(var(--plm-accent-strong))] text-white"
+        >
+          {sertifikatSiap ? 'Lihat Sertifikatku' : 'Mulai Proyek Akhir'}
+        </a>
+      </div>
+    )}
 
     <!-- Grid 5 Modul -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {modules.map((modul) => {
         const prog = progressList.find((p) => p.modulId === modul.id);
         const status = prog?.status || 'belum';
+        // Materi selesai dibatasi jumlah materi modul; progres 0–100%.
+        const materiSelesai =
+          status === 'selesai'
+            ? modul.jumlahMateri
+            : Math.min(
+                siswa.completedTopics[modul.id]?.length ?? 0,
+                modul.jumlahMateri,
+              );
+        const persen = Math.min(
+          100,
+          Math.max(0, Math.round((materiSelesai / modul.jumlahMateri) * 100)),
+        );
+        const kuisSudahDikerjakan = siswa.quizAttempts.some(
+          (a) => a.modulId === modul.id,
+        );
+        const kuisTerbuka = materiSelesai >= modul.jumlahMateri || kuisSudahDikerjakan;
 
         return (
           <Card variant="surface" class="flex flex-col justify-between hover:shadow-xl transition group border-plm-accent-muted/30">
@@ -56,10 +105,37 @@ const progressList = computeModulProgress(siswa);
                 </p>
               </div>
 
-              <div class="flex items-center gap-3 text-xs text-plm-text-muted pt-2">
-                <span class="flex items-center gap-1 font-semibold">📖 {modul.jumlahMateri} Materi</span>
-                <span>•</span>
-                <span class="flex items-center gap-1 font-semibold">📝 Ada Kuis</span>
+              <div class="space-y-2 pt-2">
+                <div class="flex items-center gap-3">
+                  <div
+                    role="progressbar"
+                    aria-label={`Progres materi Modul ${modul.id}`}
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-valuenow={persen}
+                    aria-valuetext={`${materiSelesai} dari ${modul.jumlahMateri} materi selesai`}
+                    class="h-2.5 flex-1 rounded-full bg-plm-accent-muted/25 overflow-hidden"
+                  >
+                    <div
+                      class="h-full rounded-full bg-plm-accent transition-[width] duration-500 motion-reduce:transition-none"
+                      style={`width: ${persen}%`}
+                    ></div>
+                  </div>
+                  <span class="text-xs text-plm-text-muted font-sans whitespace-nowrap">
+                    <span class="font-mono font-bold text-plm-text">{persen}%</span>
+                    {' '}• {materiSelesai}/{modul.jumlahMateri} materi
+                  </span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-xs text-plm-text-muted">
+                  <span class="inline-flex items-center gap-1 font-semibold bg-plm-bg border border-plm-accent-muted/25 px-2.5 py-1 rounded-full">
+                    {kuisTerbuka ? '📝 Kuis terbuka' : '🔒 Kuis setelah materi selesai'}
+                  </span>
+                  {modul.id === '5' && (
+                    <span class="inline-flex items-center gap-1 font-semibold bg-plm-warning/20 border border-plm-warning/50 text-plm-text px-2.5 py-1 rounded-full">
+                      🔬 Proyek Akhir = langkah terakhir sebelum sertifikat
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
 
