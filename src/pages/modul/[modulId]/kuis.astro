@@ -2,6 +2,7 @@
 import LayoutSiswa from '@/layouts/LayoutSiswa.astro';
 import QuizIsland from '@/components/islands/QuizIsland';
 import { DEFAULT_KELAS_ID, getMergedQuizForStudent } from '@/lib/app-store';
+import { getCollection } from 'astro:content';
 
 const { modulId } = Astro.params;
 const siswa = Astro.locals.activeSiswa;
@@ -15,6 +16,23 @@ const kuisData = modulId
 
 if (!modulId || !kuisData) {
   return Astro.redirect('/modul');
+}
+
+// Kunci urutan (B5): kuis terbuka setelah semua materi modul selesai,
+// kecuali kuis sudah pernah dikerjakan (boleh ulang). Modul tanpa
+// daftar materi tidak dikunci agar tidak buntu.
+const materiModul = (await getCollection('materi')).filter(
+  (m) => m.data.modulId === modulId
+);
+const completedTopics = siswa.completedTopics[modulId] || [];
+const semuaMateriSelesai =
+  materiModul.length === 0 ||
+  materiModul.every((m) => completedTopics.includes(m.data.topicId));
+const kuisPernahDikerjakan =
+  siswa.quizAttempts.some((a) => a.modulId === modulId) ||
+  (modulId === '5' && Boolean(siswa.proyekAkhir));
+if (!semuaMateriSelesai && !kuisPernahDikerjakan) {
+  return Astro.redirect(`/modul/${modulId}`);
 }
 ---
 
