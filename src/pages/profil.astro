@@ -150,7 +150,7 @@ const statsProfile = [
                 <span class="text-2xl block">{modul.icon}</span>
                 <span class="text-xs font-bold uppercase text-[rgb(var(--plm-accent-strong))] block">Modul {modul.id}</span>
                 <ProgressBar value={status === 'selesai' ? 100 : Math.round(((siswa.completedTopics[modul.id]?.length || 0) / (totalTopikPerModul[modul.id] || 1)) * 100)} showPercentage={false} />
-                <span class="text-xs text-plm-text-muted block">{Math.min(siswa.completedTopics[modul.id]?.length || 0, totalTopikPerModul[modul.id] || 1)}/{totalTopikPerModul[modul.id] || 1} materi</span>
+                <span class="text-xs text-plm-text-muted block">{status === 'selesai' ? (totalTopikPerModul[modul.id] || 1) : Math.min(siswa.completedTopics[modul.id]?.length || 0, totalTopikPerModul[modul.id] || 1)}/{totalTopikPerModul[modul.id] || 1} materi</span>
                 <div class="mt-1">
                   {status === 'selesai' && <Badge variant="success">✓ Selesai</Badge>}
                   {status === 'berlangsung' && <Badge variant="accent">Berlangsung</Badge>}
