@@ -3,7 +3,6 @@ import LayoutSiswa from '@/layouts/LayoutSiswa.astro';
 import Card from '@/components/ui/Card.astro';
 import Badge from '@/components/ui/Badge.astro';
 import ProgressBar from '@/components/ui/ProgressBar.astro';
-import Button from '@/components/ui/Button.astro';
 import { OFFICIAL_MODULES } from '@/lib/api';
 import {
   computeModulProgress,
@@ -22,14 +21,15 @@ const certificateEval = evaluateCertificateEligibility(siswa, kelas);
 const siswaNama = siswa.nama;
 const xpTotal = siswa.xpTotal;
 const streakCount = siswa.streakCount;
-const kelasNama = kelas?.namaKelas || 'Kelas 5A';
-const sekolahNama = kelas?.sekolah || 'SD Merdeka';
+const kelasNama = kelas?.namaKelas || '';
+const sekolahNama = kelas?.sekolah || '';
 
 // Kalkulasi level dari XP (setiap 100 XP = 1 level)
 const level = Math.floor(xpTotal / 100) + 1;
 const xpDiLevel = xpTotal % 100;
 const xpKeLevelBerikutnya = 100;
-const avatarEmoji = '🧑‍🎓';
+const avatarInisial = siswaNama.trim().charAt(0).toUpperCase() || 'S';
+const totalTopikPerModul: Record<string, number> = { '1': 1, '2': 2, '3': 2, '4': 1, '5': 2 };
 
 const modules = OFFICIAL_MODULES;
 const progressList = computeModulProgress(siswa);
@@ -42,9 +42,9 @@ const napasDiukur = siswa.pengukuranNapas.length;
 const proyekSelesai = Boolean(siswa.proyekAkhir);
 
 const statsProfile = [
-  { label: 'XP Total', value: xpTotal, icon: '⚡', color: 'text-plm-warning' },
-  { label: 'Level', value: level, icon: '🌟', color: 'text-plm-accent' },
-  { label: 'Streak', value: `${streakCount} Hari`, icon: '🔥', color: 'text-plm-error' },
+  { label: 'XP Total', value: xpTotal, icon: '⚡', color: 'text-plm-text' },
+  { label: 'Level', value: level, icon: '🌟', color: 'text-[rgb(var(--plm-accent-strong))]' },
+  { label: 'Streak', value: `${streakCount} Hari`, icon: '🔥', color: 'text-[rgb(var(--plm-error-strong))]' },
   { label: 'Modul Selesai', value: `${modulSelesai}/5`, icon: '📚', color: 'text-plm-success' },
 ];
 ---
@@ -55,8 +55,8 @@ const statsProfile = [
     <Card variant="surface" class="p-6 sm:p-8">
       <div class="flex flex-col sm:flex-row items-center sm:items-start gap-6">
         <!-- Avatar -->
-        <div class="w-24 h-24 rounded-3xl bg-plm-accent/15 border-4 border-plm-accent/30 flex items-center justify-center text-5xl shadow-md shrink-0">
-          {avatarEmoji}
+        <div class="w-24 h-24 rounded-full bg-[rgb(var(--plm-accent-strong))] text-white flex items-center justify-center text-4xl font-bold font-display shrink-0" aria-hidden="true">
+          {avatarInisial}
         </div>
 
         <!-- Info Dasar -->
@@ -64,8 +64,7 @@ const statsProfile = [
           <div>
             <h1 class="text-2xl sm:text-3xl font-bold font-display text-plm-text">{siswaNama}</h1>
             <p class="text-sm text-plm-text-muted">
-              {kelasNama}
-              {sekolahNama && !kelasNama.includes(sekolahNama) ? ` · ${sekolahNama}` : ''} · Level {level}
+              {[kelasNama, sekolahNama && !kelasNama.includes(sekolahNama) ? sekolahNama : '', `Level ${level}`].filter(Boolean).join(' · ')}
             </p>
           </div>
 
@@ -73,17 +72,15 @@ const statsProfile = [
           <div class="space-y-1">
             <div class="flex items-center justify-between text-xs text-plm-text-muted">
               <span>Level {level}</span>
-              <span class="font-mono font-bold text-plm-accent">{xpDiLevel}/{xpKeLevelBerikutnya} XP</span>
+              <span class="font-mono font-bold text-[rgb(var(--plm-accent-strong))]">{xpDiLevel}/{xpKeLevelBerikutnya} XP</span>
               <span>Level {level + 1}</span>
             </div>
             <ProgressBar value={(xpDiLevel / xpKeLevelBerikutnya) * 100} showPercentage={false} />
-            <p class="text-[10px] text-plm-text-muted">{xpKeLevelBerikutnya - xpDiLevel} XP lagi untuk naik ke Level {level + 1}</p>
+            <p class="text-xs text-plm-text-muted">{xpKeLevelBerikutnya - xpDiLevel} XP lagi untuk naik ke Level {level + 1}</p>
           </div>
         </div>
 
-        <a href="/pengukuran-napas">
-          <Button variant="secondary" size="sm">⏱️ Ukur Napas</Button>
-        </a>
+        <a href="/pengukuran-napas" class="inline-flex min-h-[44px] items-center justify-center rounded-full px-5 text-sm font-bold border-[1.5px] border-[rgb(var(--plm-accent-strong))]/50 text-[rgb(var(--plm-accent-strong))] bg-plm-surface hover:opacity-90 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))]">Ukur Napas</a>
       </div>
     </Card>
 
@@ -93,7 +90,7 @@ const statsProfile = [
         <Card variant="surface" class="text-center p-4 space-y-1">
           <span class="text-2xl block">{stat.icon}</span>
           <span class={`text-xl font-bold font-mono block ${stat.color}`}>{stat.value}</span>
-          <span class="text-[11px] text-plm-text-muted block">{stat.label}</span>
+          <span class="text-xs text-plm-text-muted block">{stat.label}</span>
         </Card>
       ))}
     </div>
@@ -131,11 +128,9 @@ const statsProfile = [
         </div>
       </div>
 
-      <a href="/sertifikat" class="shrink-0">
-        <Button variant={certificateEval.eligible ? 'primary' : 'secondary'} size="sm">
-          {certificateEval.eligible ? '🎓 Buka & Cetak Sertifikat' : '📋 Cek Syarat Sertifikat'}
-        </Button>
-      </a>
+      <a href="/sertifikat" class:list={['shrink-0 inline-flex min-h-[44px] items-center justify-center rounded-full px-5 text-sm font-bold transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))]', certificateEval.eligible ? 'bg-[rgb(var(--plm-accent-strong))] text-white hover:opacity-90' : 'border-[1.5px] border-[rgb(var(--plm-accent-strong))]/50 text-[rgb(var(--plm-accent-strong))] bg-plm-surface hover:opacity-90']}>
+          {certificateEval.eligible ? 'Buka & Cetak Sertifikat' : 'Cek Syarat Sertifikat'}
+        </a>
     </Card>
 
     <!-- Status Modul -->
@@ -148,13 +143,14 @@ const statsProfile = [
           const prog = progressList.find((p) => p.modulId === modul.id);
           const status = prog?.status || 'belum';
           return (
-            <a href={`/modul/${modul.id}`} class="block">
+            <a href={`/modul/${modul.id}`} class="block rounded-[28px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))]">
               <Card variant="surface" class={`text-center p-3 space-y-1.5 hover:shadow-md transition ${
-                status === 'selesai' ? 'border-plm-success' : status === 'berlangsung' ? 'border-plm-accent' : ''
+                status === 'selesai' ? 'border-plm-success' : status === 'berlangsung' ? 'border-[rgb(var(--plm-accent-strong))]' : ''
               }`}>
                 <span class="text-2xl block">{modul.icon}</span>
-                <span class="text-[10px] font-bold uppercase text-plm-accent block">Modul {modul.id}</span>
-                <ProgressBar value={status === 'selesai' ? 100 : status === 'berlangsung' ? 50 : 0} showPercentage={false} />
+                <span class="text-xs font-bold uppercase text-[rgb(var(--plm-accent-strong))] block">Modul {modul.id}</span>
+                <ProgressBar value={status === 'selesai' ? 100 : Math.round(((siswa.completedTopics[modul.id]?.length || 0) / (totalTopikPerModul[modul.id] || 1)) * 100)} showPercentage={false} />
+                <span class="text-xs text-plm-text-muted block">{Math.min(siswa.completedTopics[modul.id]?.length || 0, totalTopikPerModul[modul.id] || 1)}/{totalTopikPerModul[modul.id] || 1} materi</span>
                 <div class="mt-1">
                   {status === 'selesai' && <Badge variant="success">✓ Selesai</Badge>}
                   {status === 'berlangsung' && <Badge variant="accent">Berlangsung</Badge>}
@@ -185,8 +181,8 @@ const statsProfile = [
               </div>
               <div class="flex-1 min-w-0">
                 <h3 class="text-sm font-bold font-display text-plm-text leading-snug">{badge.nama}</h3>
-                <p class="text-[11px] text-plm-text-muted mt-0.5 leading-relaxed">{badge.deskripsi}</p>
-                <span class="text-[10px] font-bold text-plm-accent mt-1 block">{badge.kriteria}</span>
+                <p class="text-xs text-plm-text-muted mt-0.5 leading-relaxed">{badge.deskripsi}</p>
+                <span class="text-xs font-bold text-[rgb(var(--plm-accent-strong))] mt-1 block">{badge.kriteria}</span>
               </div>
             </Card>
           ))}
@@ -196,9 +192,7 @@ const statsProfile = [
           <span class="text-5xl block">🏅</span>
           <h3 class="text-base font-bold font-display text-plm-text">Belum Ada Lencana</h3>
           <p class="text-xs text-plm-text-muted">Selesaikan modul dan kuis untuk mendapatkan lencana pertamamu!</p>
-          <a href="/modul" class="block pt-2">
-            <Button variant="primary" size="sm">📚 Mulai Belajar ➔</Button>
-          </a>
+          <a href="/modul" class="inline-flex min-h-[44px] items-center justify-center rounded-full px-5 text-sm font-bold bg-[rgb(var(--plm-accent-strong))] text-white hover:opacity-90 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] mt-2">Mulai Belajar</a>
         </Card>
       )}
     </div>
@@ -218,7 +212,7 @@ const statsProfile = [
           <div class="bg-plm-bg rounded-xl p-3 space-y-1 border border-plm-accent-muted/15">
             <span class="text-xl block">{item.icon}</span>
             <span class="text-lg font-bold font-mono text-plm-text block">{item.value}</span>
-            <span class="text-[10px] text-plm-text-muted block">{item.label}</span>
+            <span class="text-xs text-plm-text-muted block">{item.label}</span>
           </div>
         ))}
       </div>
