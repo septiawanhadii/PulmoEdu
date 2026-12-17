@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { pictogramPop, fadeUp } from '@/lib/animations';
 
@@ -14,8 +14,24 @@ export default function StreakBadgeToastIsland({
   streakCount = 3,
   newBadgeName,
 }: Props) {
-  const [showToast, setShowToast] = useState<boolean>(!!newBadgeName);
+  // Dashboard selalu mengirim lencana terakhir, jadi tanpa penanda ini toast
+  // "Lencana Baru" muncul lagi di setiap kunjungan. Tampilkan sekali saja
+  // per nama lencana di perangkat ini, lalu ingat sudah pernah ditampilkan.
+  const [showToast, setShowToast] = useState<boolean>(false);
   const showNewBadge = showToast && !!newBadgeName;
+
+  useEffect(() => {
+    if (!newBadgeName) return;
+    const storageKey = `pulmoedu:toast-lencana:${newBadgeName}`;
+    try {
+      if (window.localStorage.getItem(storageKey)) return;
+      window.localStorage.setItem(storageKey, new Date().toISOString());
+    } catch {
+      // localStorage tidak tersedia (mode privat dsb.) — tetap tampilkan sekali
+      // pada kunjungan ini daripada menyembunyikan lencana baru sama sekali.
+    }
+    setShowToast(true);
+  }, [newBadgeName]);
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">

@@ -58,9 +58,33 @@ const KOMPONEN_LIST: Komponen[] = [
   },
 ];
 
+/**
+ * Urutan merakit yang benar (B8 — puzzle memvalidasi urutan, tidak lagi
+ * menerima urutan apa pun):
+ * 1. Botol = rongga dada, wadah semua komponen.
+ * 2. Sedotan Y = trakea & bronkus, jalur udara masuk.
+ * 3. Balon = paru-paru, dipasang di ujung sedotan di dalam botol.
+ * 4. Balon karet bawah = diafragma, menutup bagian bawah botol.
+ * 5. Selotip = terakhir, menyegel semuanya agar kedap udara.
+ */
+const URUTAN_PASANG = ['botol', 'sedotan', 'balon', 'karet', 'selotip'] as const;
+
+const ALASAN_URUTAN: Record<string, string> = {
+  botol: 'Botolnya dulu ya — botol ini rongga dadanya, tempat semua komponen lain dipasang.',
+  sedotan: 'Sedotan Y berikutnya — sedotan ini trakea dan bronkus, jalan udara masuk ke paru-paru.',
+  balon: 'Balonnya sekarang — balon ini paru-parunya, dipasang di ujung sedotan di dalam botol.',
+  karet: 'Balon karet bawah berikutnya — karet ini diafragmanya, menutup bagian bawah botol.',
+  selotip: 'Selotip terakhir — untuk menyegel semuanya supaya kedap udara.',
+};
+
+const SIMULASI_DIBUTUHKAN = 3;
+
 export default function LungModelBuilderIsland() {
   const [appState, setAppState] = useState<AppState>('intro');
   const [komponen, setKomponen] = useState<Komponen[]>(KOMPONEN_LIST);
+  const [urutanTerpasang, setUrutanTerpasang] = useState<string[]>([]);
+  const [umpanBalikRakit, setUmpanBalikRakit] = useState<string>('');
+  const [komponenSalahId, setKomponenSalahId] = useState<string>('');
   const [pulling, setPulling] = useState<boolean>(false);
   const [simulationCount, setSimulationCount] = useState<number>(0);
   const [refleksi, setRefleksi] = useState<string>('');
@@ -71,8 +95,27 @@ export default function LungModelBuilderIsland() {
 
   const terpasangCount = komponen.filter((k) => k.terpasang).length;
   const semuaTerpasang = terpasangCount === komponen.length;
+  const komponenBerikutnyaId = URUTAN_PASANG[urutanTerpasang.length];
+  const persenRakit = Math.min(
+    100,
+    Math.max(0, Math.round((terpasangCount / komponen.length) * 100)),
+  );
 
   const handlePasang = (id: string) => {
+    if (id !== komponenBerikutnyaId) {
+      // Urutan salah: jangan dipasang, beri petunjuk bahasa anak.
+      const berikutnya = komponen.find((k) => k.id === komponenBerikutnyaId);
+      setKomponenSalahId(id);
+      setUmpanBalikRakit(
+        berikutnya
+          ? `Belum urut nih! ${ALASAN_URUTAN[berikutnya.id]} Coba pasang ${berikutnya.nama} dulu ya.`
+          : 'Belum urut nih! Coba komponen yang lain dulu ya.',
+      );
+      return;
+    }
+    setKomponenSalahId('');
+    setUmpanBalikRakit('');
+    setUrutanTerpasang((prev) => [...prev, id]);
     setKomponen((prev) =>
       prev.map((k) => (k.id === id ? { ...k, terpasang: true } : k))
     );
@@ -105,6 +148,12 @@ export default function LungModelBuilderIsland() {
         setSavedOffline(false);
         $xpLokal.set(res.xpTotal);
         setXpGained(res.xpGained);
+        // Chip XP di header ikut berubah saat itu juga (LayoutSiswa).
+        window.dispatchEvent(
+          new CustomEvent('pulmoedu:xp-updated', {
+            detail: { xpTotal: res.xpTotal },
+          }),
+        );
       }
       setAppState('done');
     } catch (err) {
@@ -122,23 +171,26 @@ export default function LungModelBuilderIsland() {
         variants={fadeUp}
         initial="hidden"
         animate="visible"
-        className="max-w-2xl mx-auto bg-plm-surface p-8 rounded-2xl shadow-xl border border-plm-accent-muted/20 space-y-6 text-center"
+        className="max-w-2xl mx-auto bg-plm-surface p-8 rounded-[28px] shadow-xl border border-plm-accent-muted/20 space-y-6 text-center"
       >
         <span className="text-7xl block">🔬</span>
         <div>
           <h2 className="text-2xl font-bold font-display text-plm-text">Proyek STEM: Paru-Paru Virtual</h2>
           <p className="text-sm text-plm-text-muted mt-2 leading-relaxed max-w-lg mx-auto">
-            Kali ini kamu akan <strong>merakit model paru-paru virtual</strong> dari komponen-komponen seperti botol, balon, dan sedotan. Setelah selesai, simulasikan cara kerjanya!
+            Ini <strong>langkah terakhir sebelum sertifikatmu</strong>! Rakit
+            model paru-paru virtual dari botol, balon, dan sedotan{' '}
+            <strong>secara berurutan</strong>, simulasikan tarikan napasnya{' '}
+            <strong>3 kali</strong>, lalu tulis refleksimu.
           </p>
         </div>
         <div className="grid grid-cols-3 gap-3 text-center text-xs text-plm-text-muted">
           <div className="bg-plm-bg rounded-xl p-3 space-y-1">
             <span className="text-2xl block">🔧</span>
-            <span className="font-semibold">Pasang Komponen</span>
+            <span className="font-semibold">Rakit Berurutan</span>
           </div>
           <div className="bg-plm-bg rounded-xl p-3 space-y-1">
             <span className="text-2xl block">💨</span>
-            <span className="font-semibold">Simulasikan Napas</span>
+            <span className="font-semibold">Simulasi 3 Kali</span>
           </div>
           <div className="bg-plm-bg rounded-xl p-3 space-y-1">
             <span className="text-2xl block">✍️</span>
@@ -148,7 +200,7 @@ export default function LungModelBuilderIsland() {
         <button
           type="button"
           onClick={() => setAppState('building')}
-          className="bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-semibold py-3.5 px-10 rounded-xl transition motion-reduce:transition-none shadow-md min-h-[44px]"
+          className="bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-semibold py-3.5 px-10 rounded-full transition motion-reduce:transition-none shadow-md min-h-[44px]"
         >
           Mulai Merakit 🔨
         </button>
@@ -161,20 +213,45 @@ export default function LungModelBuilderIsland() {
     return (
       <motion.div variants={fadeUp} initial="hidden" animate="visible" className="max-w-2xl mx-auto space-y-5">
         {/* Header Progress */}
-        <div className="bg-plm-surface p-4 rounded-xl border border-plm-accent-muted/20 shadow-sm flex items-center justify-between">
-          <span className="text-sm font-bold text-plm-text">
-            🔧 Komponen Terpasang: <span className="text-[rgb(var(--plm-accent-strong))] font-mono">{terpasangCount}</span> / {komponen.length}
-          </span>
-          <div className="w-1/2 bg-plm-accent/15 h-2.5 rounded-full overflow-hidden">
+        <div className="bg-plm-surface p-4 rounded-[20px] border border-plm-accent-muted/20 shadow-sm space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-bold text-plm-text">
+              🔧 Komponen Terpasang: <span className="text-[rgb(var(--plm-accent-strong))] font-mono">{terpasangCount}</span> / {komponen.length}
+            </span>
+            <span className="text-xs font-mono font-bold text-plm-text-muted">{persenRakit}%</span>
+          </div>
+          <div
+            role="progressbar"
+            aria-label="Progres merakit model paru-paru"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={persenRakit}
+            aria-valuetext={`${terpasangCount} dari ${komponen.length} komponen terpasang`}
+            className="w-full bg-plm-accent/15 h-2.5 rounded-full overflow-hidden"
+          >
             <div
-              className="bg-[rgb(var(--plm-accent-strong))] h-full transition-all duration-500"
-              style={{ width: `${(terpasangCount / komponen.length) * 100}%` }}
+              className="bg-[rgb(var(--plm-accent-strong))] h-full transition-all duration-500 motion-reduce:transition-none"
+              style={{ width: `${persenRakit}%` }}
             />
           </div>
+          <p className="text-xs sm:text-sm text-plm-text-muted leading-relaxed">
+            Pasang komponennya <strong className="text-plm-text">satu per satu secara berurutan</strong> ya,
+            seperti merakit paru-paru sungguhan. Kalau urutannya belum tepat,
+            Pak Alvi akan memberi petunjuk.
+          </p>
+        </div>
+
+        {/* Umpan balik urutan rakit (bahasa anak, dibacakan pembaca layar) */}
+        <div aria-live="polite">
+          {umpanBalikRakit && (
+            <p className="text-sm font-semibold text-plm-text bg-plm-warning/20 border border-plm-warning/60 rounded-[20px] px-4 py-3 leading-relaxed">
+              <span aria-hidden="true">💡</span> {umpanBalikRakit}
+            </p>
+          )}
         </div>
 
         {/* Visual Model Paru-Paru */}
-        <div className="bg-plm-surface border border-plm-accent-muted/20 rounded-2xl p-6 text-center space-y-3 shadow-sm">
+        <div className="bg-plm-surface border border-plm-accent-muted/20 rounded-[28px] p-6 text-center space-y-3 shadow-sm">
           <h3 className="text-sm font-bold text-plm-text-muted uppercase tracking-wide">Model Paru-Paru Virtual</h3>
           <div className="flex items-center justify-center min-h-[160px]">
             <div className="relative w-40 h-40 flex items-center justify-center">
@@ -212,46 +289,69 @@ export default function LungModelBuilderIsland() {
 
         {/* Daftar Komponen untuk Dipasang */}
         <div className="space-y-3">
-          {komponen.map((k) => (
+          {komponen.map((k) => {
+            const langkahKe = urutanTerpasang.indexOf(k.id) + 1;
+            const baruSalah = komponenSalahId === k.id && !k.terpasang;
+            return (
             <div
               key={k.id}
-              className={`flex items-center gap-4 p-4 rounded-xl border transition ${
-                k.terpasang ? 'border-plm-success bg-plm-success/10 opacity-60' : `${k.warna} border-2`
+              className={`flex items-center gap-4 p-4 rounded-[20px] border transition motion-reduce:transition-none ${
+                k.terpasang
+                  ? 'border-plm-success bg-plm-success/10 opacity-70'
+                  : baruSalah
+                    ? 'border-[rgb(var(--plm-error-strong))] bg-plm-error/10 border-2'
+                    : `${k.warna} border-2`
               }`}
             >
-              <span className="text-3xl shrink-0">{k.emoji}</span>
-              <div className="flex-1">
+              <span className="text-3xl shrink-0" aria-hidden="true">{k.emoji}</span>
+              <div className="flex-1 min-w-0">
                 <span className="font-bold text-sm text-plm-text block">{k.nama}</span>
                 <span className="text-xs text-plm-text-muted">{k.fungsi}</span>
+                {baruSalah && (
+                  <span className="text-xs font-semibold text-[rgb(var(--plm-error-strong))] block mt-1">
+                    Belum gilirannya — lihat petunjuk di atas ya.
+                  </span>
+                )}
               </div>
               {k.terpasang ? (
-                <span className="text-xs font-bold text-plm-success bg-plm-success/20 px-3 py-1 rounded-full">
-                  ✓ Terpasang
+                <span className="text-xs font-bold text-plm-text bg-plm-success/20 px-3 py-1.5 rounded-full shrink-0">
+                  ✓ Langkah {langkahKe}
                 </span>
               ) : (
                 <button
                   type="button"
                   onClick={() => handlePasang(k.id)}
-                  className="bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white text-xs font-bold px-4 py-2 rounded-lg transition min-h-[44px] shrink-0"
+                  aria-label={`Pasang ${k.nama}`}
+                  className="bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white text-xs font-bold px-4 py-2 rounded-full transition motion-reduce:transition-none min-h-[44px] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2"
                 >
                   Pasang
                 </button>
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
 
-        {semuaTerpasang && (
-          <motion.div variants={fadeUp} initial="hidden" animate="visible">
-            <button
-              type="button"
-              onClick={() => setAppState('simulation')}
-              className="w-full bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-bold py-4 rounded-xl transition motion-reduce:transition-none shadow-md"
-            >
-              🎉 Semua Terpasang! Lanjut Simulasi
-            </button>
-          </motion.div>
-        )}
+        {/* Tombol lanjut selalu terlihat; nonaktif + alasan sampai lengkap */}
+        <div className="space-y-2">
+          <button
+            type="button"
+            onClick={() => setAppState('simulation')}
+            disabled={!semuaTerpasang}
+            aria-describedby={!semuaTerpasang ? 'alasan-lanjut-simulasi' : undefined}
+            className="w-full bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-bold py-4 px-6 rounded-full transition motion-reduce:transition-none shadow-md min-h-[48px] disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2"
+          >
+            {semuaTerpasang
+              ? '🎉 Semua Terpasang! Lanjut Simulasi'
+              : 'Lanjut Simulasi'}
+          </button>
+          {!semuaTerpasang && (
+            <p id="alasan-lanjut-simulasi" className="text-xs sm:text-sm text-plm-text-muted text-center">
+              Pasang dulu semua komponennya ya — baru {terpasangCount} dari{' '}
+              {komponen.length} yang terpasang.
+            </p>
+          )}
+        </div>
       </motion.div>
     );
   }
@@ -260,11 +360,42 @@ export default function LungModelBuilderIsland() {
   if (appState === 'simulation') {
     return (
       <motion.div variants={fadeUp} initial="hidden" animate="visible" className="max-w-2xl mx-auto space-y-6">
-        <div className="bg-plm-surface p-8 rounded-2xl shadow-xl border border-plm-accent-muted/20 space-y-6 text-center">
+        <div className="bg-plm-surface p-8 rounded-[28px] shadow-xl border border-plm-accent-muted/20 space-y-6 text-center">
           <h2 className="text-2xl font-bold font-display text-plm-text">Simulasi Kerja Paru-Paru</h2>
-          <p className="text-sm text-plm-text-muted">
-            Klik tombol <strong>"Tarik Napas"</strong> untuk mensimulasikan diafragma berkontraksi dan udara masuk ke balon (paru-paru).
+          <p className="text-sm text-plm-text-muted leading-relaxed">
+            Klik tombol <strong>"Tarik Napas"</strong> sebanyak{' '}
+            <strong>{SIMULASI_DIBUTUHKAN} kali</strong> untuk melihat diafragma
+            bergerak dan udara masuk ke balon (paru-paru). Setelah{' '}
+            {SIMULASI_DIBUTUHKAN} kali, tombol menulis refleksi akan terbuka.
           </p>
+
+          {/* Indikator hitungan simulasi */}
+          <div
+            className="flex items-center justify-center gap-2"
+            role="progressbar"
+            aria-label="Hitungan simulasi tarik napas"
+            aria-valuemin={0}
+            aria-valuemax={SIMULASI_DIBUTUHKAN}
+            aria-valuenow={Math.min(simulationCount, SIMULASI_DIBUTUHKAN)}
+            aria-valuetext={`${Math.min(simulationCount, SIMULASI_DIBUTUHKAN)} dari ${SIMULASI_DIBUTUHKAN} kali tarik napas`}
+          >
+            {Array.from({ length: SIMULASI_DIBUTUHKAN }, (_, i) => (
+              <span
+                key={i}
+                aria-hidden="true"
+                className={`w-11 h-11 rounded-full flex items-center justify-center font-display font-bold text-sm border-2 transition motion-reduce:transition-none ${
+                  simulationCount > i
+                    ? 'bg-[rgb(var(--plm-accent-strong))] border-[rgb(var(--plm-accent-strong))] text-white'
+                    : 'bg-plm-bg border-plm-accent-muted/50 text-plm-text-muted'
+                }`}
+              >
+                {simulationCount > i ? '✓' : i + 1}
+              </span>
+            ))}
+            <span className="text-sm font-bold text-plm-text ml-1" aria-hidden="true">
+              {Math.min(simulationCount, SIMULASI_DIBUTUHKAN)}/{SIMULASI_DIBUTUHKAN} kali
+            </span>
+          </div>
 
           <div className="flex items-center justify-center min-h-[200px] relative">
             <div className="relative w-44 h-44 flex items-center justify-center">
@@ -300,30 +431,43 @@ export default function LungModelBuilderIsland() {
               type="button"
               onClick={handleSimulasi}
               disabled={pulling}
-              className="bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-bold py-3.5 px-8 rounded-xl transition motion-reduce:transition-none shadow-md min-h-[44px] disabled:opacity-60"
+              className="bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-bold py-3.5 px-8 rounded-full transition motion-reduce:transition-none shadow-md min-h-[44px] disabled:opacity-60"
             >
               {pulling ? '💨 Menghirup...' : '⬇️ Tarik Napas'}
             </button>
           </div>
 
-          {simulationCount > 0 && (
-            <p className="text-xs text-plm-success font-semibold">
-              ✅ Simulasi napas: {simulationCount} kali
-            </p>
-          )}
+          <p aria-live="polite" className="text-xs sm:text-sm text-plm-text-muted font-semibold">
+            {simulationCount >= SIMULASI_DIBUTUHKAN
+              ? `✅ Hebat! Kamu sudah menarik napas ${simulationCount} kali. Sekarang tulis refleksimu ya.`
+              : simulationCount > 0
+                ? `Bagus! Baru ${simulationCount} dari ${SIMULASI_DIBUTUHKAN} kali — tarik napas ${SIMULASI_DIBUTUHKAN - simulationCount} kali lagi ya.`
+                : `Ayo mulai — tarik napas ${SIMULASI_DIBUTUHKAN} kali ya.`}
+          </p>
 
-          {simulationCount >= 3 && (
-            <motion.button
+          {/* Tombol lanjut selalu terlihat; nonaktif + alasan sampai 3 kali */}
+          <div className="space-y-2">
+            <button
               type="button"
-              variants={scaleIn}
-              initial="hidden"
-              animate="visible"
               onClick={() => setAppState('reflection')}
-              className="w-full bg-plm-warning hover:bg-yellow-400 text-plm-text font-bold py-3.5 rounded-xl transition motion-reduce:transition-none shadow-md min-h-[44px]"
+              disabled={simulationCount < SIMULASI_DIBUTUHKAN}
+              aria-describedby={
+                simulationCount < SIMULASI_DIBUTUHKAN
+                  ? 'alasan-lanjut-refleksi'
+                  : undefined
+              }
+              className="w-full bg-plm-warning hover:bg-yellow-400 text-plm-text font-bold py-3.5 px-6 rounded-full transition motion-reduce:transition-none shadow-md min-h-[48px] disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2"
             >
-              ✍️ Selesai! Tulis Refleksiku
-            </motion.button>
-          )}
+              ✍️ Lanjut: Tulis Refleksiku
+            </button>
+            {simulationCount < SIMULASI_DIBUTUHKAN && (
+              <p id="alasan-lanjut-refleksi" className="text-xs sm:text-sm text-plm-text-muted">
+                Tombol ini terbuka setelah kamu menarik napas{' '}
+                {SIMULASI_DIBUTUHKAN} kali — sekarang baru {simulationCount}{' '}
+                dari {SIMULASI_DIBUTUHKAN} kali.
+              </p>
+            )}
+          </div>
         </div>
       </motion.div>
     );
@@ -336,7 +480,7 @@ export default function LungModelBuilderIsland() {
         variants={fadeUp}
         initial="hidden"
         animate="visible"
-        className="max-w-xl mx-auto bg-plm-surface p-8 rounded-2xl shadow-xl border border-plm-accent-muted/20 space-y-5"
+        className="max-w-xl mx-auto bg-plm-surface p-8 rounded-[28px] shadow-xl border border-plm-accent-muted/20 space-y-5"
       >
         <div>
           <span className="text-4xl block mb-2">✍️</span>
@@ -366,7 +510,7 @@ export default function LungModelBuilderIsland() {
           type="button"
           onClick={handleSubmitRefleksi}
           disabled={submitting}
-          className="w-full bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-bold py-3.5 rounded-xl transition motion-reduce:transition-none shadow-md min-h-[44px] disabled:opacity-60"
+          className="w-full bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-bold py-3.5 px-6 rounded-full transition motion-reduce:transition-none shadow-md min-h-[44px] disabled:opacity-60"
         >
           {submitting ? '🔄 Menyimpan...' : '🚀 Selesaikan Proyek STEM'}
         </button>
@@ -381,7 +525,7 @@ export default function LungModelBuilderIsland() {
         variants={fadeUp}
         initial="hidden"
         animate="visible"
-        className="max-w-xl mx-auto bg-plm-surface p-10 rounded-2xl shadow-xl border border-plm-warning text-center space-y-6"
+        className="max-w-xl mx-auto bg-plm-surface p-10 rounded-[28px] shadow-xl border border-plm-warning text-center space-y-6"
       >
         <span className="text-7xl block">🏆</span>
         <div>
@@ -406,23 +550,43 @@ export default function LungModelBuilderIsland() {
           </span>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3">
-          <a href="/modul/5/kuis" className="flex-1">
-            <button
-              type="button"
-              className="w-full bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-bold py-3.5 rounded-xl transition motion-reduce:transition-none shadow-md min-h-[44px]"
-            >
-              📝 Lanjut ke Kuis Modul 5
-            </button>
-          </a>
-          <a href="/dashboard" className="flex-1">
-            <button
-              type="button"
-              className="w-full bg-plm-accent/10 hover:bg-plm-accent/20 text-[rgb(var(--plm-accent-strong))] font-bold py-3.5 rounded-xl transition min-h-[44px]"
-            >
-              🏠 Ke Dashboard
-            </button>
-          </a>
+        {/* Langkah terakhir selesai → CTA utama ke sertifikat */}
+        <div className="space-y-3">
+          {savedOffline ? (
+            <>
+              <p className="text-xs sm:text-sm text-plm-text-muted leading-relaxed">
+                Begitu internetmu kembali dan proyek ini terkirim, sertifikatmu
+                akan terbuka bila semua modul sudah selesai.
+              </p>
+              <a
+                href="/dashboard"
+                className="flex w-full min-h-[48px] items-center justify-center rounded-full bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-bold py-3.5 px-6 transition motion-reduce:transition-none shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2"
+              >
+                🏠 Ke Dashboard
+              </a>
+            </>
+          ) : (
+            <>
+              <p className="text-xs sm:text-sm text-plm-text-muted leading-relaxed">
+                Proyek Akhir STEM adalah langkah terakhir — bila semua modulmu
+                sudah selesai, sertifikatmu sekarang terbuka!
+              </p>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <a
+                  href="/sertifikat"
+                  className="flex flex-1 min-h-[48px] items-center justify-center gap-2 rounded-full bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-bold py-3.5 px-6 transition motion-reduce:transition-none shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2"
+                >
+                  <span aria-hidden="true">🏆</span> Lihat Sertifikatku
+                </a>
+                <a
+                  href="/dashboard"
+                  className="flex flex-1 min-h-[48px] items-center justify-center rounded-full bg-plm-accent/10 hover:bg-plm-accent/20 text-[rgb(var(--plm-accent-strong))] font-bold py-3.5 px-6 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--plm-accent-strong))] focus-visible:ring-offset-2"
+                >
+                  🏠 Ke Dashboard
+                </a>
+              </div>
+            </>
+          )}
         </div>
       </motion.div>
     );

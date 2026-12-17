@@ -41,6 +41,15 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
   const [submitError, setSubmitError] = useState<string>('');
   const [ttsState, setTtsState] = useState<TtsState>(() => speechController.getState());
 
+  const hasilRef = useRef<HTMLDivElement>(null);
+
+  // Hasil kuis selalu mulai dari atas layar, bukan posisi scroll soal terakhir.
+  useEffect(() => {
+    if (!isFinished) return;
+    window.scrollTo({ top: 0, behavior: shouldReduceMotion ? 'auto' : 'smooth' });
+    hasilRef.current?.focus({ preventScroll: true });
+  }, [isFinished, shouldReduceMotion]);
+
   useEffect(() => {
     const unsubscribe = speechController.subscribe(setTtsState);
     return () => {
@@ -127,6 +136,7 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
         });
         if (!res.queuedOffline) {
           $xpLokal.set(res.xpTotal);
+          window.dispatchEvent(new CustomEvent('pulmoedu:xp-updated', { detail: { xpTotal: res.xpTotal } }));
         }
         setFinalResult({
           skor: res.skor,
@@ -162,10 +172,12 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
 
     return (
       <motion.div
+        ref={hasilRef}
+        tabIndex={-1}
         variants={shouldReduceMotion ? undefined : fadeUp}
         initial={shouldReduceMotion ? false : 'hidden'}
         animate="visible"
-        className="max-w-xl mx-auto bg-plm-surface p-8 sm:p-10 rounded-[28px] shadow-xl border border-plm-accent-muted/20 text-center space-y-6"
+        className="max-w-xl mx-auto bg-plm-surface p-8 sm:p-10 rounded-[28px] shadow-xl border border-plm-accent-muted/20 text-center space-y-6 focus:outline-none"
       >
         <picture className="contents">
           <source media="(prefers-reduced-motion: reduce)" srcSet="/mascot/pak-alvi-treasure.png" />
@@ -182,8 +194,11 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
 
         <div>
           <span className="text-xs font-bold text-[rgb(var(--plm-accent-strong))] uppercase tracking-wider block mb-1">
-            Hasil Evaluasi {judulKuis}
+            Hasil Kuis
           </span>
+          <p className="text-sm font-bold font-display text-plm-text leading-snug break-words mb-1">
+            {judulKuis}
+          </p>
           <h2 className="text-3xl font-bold font-display text-plm-text">
             {finalResult.skor >= 80
               ? 'Bagus sekali!'
@@ -309,23 +324,43 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      {/* Progress Bar Soal */}
-      <div className="bg-plm-surface p-4 rounded-xl border border-plm-accent-muted/20 shadow-sm flex items-center justify-between gap-3">
-        <span className="text-xs font-bold text-plm-text-muted shrink-0">
-          Soal <strong className="text-[rgb(var(--plm-accent-strong))] font-mono text-sm">{currentIndex + 1}</strong> dari{' '}
-          {totalQuestions}
-        </span>
+      {/* Judul kuis (utuh, tidak terpotong) + progres soal */}
+      <div className="bg-plm-surface p-4 rounded-xl border border-plm-accent-muted/20 shadow-sm space-y-3">
+        <h2 className="text-base sm:text-lg font-bold font-display text-plm-text leading-snug break-words">
+          {judulKuis}
+        </h2>
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <span className="text-xs font-bold text-plm-text-muted">
+            {`Soal ${currentIndex + 1} dari ${totalQuestions}`}
+            <span className="font-normal">{` · sudah dijawab ${answersHistory.length} soal`}</span>
+          </span>
+          {/* Titik penanda tiap soal: terisi = sudah dijawab, cincin = soal ini */}
+          <span className="flex items-center gap-1.5" aria-hidden="true">
+            {soalList.map((soal, i) => (
+              <span
+                key={soal.id}
+                className={`w-2.5 h-2.5 rounded-full ${
+                  i < answersHistory.length
+                    ? 'bg-[rgb(var(--plm-accent-strong))]'
+                    : i === currentIndex
+                    ? 'bg-plm-surface border-2 border-[rgb(var(--plm-accent-strong))]'
+                    : 'bg-plm-accent/25'
+                }`}
+              />
+            ))}
+          </span>
+        </div>
         <div
-          className="w-1/2 bg-plm-accent/15 h-2.5 rounded-full overflow-hidden"
+          className="w-full bg-plm-accent/15 h-2.5 rounded-full overflow-hidden"
           role="progressbar"
-          aria-label={`Kemajuan kuis: soal ${currentIndex + 1} dari ${totalQuestions}`}
-          aria-valuenow={currentIndex + 1}
-          aria-valuemin={1}
+          aria-label={`Kemajuan kuis: sudah dijawab ${answersHistory.length} dari ${totalQuestions} soal, sekarang soal ${currentIndex + 1}`}
+          aria-valuenow={answersHistory.length}
+          aria-valuemin={0}
           aria-valuemax={totalQuestions}
         >
           <div
             className="bg-[rgb(var(--plm-accent-strong))] h-full transition-all duration-300 motion-reduce:transition-none"
-            style={{ width: `${((currentIndex + 1) / totalQuestions) * 100}%` }}
+            style={{ width: `${totalQuestions > 0 ? (answersHistory.length / totalQuestions) * 100 : 0}%` }}
           />
         </div>
       </div>
@@ -346,7 +381,7 @@ export default function QuizIsland({ modulId, judulKuis, soalList }: Props) {
                 <span>Soal Tambahan Guru</span>
               </span>
             )}
-            <h3 className="text-lg sm:text-xl font-bold font-display text-plm-text leading-snug">
+            <h3 className="text-lg sm:text-xl font-bold font-display text-plm-text leading-snug break-words">
               {currentQuestion.pertanyaan}
             </h3>
           </div>

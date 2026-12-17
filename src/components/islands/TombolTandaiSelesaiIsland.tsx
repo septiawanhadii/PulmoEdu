@@ -34,6 +34,7 @@ export default function TombolTandaiSelesaiIsland({
         setFeedback('💾 Tersimpan di perangkat, akan terkirim saat online.');
       } else {
         $xpLokal.set(res.xpTotal);
+        window.dispatchEvent(new CustomEvent('pulmoedu:xp-updated', { detail: { xpTotal: res.xpTotal } }));
         setFeedback(
           res.xpGained > 0
             ? `+${res.xpGained} XP ditambahkan!`

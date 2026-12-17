@@ -7,6 +7,18 @@ export const FLOATING_TUTOR_DIALOG_ID = 'pak-alvi-floating-drawer';
 export default function FloatingTutorDrawerIsland() {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [hasOpened, setHasOpened] = useState<boolean>(false);
+  // Penjaga tunggal: bila island ini sampai terpasang dua kali dalam satu
+  // halaman (mis. layout bersarang), hanya instance pertama yang tampil —
+  // tidak boleh ada dua tombol melayang "Tanya Pak Alvi".
+  const [isDuplicate, setIsDuplicate] = useState<boolean>(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const all = document.querySelectorAll('[data-pak-alvi-fab]');
+    if (all.length > 1 && all[0] !== rootRef.current) {
+      setIsDuplicate(true);
+    }
+  }, []);
 
   const fabRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -70,10 +82,16 @@ export default function FloatingTutorDrawerIsland() {
     };
   }, [isOpen]);
 
+  if (isDuplicate) return null;
+
   return (
     <>
       {/* Tombol Aksi Mengambang (FAB) di sudut kanan bawah */}
-      <div className="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-40 print:hidden">
+      <div
+        ref={rootRef}
+        data-pak-alvi-fab="true"
+        className="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-40 print:hidden"
+      >
         <button
           ref={fabRef}
           type="button"

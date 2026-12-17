@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { loginSiswaWithCustomToken } from '@/lib/auth';
 
 export default function LoginSiswaFormIsland() {
@@ -9,6 +9,18 @@ export default function LoginSiswaFormIsland() {
 
   const [loading, setLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
+
+  // Gelembung ucapan maskot ada di halaman login-siswa.astro (di luar island
+  // ini); sesuaikan teksnya dengan langkah yang sedang aktif. Kalau elemennya
+  // tidak ada, lewati saja — form tetap berfungsi penuh.
+  useEffect(() => {
+    const bubbleText = document.querySelector('.speech-bubble p');
+    if (!bubbleText) return;
+    bubbleText.textContent =
+      step === 1
+        ? 'Hmm… kode kelasmu apa ya? 🤔 Yuk masuk, kita belajar bareng!'
+        : 'Kelasnya ketemu! 🎉 Sekarang masukkan kode siswamu ya.';
+  }, [step]);
 
   // Step 1: Verifikasi Kode Kelas
   const handleCekKodeKelas = async (e: React.FormEvent) => {
@@ -157,12 +169,12 @@ export default function LoginSiswaFormIsland() {
               maxLength={8}
               value={kodeKelas}
               onChange={(e) => setKodeKelas(e.target.value.toUpperCase())}
-              placeholder="Contoh: KLS123"
+              placeholder="Ketik kode kelas dari gurumu"
               autoCapitalize="characters"
               autoComplete="off"
               aria-invalid={errorMsg ? true : undefined}
               aria-describedby={errorMsg ? 'login-siswa-error' : undefined}
-              className="w-full px-5 py-4 rounded-full border border-plm-accent-muted/40 font-mono text-center text-xl font-bold uppercase tracking-widest text-plm-text placeholder:text-plm-text-muted focus:outline-none focus:ring-2 focus:ring-plm-accent/50 bg-plm-bg min-h-[56px]"
+              className="w-full px-5 py-4 rounded-full border border-plm-accent-muted/40 font-mono text-center text-xl font-bold uppercase tracking-widest text-plm-text placeholder:text-base placeholder:font-sans placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-plm-text-muted focus:outline-none focus:ring-2 focus:ring-plm-accent/50 bg-plm-bg min-h-[56px]"
               required
             />
             <p className="text-[13px] text-plm-text-muted mt-3 text-center">
@@ -199,13 +211,13 @@ export default function LoginSiswaFormIsland() {
               maxLength={8}
               value={kodeAkses}
               onChange={(e) => { setKodeAkses(e.target.value.toUpperCase()); setErrorMsg(''); }}
-              placeholder="Dari gurumu, contoh: A1B2"
+              placeholder="Ketik kode siswamu di sini"
               autoCapitalize="characters"
               autoComplete="off"
               aria-invalid={errorMsg ? true : undefined}
               aria-describedby={errorMsg ? 'login-siswa-error' : undefined}
               autoFocus
-              className="w-full px-5 py-4 rounded-full border border-plm-accent-muted/40 font-mono text-center text-2xl font-bold uppercase tracking-[0.3em] text-plm-text placeholder:text-base placeholder:tracking-normal placeholder:text-plm-text-muted focus:outline-none focus:ring-2 focus:ring-plm-accent/50 bg-plm-bg min-h-[56px]"
+              className="w-full px-5 py-4 rounded-full border border-plm-accent-muted/40 font-mono text-center text-2xl font-bold uppercase tracking-[0.3em] text-plm-text placeholder:text-base placeholder:font-sans placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-plm-text-muted focus:outline-none focus:ring-2 focus:ring-plm-accent/50 bg-plm-bg min-h-[56px]"
               required
             />
             <p className="text-[13px] text-plm-text-muted mt-3 text-center leading-relaxed">

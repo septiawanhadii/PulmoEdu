@@ -16,10 +16,41 @@ const KONDISI_OPTIONS: Array<{ value: KondisiNapas; label: string; desc: string;
   { value: 'tarik-napas-dalam', label: 'Tarik Napas Dalam', desc: 'Bernapas dalam-dalam secara perlahan.', emoji: '🧘' },
 ];
 
-function hitungKategori(napas: number): { label: string; emoji: string; warna: string } {
-  if (napas < 12) return { label: 'Lambat (Bradipnea)', emoji: '🐢', warna: '#568366' };
-  if (napas <= 20) return { label: 'Normal', emoji: '✅', warna: '#568366' };
-  return { label: 'Cepat (Takipnea)', emoji: '⚡', warna: '#FB6E52' };
+// Rentang selaras materi Modul 3: normal saat istirahat 12–20 kali/menit.
+function hitungKategori(napas: number): { label: string; penjelasan: string; emoji: string; warna: string } {
+  if (napas < 12) {
+    return {
+      label: 'Napas Pelan',
+      penjelasan:
+        'Napasmu lebih pelan dari biasanya (normal saat istirahat 12–20 kali/menit). Ini wajar saat tarik napas dalam. Dokter menyebut napas sangat pelan "bradipnea".',
+      emoji: '🐢',
+      warna: '#568366',
+    };
+  }
+  if (napas <= 20) {
+    return {
+      label: 'Napas Normal',
+      penjelasan: 'Hebat! Napasmu berada di rentang normal saat istirahat, yaitu 12–20 kali/menit.',
+      emoji: '✅',
+      warna: '#568366',
+    };
+  }
+  return {
+    label: 'Napas Cepat',
+    penjelasan:
+      'Napasmu lebih cepat dari rentang istirahat (12–20 kali/menit). Ini wajar setelah berlari atau berolahraga. Dokter menyebut napas sangat cepat "takipnea".',
+    emoji: '⚡',
+    warna: '#FB6E52',
+  };
+}
+
+// Angka di luar rentang ini sangat jarang untuk anak — minta cek ulang dulu,
+// tapi tetap boleh disimpan kalau memang hasil hitungan sebenarnya.
+const BATAS_PELAN_EKSTREM = 8;
+const BATAS_CEPAT_EKSTREM = 40;
+
+function perluCekUlang(napas: number): boolean {
+  return napas < BATAS_PELAN_EKSTREM || napas > BATAS_CEPAT_EKSTREM;
 }
 
 export default function PengukuranNapasIsland() {
@@ -34,15 +65,37 @@ export default function PengukuranNapasIsland() {
   const [submitted, setSubmitted] = useState<boolean>(false);
   const [savedOffline, setSavedOffline] = useState<boolean>(false);
   const [xpGained, setXpGained] = useState<number>(0);
+  // Angka ekstrem yang menunggu konfirmasi "yakin?" sebelum lanjut ke hasil.
+  const [angkaPerluKonfirmasi, setAngkaPerluKonfirmasi] = useState<number | null>(null);
+
+  const tampilkanHasil = (nilai: number) => {
+    setAngkaPerluKonfirmasi(null);
+    setErrorMsg('');
+    setHasilNapas(nilai);
+    setAppState('result');
+  };
 
   const lanjutKeHasil = (nilai: number) => {
     if (isNaN(nilai) || nilai < 1 || nilai > 100) {
       setErrorMsg('Masukkan angka napas yang valid (1–100).');
       return;
     }
+    if (perluCekUlang(nilai)) {
+      setErrorMsg('');
+      setAngkaPerluKonfirmasi(nilai);
+      return;
+    }
+    tampilkanHasil(nilai);
+  };
+
+  // "Ukur lagi" dari peringatan kewajaran: kosongkan angka lama supaya
+  // tidak tertukar dengan hasil pengukuran berikutnya.
+  const handleUkurLagiDariPeringatan = () => {
+    setAngkaPerluKonfirmasi(null);
+    setManualInput('');
+    setPrefilledFromStopwatch(false);
+    setStopwatchKey((k) => k + 1);
     setErrorMsg('');
-    setHasilNapas(nilai);
-    setAppState('result');
   };
 
   const handleManualSubmit = (e: React.FormEvent) => {
@@ -80,6 +133,7 @@ export default function PengukuranNapasIsland() {
       } else {
         setSavedOffline(false);
         $xpLokal.set(res.xpTotal);
+        window.dispatchEvent(new CustomEvent('pulmoedu:xp-updated', { detail: { xpTotal: res.xpTotal } }));
         setXpGained(res.xpGained);
       }
       setSubmitted(true);
@@ -102,6 +156,7 @@ export default function PengukuranNapasIsland() {
     setSavedOffline(false);
     setSubmitting(false);
     setXpGained(0);
+    setAngkaPerluKonfirmasi(null);
   };
 
   if (appState === 'result' && hasilNapas !== null) {
@@ -118,6 +173,7 @@ export default function PengukuranNapasIsland() {
               {hasilNapas} <span className="text-base font-sans text-plm-text-muted">kali/menit</span>
             </h2>
             <p className="text-sm font-bold text-plm-text mt-1">{kat.label}</p>
+            <p className="text-xs text-plm-text-muted leading-relaxed mt-1 max-w-md mx-auto">{kat.penjelasan}</p>
             {kondisiAktif && (
               <p className="text-xs text-plm-text-muted mt-1">
                 Kondisi: {kondisiAktif.emoji} {kondisiAktif.label}
@@ -130,12 +186,19 @@ export default function PengukuranNapasIsland() {
             <span className="text-xs font-bold uppercase text-plm-text-muted tracking-wider block">
               Piktogram Napas Kamu
             </span>
-            <div className="flex flex-wrap gap-2 justify-center">
+            <div
+              className="flex flex-wrap gap-2 justify-center"
+              role="img"
+              aria-label={`Piktogram ${jumlahIkon} ikon paru-paru, mewakili sekitar ${hasilNapas} kali napas per menit`}
+            >
               {Array.from({ length: jumlahIkon }).map((_, i) => (
-                <span key={i} className="text-3xl">🫁</span>
+                <span key={i} className="text-3xl" aria-hidden="true">🫁</span>
               ))}
             </div>
-            <span className="text-xs text-plm-text-muted">1 ikon = {NAPAS_PER_IKON} kali napas</span>
+            <span className="text-xs text-plm-text-muted leading-relaxed block">
+              Skala piktogram: setiap 1 ikon 🫁 mewakili {NAPAS_PER_IKON} kali napas per menit.
+              Napasmu {hasilNapas} kali/menit ÷ {NAPAS_PER_IKON} ≈ {jumlahIkon} ikon (dibulatkan).
+            </span>
           </div>
 
           {submitted ? (
@@ -159,6 +222,11 @@ export default function PengukuranNapasIsland() {
               </div>
             )
           ) : (
+            <>
+            <p className="text-xs text-plm-text-muted leading-relaxed">
+              Bonus XP pengukuran hanya diberikan sekali untuk tiap kondisi — yang terpenting
+              angkanya jujur dari hasil hitunganmu, bukan besar atau kecilnya.
+            </p>
             <div className="flex flex-col sm:flex-row gap-3">
               <button
                 type="button"
@@ -176,6 +244,7 @@ export default function PengukuranNapasIsland() {
                 Ulangi
               </button>
             </div>
+            </>
           )}
 
           {submitted && (
@@ -248,8 +317,49 @@ export default function PengukuranNapasIsland() {
         key={stopwatchKey}
         onFinish={handleStopwatchFinish}
         onConfirmRate={handleConfirmStopwatchRate}
-        onResetStopwatch={() => setPrefilledFromStopwatch(false)}
+        onResetStopwatch={() => {
+          // Reset/Ukur Ulang stopwatch juga mengosongkan angka lama di kolom
+          // manual, supaya hasil lama tidak ikut tersimpan tanpa sengaja.
+          setPrefilledFromStopwatch(false);
+          setManualInput('');
+          setAngkaPerluKonfirmasi(null);
+          setErrorMsg('');
+        }}
       />
+
+      {/* Peringatan kewajaran angka ekstrem — cek ulang, bukan larangan */}
+      {angkaPerluKonfirmasi !== null && (
+        <div
+          role="alert"
+          className="bg-plm-warning/20 border border-plm-warning rounded-xl p-4 space-y-3 text-left"
+        >
+          <p className="text-sm font-bold text-plm-text">
+            🤔 Hmm, {angkaPerluKonfirmasi} kali/menit itu{' '}
+            {angkaPerluKonfirmasi < BATAS_PELAN_EKSTREM ? 'sangat pelan' : 'sangat cepat'}.
+          </p>
+          <p className="text-xs text-plm-text-muted leading-relaxed">
+            Napas anak saat istirahat biasanya 12–20 kali/menit. Yakin hitunganmu sudah benar?
+            Coba ukur lagi pelan-pelan selama 1 menit penuh. Kalau memang segitu hasil
+            hitunganmu, kamu tetap boleh menyimpannya.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <button
+              type="button"
+              onClick={handleUkurLagiDariPeringatan}
+              className="flex-1 bg-[rgb(var(--plm-accent-strong))] hover:opacity-90 text-white font-semibold py-3 px-4 rounded-xl text-sm transition motion-reduce:transition-none min-h-[44px]"
+            >
+              🔁 Ukur Lagi
+            </button>
+            <button
+              type="button"
+              onClick={() => tampilkanHasil(angkaPerluKonfirmasi)}
+              className="flex-1 bg-plm-surface border border-plm-accent-muted/40 text-plm-text font-semibold py-3 px-4 rounded-xl text-sm transition min-h-[44px]"
+            >
+              Ya, Angkanya Benar
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Form Input Manual (Tetap Berfungsi Penuh) */}
       <form onSubmit={handleManualSubmit} className="space-y-4 pt-2 border-t border-plm-accent-muted/20">
@@ -273,6 +383,7 @@ export default function PengukuranNapasIsland() {
             onChange={(e) => {
               setManualInput(e.target.value);
               setPrefilledFromStopwatch(false);
+              setAngkaPerluKonfirmasi(null);
               setErrorMsg('');
             }}
             placeholder="Contoh: 16"

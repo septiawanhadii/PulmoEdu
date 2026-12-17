@@ -128,7 +128,7 @@ export default function FlashcardMateriIsland({
           )}
 
           <span className="text-xs font-mono font-bold text-[rgb(var(--plm-accent-strong))] bg-plm-surface border border-plm-accent-muted/30 px-3 py-1.5 rounded-xl">
-            Kartu {safeIndex + 1} / {displayedCards.length}
+            {`Kartu ${safeIndex + 1} / ${displayedCards.length}`}
           </span>
         </div>
       </div>
